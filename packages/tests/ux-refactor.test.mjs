@@ -226,3 +226,10 @@ test('charts say what each axis and colour represents, on screen and in the mode
   assert.deepEqual([...document.querySelectorAll('.rds-sb-chart-key dt')].map(n => n.textContent), ['Eixo X', 'Eixo Y', 'Cores']);
   assert.equal(document.querySelector('.rds-sb-legend-title').textContent, 'Piloto');
 }));
+
+test('the Y axis name stays above the plot even when smaller values are drawn on top', async () => {
+  const { toEChartsOption } = await import('@rds/sandbox-echarts');
+  const base = { kind: 'line', title: 'T', description: 'T', xLabel: 'Round', yLabel: 'Finish position', categories: [{ key: '1', label: '1' }], series: [{ id: 'a', label: 'A', values: [3] }] };
+  assert.equal(toEChartsOption(base).yAxis.nameLocation, 'end');
+  assert.equal(toEChartsOption({ ...base, yInverse: true }).yAxis.nameLocation, 'start', 'an inverted axis starts at the top');
+});

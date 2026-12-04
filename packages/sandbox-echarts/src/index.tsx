@@ -149,12 +149,17 @@ export function renderExportSvg(model: ChartModel, options: Pick<ImageExportOpti
   try {
     chart.setOption(toEChartsOption(visibleModel, { theme: background === 'dark' ? 'dark' : 'light', locale: options.locale }), { notMerge: true });
     const inner = chart.renderToSVGString();
-    const parts = [`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">`];
+    // One flat SVG: no nested <svg>, no clip paths and no hover CSS, so documents, slides and
+    // editors (LibreOffice, Office, Inkscape, librsvg viewers) all draw the chart.
+    const body = inner.replace(/^[\s\S]*?<svg\b[^>]*>/, '').replace(/<\/svg>\s*$/, '').replace(/<style\b[^>]*>[\s\S]*?<\/style>/g, '').replace(/ class="zr\d*-cls-\d+"/g, '')
+      .replace(/<clipPath\b[^>]*>[\s\S]*?<\/clipPath>/g, '').replace(/ clip-path="url\(#[^)"]*\)"/g, '');
+    const parts = [`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">`];
     if (background !== 'transparent') parts.push(`<rect width="${width}" height="${height}" fill="${theme.background}"/>`);
     parts.push(`<text x="${pad}" y="40" fill="${theme.text}" font-family="sans-serif" font-size="22" font-weight="700">${xmlText(model.title)}</text>`);
     if (options.subtitle) parts.push(`<text x="${pad}" y="66" fill="${theme.muted}" font-family="sans-serif" font-size="13">${xmlText(truncate(options.subtitle, 160))}</text>`);
-    if (key.length) parts.push(`<text x="${pad}" y="${keyY}" font-family="sans-serif" font-size="13">${key.map((entry, i) => `${i ? `<tspan fill="${theme.muted}">   ·   </tspan>` : ''}<tspan fill="${theme.text}" font-weight="700">${xmlText(entry.name)}:</tspan><tspan fill="${theme.muted}"> ${xmlText(truncate(cleanXml(entry.value), 60))}</tspan>`).join('')}</text>`);
-    parts.push(`<svg x="0" y="${headerHeight}" width="${width}" height="${chartHeight}">${inner}</svg>`);
+    // A single plain text run: viewers with weak <tspan> support would overlap or collapse styled spans.
+    if (key.length) parts.push(`<text x="${pad}" y="${keyY}" fill="${theme.text}" font-family="sans-serif" font-size="13">${xmlText(key.map(entry => `${entry.name}: ${truncate(cleanXml(entry.value), 60)}`).join(' · '))}</text>`);
+    parts.push(`<g transform="translate(0 ${headerHeight})">${body}</g>`);
     if (heading) parts.push(`<text x="${pad}" y="${legendTop - 6}" fill="${theme.text}" font-family="sans-serif" font-size="13" font-weight="700">${xmlText(truncate(cleanXml(heading), 80))}</text>`);
     parts.push(...legend);
     if (options.footer) parts.push(`<text x="${pad}" y="${height - 12}" fill="${theme.muted}" font-family="sans-serif" font-size="11">${xmlText(truncate(options.footer, 200))}</text>`);
@@ -225,7 +230,7 @@ export function toEChartsOption(model: ChartModel, settings: ChartOptionSettings
     aria: { enabled: true, label: { enabled: true, description: model.description }, decal: { show: false } }, legend: { show: false, selectedMode: false as const } };
   const axisCommon = { axisLabel: { color: theme.muted }, axisLine: { lineStyle: { color: theme.axis } }, nameTextStyle: { color: theme.text, fontSize: 12, fontWeight: 600 as const } };
   // The vertical axis name sits horizontally above the axis, where it can be read without tilting your head.
-  const topName = (name: string) => ({ name, nameLocation: 'end' as const, nameGap: 14, nameTextStyle: { ...axisCommon.nameTextStyle, align: 'left' as const, padding: [0, 0, 0, -44] } });
+  const topName = (name: string, inverse?: boolean) => ({ name, nameLocation: inverse ? 'start' as const : 'end' as const, nameGap: 14, nameTextStyle: { ...axisCommon.nameTextStyle, align: 'left' as const, padding: [0, 0, 0, -44] } });
   if (model.kind === 'pie' || model.kind === 'scatter') {
     if (model.series.length > 100) throw new Error('Invalid chart model');
     if (model.kind === 'pie') {
@@ -243,9 +248,9 @@ export function toEChartsOption(model: ChartModel, settings: ChartOptionSettings
         if (!series || !point) return '';
         return [`${markerOf(p)}${tooltipText(series.label)}`, tooltipText(point.label), `${tooltipText(model.xLabel)}: ${number.format(point.value[0])}`, `${tooltipText(model.yLabel)}: ${number.format(point.value[1])}`].join('\n');
       } },
-      xAxis: { type: 'value', name: model.xLabel, nameLocation: 'middle', nameGap: 34, scale: true, inverse: Boolean(model.xInverse), splitLine: { lineStyle: { color: theme.split } }, ...axisCommon },
-      yAxis: { type: 'value', scale: true, inverse: Boolean(model.yInverse), splitLine: { lineStyle: { color: theme.split } }, ...axisCommon, ...topName(model.yLabel) },
-      series: model.series.map((s, index) => ({ id: s.id, name: s.label, type: 'scatter', itemStyle: { color: visuals[index]!.color, opacity: .9 }, symbol: SYMBOLS[visuals[index]!.variant], symbolSize: 10, data: s.points!.map(p => ({ id: p.id, name: p.label, value: p.value })) })) };
+      xAxis: { type: 'value', name: model.xLabel, nameLocation: 'middle', nameGap: 34, scale: true, inverse: Boolean(model.xInverse), position: 'bottom' as const, splitLine: { lineStyle: { color: theme.split } }, ...axisCommon },
+      yAxis: { type: 'value', scale: true, inverse: Boolean(model.yInverse), splitLine: { lineStyle: { color: theme.split } }, ...axisCommon, ...topName(model.yLabel, model.yInverse), position: 'left' as const, axisLine: { ...axisCommon.axisLine, onZero: false } },
+      series: model.series.map((s, index) => ({ id: s.id, name: s.label, type: 'scatter', clip: Boolean(settings.interactive), itemStyle: { color: visuals[index]!.color, opacity: .9 }, symbol: SYMBOLS[visuals[index]!.variant], symbolSize: 10, data: s.points!.map(p => ({ id: p.id, name: p.label, value: p.value })) })) };
   }
   if (!['line', 'bar'].includes(model.kind) || model.series.length > 100 || model.categories.length * model.series.length > 20_000 || model.series.some(s => s.values.length !== model.categories.length || s.values.some(v => v !== null && (!Number.isFinite(v) || Math.abs(v) > Number.MAX_SAFE_INTEGER)))) throw new Error('Invalid chart model');
   const horizontal = model.kind === 'bar' && model.xOrdered === false;
@@ -278,12 +283,12 @@ export function toEChartsOption(model: ChartModel, settings: ChartOptionSettings
     const perItem = itemColoredRanking(model);
     const data = order.map(i => { const value = s.values[i]; return value === null ? null : { value, name: s.valueLabels?.[i] ?? model.categories[i]?.label, ...(perItem ? { itemStyle: { color: categoryVisual(model.categories[i]!, i) } } : {}) }; });
     // No draw-in animation for lines: WebKit can leave the reveal clip stuck when options change mid-animation.
-    if (model.kind === 'line') return { id: s.id, name: s.label, type: 'line', data, animation: false, connectNulls: false, smooth: false, showSymbol: categories.length <= 40, symbol: SYMBOLS[variant], symbolSize: 6,
+    if (model.kind === 'line') return { id: s.id, name: s.label, type: 'line', data, animation: false, clip: Boolean(settings.interactive), connectNulls: false, smooth: false, showSymbol: categories.length <= 40, symbol: SYMBOLS[variant], symbolSize: 6,
       itemStyle: { color }, lineStyle: { width: 2.2, type: LINE_TYPES[variant] },
       // Hover only thickens the line: dimming every other series could get stuck after a drag (lines vanished in WebKit).
       emphasis: { focus: 'none', lineStyle: { width: 3.4 } },
       ...(endLabels ? { endLabel: { show: true, color, fontSize: 11, formatter: () => tooltipText(truncate(s.label, 22)) }, labelLayout: { moveOverlap: 'shiftY' as const } } : {}) } as LineSeriesOption;
-    return { id: s.id, name: s.label, type: 'bar', data, barMaxWidth: 26, itemStyle: { color: shade(color, variant), borderRadius: horizontal ? [0, 3, 3, 0] : [3, 3, 0, 0] },
+    return { id: s.id, name: s.label, type: 'bar', data, clip: Boolean(settings.interactive), barMaxWidth: 26, itemStyle: { color: shade(color, variant), borderRadius: horizontal ? [0, 3, 3, 0] : [3, 3, 0, 0] },
       ...(horizontal && model.series.length === 1 ? { label: { show: true, position: 'right' as const, color: theme.muted, formatter: (p: { value?: unknown }) => typeof p.value === 'number' ? number.format(p.value) : '' } } : {}) } as BarSeriesOption;
   });
   return {
@@ -293,7 +298,7 @@ export function toEChartsOption(model: ChartModel, settings: ChartOptionSettings
     tooltip: { ...tooltipBase, trigger: 'axis', axisPointer: { type: model.kind === 'line' ? 'line' : 'shadow', lineStyle: { color: theme.axis } }, formatter: axisTooltip },
     ...(zoom ? { dataZoom: [{ type: 'inside', xAxisIndex: 0 }, { type: 'slider', xAxisIndex: 0, height: 16, bottom: 12, borderColor: theme.axis, textStyle: { color: theme.muted } }] } : {}),
     xAxis: horizontal ? { ...valueAxis, name: model.yLabel } : { ...categoryAxis, name: model.xLabel, nameLocation: 'middle', nameGap: 32 },
-    yAxis: horizontal ? { ...categoryAxis, inverse: true } : { ...valueAxis, ...topName(model.yLabel), inverse: Boolean(model.yInverse) },
+    yAxis: horizontal ? { ...categoryAxis, inverse: true } : { ...valueAxis, ...topName(model.yLabel, model.yInverse), inverse: Boolean(model.yInverse) },
     series,
   };
 }

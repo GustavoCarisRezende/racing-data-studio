@@ -33,7 +33,12 @@ test('SVG uses ECharts, escapes untrusted text, and independently includes legen
   assert.equal(framed.height, 84 + 24 + 600 + 12 + 34);
   const longLegend = renderExportSvg({ ...model, kind: 'line', seriesLabel: 'Driver', categories: [{ key: '1', label: '1' }], slices: undefined, series: Array.from({ length: 20 }, (_, i) => ({ id: String(i), label: `Driver with a rather long name number ${i}`, values: [i] })) }, { showLegend: true, showLabels: false, locale: 'pt-BR' });
   assert.equal(longLegend.height, 60 + 24 + 600 + 12 + 22 + 5 * 22 + 12 + 8, 'axis key, legend heading and a 4-column legend grid');
-  assert.match(longLegend.svg, /font-weight="700">Eixo X:<\/tspan><tspan[^>]*> x<\/tspan>.*Eixo Y:<\/tspan><tspan[^>]*> y<\/tspan>.*Cores:<\/tspan><tspan[^>]*> Driver<\/tspan>/);
+  assert.ok(longLegend.svg.includes('>Eixo X: x · Eixo Y: y · Cores: Driver</text>'), 'the axis key is one plain text line');
+  for (const { svg } of [all, longLegend, renderExportSvg({ ...model, kind: 'bar', xOrdered: false, categories: [{ key: '1', label: 'A', value: 'a' }], slices: undefined, series: [{ id: 's', label: 'S', values: [3] }] }, { showLegend: true, showLabels: true })]) {
+    assert.equal(svg.match(/<svg\b/g).length, 1, 'one flat <svg>: no nested viewport that some editors ignore');
+    assert.ok(!svg.includes('clip-path') && !svg.includes('<clipPath') && !svg.includes('<style'), 'no clipping or CSS that documents and slide tools may drop');
+    assert.ok(svg.includes('<path') && svg.includes('<g transform="translate(0 '), 'the chart drawing is inlined');
+  }
   assert.match(longLegend.svg, /font-weight="700">Driver<\/text>/, 'the legend says what its entries are');
   assert.ok(longLegend.svg.includes('…'), 'long legend labels are truncated with the full text in <title>');
   assert.throws(() => renderExportSvg({ ...model, series: Array.from({ length: 101 }, (_, i) => ({ id: String(i), label: 'x', values: [1] })) }, { showLegend: true, showLabels: true }));
