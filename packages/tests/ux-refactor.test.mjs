@@ -153,3 +153,51 @@ test('sandbox UI: the previous result stays visible (dimmed) while a new query r
   hold = undefined; release(); await settle();
   assert.equal(document.querySelector('.rds-sb-stale'), null);
 }));
+
+test('rankings: bars are items with their own colours and the model knows the ranked field', async () => {
+  const { toEChartsOption, categoryVisual } = await import('@rds/sandbox-echarts');
+  const { provider, d, selection } = await f1Session();
+  const applied = applyPreset(d, f1Presets.find(p => p.id === 'f1-driver-ranking'), d.presentation.defaultFilters);
+  const query = buildQuery(d, selection, applied.visualization, applied.filters, 'q');
+  const model = buildChartModel(d, query, await provider.query(query), 'bar', 'en-US', 'T');
+  assert.equal(model.xFieldId, 'driver');
+  assert.deepEqual(model.categories.map(c => c.value).sort(), ['ana_test', 'bruno_test', 'clara_test']);
+  const styled = styleSeries(model, dims => dims.driver === 'ana_test' ? { color: '#e8002d' } : dims.driver === 'clara_test' ? { color: '#e8002d' } : undefined);
+  const ana = styled.categories.find(c => c.value === 'ana_test'), clara = styled.categories.find(c => c.value === 'clara_test');
+  assert.equal(ana.color, '#e8002d'); assert.equal(clara.color, '#e8002d');
+  assert.notEqual(ana.variant, clara.variant, 'teammates sharing a colour get different shades');
+  const option = toEChartsOption(styled);
+  const colors = option.series[0].data.map(item => item.itemStyle.color);
+  assert.equal(new Set(colors).size, 3, 'each ranked bar has its own colour');
+  assert.ok(colors.includes(categoryVisual(ana, 0)));
+  const line = toEChartsOption({ ...model, kind: 'line', xOrdered: true }, { interactive: true });
+  assert.equal(line.series[0].animation, false, 'lines never use the draw-in animation that can get stuck');
+});
+
+test('sandbox UI: ranking legend filters drivers without counting as an unsaved change', async () => withDom(async ({ dom, root, settle }) => {
+  const { EChartsRenderer } = await import('@rds/sandbox-echarts');
+  Object.defineProperty(dom.window.HTMLElement.prototype, 'clientWidth', { configurable: true, get: () => 800 });
+  Object.defineProperty(dom.window.HTMLElement.prototype, 'clientHeight', { configurable: true, get: () => 320 });
+  dom.window.HTMLCanvasElement.prototype.getContext = () => ({ measureText: text => ({ width: String(text).length * 7 }) });
+  const provider = syntheticF1();
+  const queries = [];
+  const query = provider.query.bind(provider);
+  provider.query = async q => { queries.push(q); return query(q); };
+  await act(async () => root.render(createElement(Sandbox, { provider, host: { presets: f1Presets }, ChartRenderer: EChartsRenderer, initialPresetId: 'f1-driver-ranking', locale: 'en-US' }))); await settle();
+  const legend = () => [...document.querySelectorAll('.rds-sb-legend button')];
+  assert.deepEqual(legend().map(b => b.lastChild.textContent).sort(), ['Ana Lima', 'Bruno Reis', 'Clara Souza'], 'the legend lists the ranked drivers');
+  const bruno = () => legend().find(b => b.lastChild.textContent === 'Bruno Reis');
+  await act(async () => bruno().click()); await settle();
+  assert.deepEqual(queries.at(-1).filters.find(f => f.fieldId === 'driver').values, ['bruno_test']);
+  assert.equal(bruno().getAttribute('aria-pressed'), 'true');
+  assert.equal(legend().length, 3, 'unselected drivers stay available in the legend');
+  assert.ok(!document.body.textContent.includes('Changes not yet saved'), 'legend exploration is not an unsaved change');
+  await act(async () => bruno().click()); await settle();
+  assert.equal(queries.at(-1).filters.some(f => f.fieldId === 'driver'), false);
+  assert.ok(!document.body.textContent.includes('Changes not yet saved'));
+  // The same filter chosen through the Drivers chip is a real edit.
+  const chip = [...document.querySelectorAll('.rds-sb-quick-filter')].find(node => node.querySelector('summary').textContent.startsWith('Drivers'));
+  await act(async () => chip.querySelector('summary').click()); await settle();
+  await act(async () => [...chip.querySelectorAll('.rds-sb-facet label')].find(l => l.textContent.startsWith('Ana Lima')).querySelector('input').click()); await settle();
+  assert.ok(document.body.textContent.includes('Changes not yet saved'));
+}));

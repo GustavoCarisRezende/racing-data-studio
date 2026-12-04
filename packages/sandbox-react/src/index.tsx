@@ -61,6 +61,13 @@ function sameRevisions(a: ResolvedSelection, b: ResolvedSelection): boolean {
   const sort = (s: ResolvedSelection) => [...s.revisions].sort((x, y) => x.partitionId.localeCompare(y.partitionId));
   return a.transformationVersion === b.transformationVersion && JSON.stringify(sort(a)) === JSON.stringify(sort(b));
 }
+/** The field whose values the chart legend can filter: a grouping field, or the ranked items of a bar ranking. */
+function legendFieldFor(d: DatasetDescriptor | undefined, v: VisualizationSpec | undefined) {
+  if (!d || !v) return undefined;
+  const xField = d.fields.find(field => field.id === v.x);
+  const ranking = v.kind === 'bar' && xField !== undefined && !xField.ordered;
+  return d.presentation?.filters?.map(item => d.fields.find(field => field.id === item.fieldId)).find(field => field && visualizationDimensions(v).includes(field.id) && (v.kind === 'pie' || ranking || field.id !== v.x) && field.filters.includes('in'));
+}
 class ChartBoundary extends Component<{ children: ReactNode; fallback: string }, { failed: boolean }> {
   state = { failed: false };
   static getDerivedStateFromError() { return { failed: true }; }
@@ -95,7 +102,13 @@ export function Sandbox({ provider, store, host, locale: requestedLocale = 'en-U
   const [modelListError, setModelListError] = useState('');
   const [modelsLoading, setModelsLoading] = useState(false);
   const [baseline, setBaseline] = useState('');
-  const signature = session ? editableKey(session.descriptor.id, title, session.visualization, session.filters) : '';
+  const [baselineFilters, setBaselineFilters] = useState<Filter[]>([]);
+  // Legend clicks only explore the chart: they never count as an unsaved change by themselves.
+  const [legendView, setLegendView] = useState(false);
+  const markClean = (key: string, filters: Filter[]) => { setBaseline(key); setBaselineFilters(filters); setLegendView(false); };
+  const rawSignature = session ? editableKey(session.descriptor.id, title, session.visualization, session.filters) : '';
+  const legendFieldId = legendFieldFor(session?.descriptor, session?.visualization)?.id;
+  const signature = session && legendView && legendFieldId ? editableKey(session.descriptor.id, title, session.visualization, [...session.filters.filter(f => f.fieldId !== legendFieldId), ...baselineFilters.filter(f => f.fieldId === legendFieldId)]) : rawSignature;
   const dirty = Boolean(signature && baseline && signature !== baseline);
   const [confirmation, setConfirmation] = useState<{ kind: 'discardChanges' | 'deleteModel'; title: string; resolve: (ok: boolean) => void } | null>(null);
   const [saveDialog, setSaveDialog] = useState<SaveChoices | null>(null);
@@ -183,7 +196,7 @@ export function Sandbox({ provider, store, host, locale: requestedLocale = 'en-U
         }
         const nextTitle = model?.title ?? document?.title ?? localize(descriptor.presentation?.views?.[0]?.label ?? descriptor.label, locale);
         setSession({ descriptor, selection: resolved, visualization, filters, saved: document, model, partitionIds: model?.saveDataSelection === false && prior?.descriptor.id === descriptor.id ? prior.partitionIds : model?.binding.partitionIds ?? (document ? document.selection.revisions.map(r => r.partitionId) : selection.partitionIds) });
-        setBaseline(editableKey(descriptor.id, nextTitle, visualization, filters));
+        markClean(editableKey(descriptor.id, nextTitle, visualization, filters), filters);
         setActiveView(document || model ? matchingView(descriptor, visualization, filters)?.id ?? '' : descriptor.presentation?.views?.[0]?.id ?? descriptor.id);
         setExpandedFilter(null); setActivePreset('');
         setTitle(nextTitle);
@@ -213,7 +226,7 @@ export function Sandbox({ provider, store, host, locale: requestedLocale = 'en-U
         // An automatic starting point that cannot run on this data quietly falls back to the dataset default.
         const fallback = initialFallback.current;
         initialFallback.current = null;
-        if (fallback?.from === session) { setSession(fallback.to); setTitle(fallback.title); setBaseline(fallback.baseline); setActivePreset(''); return; }
+        if (fallback?.from === session) { setSession(fallback.to); setTitle(fallback.title); markClean(fallback.baseline, fallback.to.filters); setActivePreset(''); return; }
         setIssue(describeError(tRef.current, e, { descriptor: session.descriptor, locale, chart: session.visualization.kind !== 'table' }));
       })
         .finally(() => { if (!controller.signal.aborted) setQuerying(false); });
@@ -265,7 +278,7 @@ export function Sandbox({ provider, store, host, locale: requestedLocale = 'en-U
   const primaryFilter = session?.filters.find(f => f.fieldId === primaryField?.id);
   const primaryValues = primaryFilter?.op === 'in' ? primaryFilter.values : [];
   const scopeOptions = scopes.page?.values ?? [];
-  const legendField = d?.presentation?.filters?.map(item => d.fields.find(field => field.id === item.fieldId)).find(field => field && v && visualizationDimensions(v).includes(field.id) && (v.kind === 'pie' || field.id !== v.x) && field.filters.includes('in'));
+  const legendField = legendFieldFor(d, v);
   const legendFacets = useFacetOptions(provider, d, session?.selection, legendField, session?.filters ?? [], Boolean(legendField));
   useEffect(() => {
     if (legendFacets.page?.nextCursor && legendFacets.page.values.length < 1000 && !legendFacets.loading && !legendFacets.error) legendFacets.more();
@@ -336,7 +349,7 @@ export function Sandbox({ provider, store, host, locale: requestedLocale = 'en-U
     const next = outcome.visualization;
     const nextView = matchingView(session.descriptor, next, session.filters);
     setActiveView(nextView?.id ?? '');
-    if (editableKey(session.descriptor.id, title, next, session.filters) === signature) return;
+    if (editableKey(session.descriptor.id, title, next, session.filters) === rawSignature) return;
     setSession({ ...session, visualization: next }); setIssue(null);
     setNotice(successNotice ?? (outcome.pieGrouped ? 'pieGrouped' : outcome.adjustedToTable ? 'chartAdjusted' : ''));
   }
@@ -363,8 +376,11 @@ export function Sandbox({ provider, store, host, locale: requestedLocale = 'en-U
     if (values.some(item => item === undefined)) return;
     setSession({ ...session, filters: [...session.filters.filter(f => f.fieldId !== primaryField.id), { fieldId: primaryField.id, op: 'in', values: values as (string | number | boolean)[] }] }); setNotice('');
   }
-  function applyFilters(filters: Filter[]) {
+  function applyFilters(filters: Filter[], fromLegend = false) {
     if (!session) return;
+    const legendFilterOf = (list: Filter[]) => JSON.stringify(list.find(f => f.fieldId === legendFieldId) ?? null);
+    if (fromLegend) setLegendView(true);
+    else if (legendFilterOf(filters) !== legendFilterOf(session.filters)) setLegendView(false);
     const multi = session.descriptor.capabilities.multiSelection;
     const chosen = filters.find(f => f.fieldId === multi?.fieldId);
     if (chosen?.op === 'in' && chosen.values.length > multi!.maxValues) { setIssue({ message: t('selectionLimit') }); return; }
@@ -372,7 +388,7 @@ export function Sandbox({ provider, store, host, locale: requestedLocale = 'en-U
     if (!visualization) { setIssue({ message: t('invalid') }); return; }
     const nextView = matchingView(session.descriptor, session.visualization, filters);
     setActiveView(nextView?.id ?? '');
-    if (editableKey(session.descriptor.id, title, visualization, filters) === signature) return;
+    if (editableKey(session.descriptor.id, title, visualization, filters) === rawSignature) return;
     setSession({ ...session, visualization, filters }); setNotice('');
   }
   function clearUserFilters() {
@@ -398,7 +414,7 @@ export function Sandbox({ provider, store, host, locale: requestedLocale = 'en-U
     const nextSession: Session = { ...base, visualization: next.visualization, filters: next.filters, model: undefined, saved: undefined };
     initialFallback.current = quiet ? { from: nextSession, to: base, title, baseline } : null;
     setSession(nextSession);
-    setBaseline(editableKey(base.descriptor.id, nextTitle, next.visualization, next.filters));
+    markClean(editableKey(base.descriptor.id, nextTitle, next.visualization, next.filters), next.filters);
     setTitle(nextTitle); setModelId(''); setActivePreset(preset.id); setActiveView(matchingView(base.descriptor, next.visualization, next.filters)?.id ?? '');
     setIssue(null);
     if (!quiet) { setNotice('presetApplied'); setGalleryOpen(false); }
@@ -447,7 +463,7 @@ export function Sandbox({ provider, store, host, locale: requestedLocale = 'en-U
       const response = canStoreV3 ? await store.modelsV3!.save(document, document.revision, controller.signal) : document.documentVersion === 2 ? await store.models!.save(document, document.revision, controller.signal) : undefined;
       const saved = parseSavedModelDocument(response, session.descriptor);
       if (saved.revision === null || saved.revision === document.revision || JSON.stringify({ ...saved, revision: document.revision }) !== JSON.stringify(document)) throw new Error('Store changed model content');
-      if (!controller.signal.aborted && sessionRef.current === original) { setSession({ ...original, model: saved, saved: undefined }); setBaseline(editableKey(original.descriptor.id, saved.title, original.visualization, original.filters)); setTitle(saved.title); setNotice('modelSaved'); setStoreRevision(n => n + 1); }
+      if (!controller.signal.aborted && sessionRef.current === original) { setSession({ ...original, model: saved, saved: undefined }); markClean(editableKey(original.descriptor.id, saved.title, original.visualization, original.filters), original.filters); setTitle(saved.title); setNotice('modelSaved'); setStoreRevision(n => n + 1); }
     } catch (e) { if (!controller.signal.aborted) fail(e); }
     finally { if (operation.current === controller) { setWorking(false); operation.current = null; } }
   }
@@ -554,13 +570,13 @@ export function Sandbox({ provider, store, host, locale: requestedLocale = 'en-U
             {shown?.result.rows.length === 0 && shownKind !== 'table' && <p role="status">{t('noRows')}</p>}
             {chart && 'model' in chart && chart.model.series.length > 12 && <p className="rds-sb-muted" role="note">{t('manySeries')}</p>}
             {chart && 'model' in chart && Boolean(chart.model.omitted) && <p className="rds-sb-muted" role="status">{t('omitted')}: {chart.model.omitted}</p>}
-            {displayedChart && shownKind !== 'table' && ('error' in displayedChart ? <div className="rds-sb-issue" role="alert"><span>{displayedChart.error.message}</span>{displayedChart.error.action && <button type="button" onClick={() => runIssueAction(displayedChart.error.action!)}>{displayedChart.error.action.label}</button>}</div> : ChartRenderer ? <figure className="rds-sb-chart"><ChartBoundary key={`${legendContext}-${locale}`} fallback={t('error')}><ChartRenderer model={displayedChart.model} locale={locale} unifyLegends={v?.unifyLegends} onVisibleModelChange={visible => { visibleChart.current = { source: displayedChart.model, visible }; }} legendSelection={legendField && session && legendFacets.page ? { fieldId: legendField.id, referenceModel, options: legendFacets.page.values.map(item => ({ value: item.value, label: fieldValueLabel(legendField, item.value, locale, item.label) })), selected: legendValues, disabled: working || querying || loading, onToggle: value => {
-              if (working || querying || loading || !legendFacets.page?.values.some(item => item.value === value)) return;
+            {displayedChart && shownKind !== 'table' && ('error' in displayedChart ? <div className="rds-sb-issue" role="alert"><span>{displayedChart.error.message}</span>{displayedChart.error.action && <button type="button" onClick={() => runIssueAction(displayedChart.error.action!)}>{displayedChart.error.action.label}</button>}</div> : ChartRenderer ? <figure className="rds-sb-chart"><ChartBoundary key={`${legendContext}-${locale}`} fallback={t('error')}><ChartRenderer model={displayedChart.model} locale={locale} unifyLegends={v?.unifyLegends} onVisibleModelChange={visible => { visibleChart.current = { source: displayedChart.model, visible }; }} legendSelection={legendField && session && legendFacets.page ? { fieldId: legendField.id, referenceModel, options: legendFacets.page.values.map(item => ({ value: item.value, label: fieldValueLabel(legendField, item.value, locale, item.label) })), selected: legendValues, disabled: working, onToggle: value => {
+              if (working || !legendFacets.page?.values.some(item => item.value === value)) return;
               const selected = legendFilter?.op === 'in' ? legendFilter.values : [];
               const values = selected.includes(value) ? selected.filter(item => item !== value) : [...selected, value];
               const maximum = session.descriptor.capabilities.multiSelection?.fieldId === legendField.id ? session.descriptor.capabilities.multiSelection.maxValues : 200;
               if (values.length > maximum) { setIssue({ message: t('selectionLimit') }); return; }
-              applyFilters([...session.filters.filter(f => f.fieldId !== legendField.id), ...(values.length ? [{ fieldId: legendField.id, op: 'in' as const, values }] : [])]);
+              applyFilters([...session.filters.filter(f => f.fieldId !== legendField.id), ...(values.length ? [{ fieldId: legendField.id, op: 'in' as const, values }] : [])], true);
             } } : undefined} /></ChartBoundary><figcaption className="rds-sb-sr">{t('chartHelp')}</figcaption></figure> : null)}
             {shownKind === 'table' && shown && <ResultTable descriptor={shown.session.descriptor} visualization={shown.session.visualization} unifiedEvents={Boolean(shown.query.unifyEvents)} result={shown.result} configuration={v?.table} onConfiguration={table => update({ table })} editable={!stale} page={page} setPage={setPage} locale={locale} t={t} uid={`${uid}-main`} />}
             {!shown && !displayedChart && !issue && <div className="rds-sb-chart-placeholder">{busy ? t('loading') : t('chooseDataset')}</div>}

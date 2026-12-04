@@ -41,10 +41,13 @@
 .rds-sandbox .rds-sb-primary:hover:not(:disabled) { background:#d81f47; }
 
 /* Ready-made analyses */
-.rds-sb-presets { border:1px solid var(--sb-border); border-radius:10px; background:linear-gradient(150deg,#141c26,#0f151c); padding:9px 12px; }
-.rds-sb-presets>summary { font-size:13px; flex-wrap:wrap; }
+.rds-sb-presets { border:1px solid var(--sb-border); border-radius:10px; background:linear-gradient(150deg,#141c26,#0f151c); }
+/* The whole box is the toggle: the summary fills it, so clicking anywhere expands or collapses. */
+.rds-sb-presets>summary { font-size:13px; flex-wrap:wrap; padding:10px 12px; border-radius:10px; }
+.rds-sb-presets>summary:hover { background:#18212c; }
+.rds-sb-presets[open]>summary { border-radius:10px 10px 0 0; }
 .rds-sb-presets>summary small { font-weight:400; }
-.rds-sb-preset-grid { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(190px,1fr); gap:8px; margin-top:10px; overflow-x:auto; padding-bottom:4px; scrollbar-width:thin; scrollbar-color:#59677a #111923; }
+.rds-sb-preset-grid { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(190px,1fr); gap:8px; margin:0 12px 10px; overflow-x:auto; padding-bottom:4px; scrollbar-width:thin; scrollbar-color:#59677a #111923; }
 .rds-sandbox .rds-sb-preset { justify-content:flex-start; align-items:flex-start; text-align:left; gap:10px; padding:10px 12px; min-height:62px; background:#18212c; border-color:#2f3b4a; }
 .rds-sandbox .rds-sb-preset .rds-sb-icon { width:20px; height:20px; color:#ff8aa3; margin-top:1px; }
 .rds-sb-preset span { display:flex; flex-direction:column; gap:2px; min-width:0; }
@@ -92,7 +95,8 @@
 .rds-sandbox .rds-sb-issue { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin:6px 0; }
 .rds-sandbox .rds-sb-issue button { min-height:28px; font-size:12px; background:#4a1c2a; border-color:#a8324f; }
 .rds-sb-visualization { min-width:0; transition:opacity .15s; }
-.rds-sb-stale { opacity:.5; pointer-events:none; }
+/* Only the drawing dims while recalculating; the legend and table controls stay steady and usable. */
+.rds-sb-stale .rds-sb-chart-surface, .rds-sb-stale .rds-sb-table-scroll { opacity:.5; transition:opacity .15s; }
 .rds-sb-chart { margin:0; min-width:0; }
 .rds-sb-chart-surface { width:100%; height:clamp(300px, calc(100dvh - 420px), 620px); min-width:0; }
 .rds-sb-chart-placeholder { display:grid; place-items:center; min-height:300px; color:var(--sb-muted); }
@@ -100,6 +104,10 @@
 .rds-sb-legend { display:flex; flex-wrap:wrap; gap:4px 6px; padding:0; margin:0; list-style:none; font-size:11.5px; }
 .rds-sandbox .rds-sb-legend button { gap:7px; justify-content:flex-start; min-height:26px; padding:2px 8px; border-color:transparent; background:transparent; }
 .rds-sandbox .rds-sb-legend button:hover:not(:disabled) { background:#1d2632; border-color:#3c4858; }
+.rds-sandbox .rds-sb-legend button[aria-pressed=true] { background:var(--sb-accent-soft); border-color:var(--sb-accent); color:#fff; font-weight:600; }
+/* When some items are selected, the others recede so the active filter stands out. */
+.rds-sb-legend:has(button[aria-pressed=true]) button[aria-pressed=false] { opacity:.55; }
+.rds-sb-legend:has(button[aria-pressed=true]) button[aria-pressed=false]:hover { opacity:1; }
 .rds-sandbox .rds-sb-legend button svg { flex:none; }
 
 /* Table */
