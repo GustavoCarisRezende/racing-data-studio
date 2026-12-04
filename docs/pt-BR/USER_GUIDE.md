@@ -175,6 +175,9 @@ simples e normalmente oferece um botão para corrigir: remover o filtro incompat
   melhor para a pior. A legenda também é ordenada por valor; clicar nos itens filtra as séries (nos rankings, a
   legenda lista os pilotos ou equipes do ranking). Os itens ativos ficam destacados, e cliques
   só na legenda não contam como alteração não salva.
+- Acima do gráfico, etiquetas dizem o que cada eixo e as cores representam (por exemplo
+  **Eixo X: Rodada · Eixo Y: Pontos · Cores: Piloto**); a legenda tem um título e a imagem
+  exportada repete essas informações no cabeçalho.
 - Medidas de posição (largada ou chegada) são desenhadas com P1 no topo.
 - Barras de pilotos ou equipes viram um ranking horizontal ordenado, com rótulos de valor.
 - Eixos longos (mais de 30 categorias) podem receber zoom na tela.

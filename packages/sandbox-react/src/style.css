@@ -100,6 +100,12 @@
 .rds-sb-chart { margin:0; min-width:0; }
 .rds-sb-chart-surface { width:100%; height:clamp(300px, calc(100dvh - 420px), 620px); min-width:0; }
 .rds-sb-chart-placeholder { display:grid; place-items:center; min-height:300px; color:var(--sb-muted); }
+.rds-sb-chart-key { display:flex; flex-wrap:wrap; gap:6px; margin:4px 0 8px; padding:0; }
+.rds-sb-chart-key>div { display:inline-flex; align-items:baseline; gap:6px; padding:3px 10px; border:1px solid #2f3a49; border-radius:999px; background:#131b25; font-size:12px; }
+.rds-sb-chart-key dt { color:var(--sb-muted); font-weight:500; }
+.rds-sb-chart-key dt::after { content:':'; }
+.rds-sb-chart-key dd { margin:0; color:var(--sb-text); font-weight:650; }
+.rds-sb-legend-title { margin:0 0 4px; color:var(--sb-muted); font-size:11.5px; font-weight:600; text-transform:uppercase; letter-spacing:.04em; }
 .rds-sb-legend-scroll { max-height:120px; overflow:auto; margin-top:6px; scrollbar-width:thin; scrollbar-color:#59677a #111923; }
 .rds-sb-legend { display:flex; flex-wrap:wrap; gap:4px 6px; padding:0; margin:0; list-style:none; font-size:11.5px; }
 .rds-sandbox .rds-sb-legend button { gap:7px; justify-content:flex-start; min-height:26px; padding:2px 8px; border-color:transparent; background:transparent; }

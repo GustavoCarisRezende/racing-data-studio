@@ -170,6 +170,9 @@ total** or **Start a new analysis**.
   ordered by value; clicking legend items filters series (in rankings, the legend lists the
   ranked drivers or teams). The active items are highlighted, and legend clicks alone do not
   count as unsaved changes.
+- Above the chart, tags say what each axis and the colours represent (for example
+  **X axis: Round · Y axis: Points · Colours: Driver**); the legend has a heading and the
+  exported image repeats this information in its header.
 - Position measures (starting or finish position) are drawn with P1 at the top.
 - Bars over drivers or teams become a sorted horizontal ranking with value labels.
 - Long axes (more than 30 categories) can be zoomed on screen.
