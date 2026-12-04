@@ -195,6 +195,10 @@ export interface ChartModel {
   categories: { key: string; label: string; value?: Scalar; color?: string; variant?: number; paletteIndex?: number }[];
   /** Field shown on the X axis (lets a legend filter ranking categories). */
   xFieldId?: string;
+  /** What the series/colours represent, e.g. "Driver" or "Driver · Season". */
+  seriesLabel?: string;
+  /** What one pie slice or scatter point represents, e.g. "Team". */
+  itemLabel?: string;
   series: { id: string; label: string; values: (number | null)[]; paletteIndex?: number; dimensions?: Record<string, Scalar>; valueLabels?: string[]; points?: { id: string; label: string; value: [number, number] }[];
     /** Host colour hint (validated #rgb/#rrggbb) and style variant for series sharing a colour. */
     color?: string; variant?: number }[];
@@ -348,6 +352,8 @@ export function buildChartModel(d: DatasetDescriptor, q: QueryRequest, r: QueryR
   // Labels omit grouping values shared by every row (e.g. the season when only one is selected); identity keeps them.
   const varying = (keys: string[]) => { const shown = keys.filter(key => new Set(r.rows.map(row => JSON.stringify(row.values[key]))).size > 1); return shown.length ? shown : keys; };
   const labelGroups = varying(groups);
+  const fieldLabels = (keys: string[]) => keys.map(key => localize(d.fields.find(f => f.id === key)!.label, locale)).join(' · ');
+  const seriesLabel = groups.length ? fieldLabels(labelGroups) : undefined;
   const categories: ChartModel['categories'] = [];
   const format = createValueFormatter(locale);
   const text = coreText(locale);
@@ -370,6 +376,8 @@ export function buildChartModel(d: DatasetDescriptor, q: QueryRequest, r: QueryR
     const others: string[] = [];
     const scatter = new Map<string, ChartModel['series'][number]>();
     const sliceDimensions = varying(q.dimensions);
+    model.itemLabel = kind === 'pie' ? fieldLabels(sliceDimensions) : localize(x.label, locale);
+    if (kind === 'scatter' && seriesLabel) model.seriesLabel = seriesLabel;
     for (const row of r.rows) {
       const y = chartNumber(row.values[metric.id]!);
       const label = sliceDimensions.map(key => displayDimension(key, row.values)).join(' · ');
@@ -448,7 +456,7 @@ export function buildChartModel(d: DatasetDescriptor, q: QueryRequest, r: QueryR
   const yLabel = calculationProfile ? localize(calculationProfile.measureLabel ?? calculationProfile.label, locale) + (metric.unit ? ` (${metric.unit})` : '')
     : localize(metric.label, locale) + (metric.unit ? ` (${metric.unit})` : '') + ` · ${aggregateLabels[q.metrics[0]!.aggregation]}` + (q.window ? ` · ${q.window.scope === 'beforeDisplayFilter' ? text.runningBefore : text.runningFiltered}` : '');
   const yInverse = metric.preferredDirection === 'lower' && !q.window && !['count', 'countDistinct', 'sum'].includes(q.metrics[0]!.aggregation);
-  return { kind, title, description: `${title}. ${xLabel}; ${yLabel}. ${r.rows.length} ${text.rowsExact}.`, xLabel, yLabel, categories, xFieldId: x.id, xOrdered: x.ordered, ...(yInverse ? { yInverse: true } : {}),
+  return { kind, title, description: `${title}. ${xLabel}; ${yLabel}. ${r.rows.length} ${text.rowsExact}.`, xLabel, yLabel, categories, xFieldId: x.id, xOrdered: x.ordered, ...(seriesLabel ? { seriesLabel } : {}), ...(yInverse ? { yInverse: true } : {}),
     series: [...series.values()].map(s => ({ id: s.id, label: [...series.values()].some(other => other.id !== s.id && other.label === s.label) ? `${s.label} (${s.id})` : s.label, dimensions: s.dimensions, values: categories.map(c => s.cells.get(c.key) ?? null), valueLabels: categories.map(c => s.labels.get(c.key) ?? c.label) })) };
 }
 

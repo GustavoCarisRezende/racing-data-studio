@@ -201,3 +201,28 @@ test('sandbox UI: ranking legend filters drivers without counting as an unsaved 
   await act(async () => [...chip.querySelectorAll('.rds-sb-facet label')].find(l => l.textContent.startsWith('Ana Lima')).querySelector('input').click()); await settle();
   assert.ok(document.body.textContent.includes('Changes not yet saved'));
 }));
+
+test('charts say what each axis and colour represents, on screen and in the model', async () => withDom(async ({ dom, root }) => {
+  const { chartKey, legendTitle, EChartsRenderer, toEChartsOption } = await import('@rds/sandbox-echarts');
+  const { provider, d, selection } = await f1Session();
+  const build = async (id, locale = 'en-US') => { const applied = applyPreset(d, f1Presets.find(p => p.id === id), d.presentation.defaultFilters); const q = buildQuery(d, selection, applied.visualization, applied.filters, 'q'); return buildChartModel(d, q, await provider.query(q), applied.visualization.kind, locale, 'T'); };
+  const points = await build('f1-points-per-round', 'pt-BR');
+  assert.deepEqual(chartKey(points, 'pt-BR'), [{ name: 'Eixo X', value: 'Rodada' }, { name: 'Eixo Y', value: 'Pontos · soma' }, { name: 'Cores', value: 'Piloto' }]);
+  assert.equal(legendTitle(points), 'Piloto');
+  const ranking = await build('f1-driver-ranking');
+  assert.deepEqual(chartKey(ranking, 'en-US').map(e => e.name), ['Bars', 'Value']);
+  assert.equal(legendTitle(ranking), 'Driver');
+  const share = await build('f1-team-share');
+  assert.equal(chartKey(share, 'en-US')[0].value, 'Team');
+  const scatter = await build('f1-grid-vs-finish').catch(() => null);
+  if (scatter) assert.equal(chartKey(scatter, 'en-US')[0].name, 'Each point');
+  assert.match(chartKey({ ...points, yInverse: true }, 'en-US')[1].value, /lower is better/);
+  const option = toEChartsOption(points);
+  assert.equal(option.yAxis.nameLocation, 'end', 'the Y axis name is written horizontally above the axis');
+  Object.defineProperty(dom.window.HTMLElement.prototype, 'clientWidth', { configurable: true, get: () => 640 });
+  Object.defineProperty(dom.window.HTMLElement.prototype, 'clientHeight', { configurable: true, get: () => 300 });
+  dom.window.HTMLCanvasElement.prototype.getContext = () => ({ measureText: text => ({ width: String(text).length * 7 }) });
+  await act(async () => root.render(createElement(EChartsRenderer, { model: points, locale: 'pt-BR' })));
+  assert.deepEqual([...document.querySelectorAll('.rds-sb-chart-key dt')].map(n => n.textContent), ['Eixo X', 'Eixo Y', 'Cores']);
+  assert.equal(document.querySelector('.rds-sb-legend-title').textContent, 'Piloto');
+}));

@@ -10,9 +10,9 @@ test('SVG uses ECharts, escapes untrusted text, and independently includes legen
   assert.ok(all.svg.includes('&lt;script&gt;'));
   assert.ok(all.svg.includes('🏁'));
   assert.ok(all.svg.includes('<path'));
-  assert.ok(all.height > 680);
+  assert.ok(all.height > 704);
   const neither = renderExportSvg(model, { showLegend: false, showLabels: false });
-  assert.equal(neither.height, 680);
+  assert.equal(neither.height, 704, 'header + axis key line + chart');
   assert.ok(!neither.svg.includes('Second'));
   const labels = renderExportSvg(model, { showLegend: false, showLabels: true });
   assert.ok(labels.svg.includes('Second'));
@@ -30,9 +30,11 @@ test('SVG uses ECharts, escapes untrusted text, and independently includes legen
   assert.ok(renderExportSvg(model, { showLegend: true, showLabels: true, background: 'dark' }).svg.includes('fill="#0d141b"'));
   const framed = renderExportSvg(model, { showLegend: false, showLabels: false, subtitle: 'Filters: <b>2025</b>', footer: 'Source: Jolpica F1 API contributors (CC BY-NC-SA 4.0)' });
   assert.ok(framed.svg.includes('Filters: &lt;b&gt;2025&lt;/b&gt;') && framed.svg.includes('CC BY-NC-SA 4.0'));
-  assert.equal(framed.height, 84 + 600 + 12 + 34);
-  const longLegend = renderExportSvg({ ...model, kind: 'line', categories: [{ key: '1', label: '1' }], slices: undefined, series: Array.from({ length: 20 }, (_, i) => ({ id: String(i), label: `Driver with a rather long name number ${i}`, values: [i] })) }, { showLegend: true, showLabels: false });
-  assert.equal(longLegend.height, 60 + 600 + 12 + 5 * 22 + 12 + 8, 'legend is a 4-column grid');
+  assert.equal(framed.height, 84 + 24 + 600 + 12 + 34);
+  const longLegend = renderExportSvg({ ...model, kind: 'line', seriesLabel: 'Driver', categories: [{ key: '1', label: '1' }], slices: undefined, series: Array.from({ length: 20 }, (_, i) => ({ id: String(i), label: `Driver with a rather long name number ${i}`, values: [i] })) }, { showLegend: true, showLabels: false, locale: 'pt-BR' });
+  assert.equal(longLegend.height, 60 + 24 + 600 + 12 + 22 + 5 * 22 + 12 + 8, 'axis key, legend heading and a 4-column legend grid');
+  assert.match(longLegend.svg, /font-weight="700">Eixo X:<\/tspan><tspan[^>]*> x<\/tspan>.*Eixo Y:<\/tspan><tspan[^>]*> y<\/tspan>.*Cores:<\/tspan><tspan[^>]*> Driver<\/tspan>/);
+  assert.match(longLegend.svg, /font-weight="700">Driver<\/text>/, 'the legend says what its entries are');
   assert.ok(longLegend.svg.includes('…'), 'long legend labels are truncated with the full text in <title>');
   assert.throws(() => renderExportSvg({ ...model, series: Array.from({ length: 101 }, (_, i) => ({ id: String(i), label: 'x', values: [1] })) }, { showLegend: true, showLabels: true }));
 });
