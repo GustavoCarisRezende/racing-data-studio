@@ -1,6 +1,16 @@
 import { assertQuery, assertResult, assertVisualization, compareDecimal, configurationQuery, isScalarOfType, parseAnalysisDocument, parseModelDocument, parseModelDocumentV3, visualizationDimensions, SandboxError } from '@rds/sandbox-contracts';
-import type { AnalysisDocument, ChartKind, DatasetDescriptor, ExportArtifact, FieldDescriptor, Filter, LocalizedText, ModelDocument, PieConfiguration, QueryRequest, QueryResult, ResolvedSelection, SavedModelDocument, SavedModelDocumentV3, Scalar, TableConfiguration, VisualizationSpec } from '@rds/sandbox-contracts';
+import type { AnalysisDocument, AnalysisPreset, ChartKind, DatasetDescriptor, ExportArtifact, FieldDescriptor, Filter, LocalizedText, ModelDocument, PieConfiguration, QueryRequest, QueryResult, ResolvedSelection, SavedModelDocument, SavedModelDocumentV3, Scalar, SeriesStyleHint, TableConfiguration, VisualizationSpec } from '@rds/sandbox-contracts';
 export { visualizationDimensions } from '@rds/sandbox-contracts';
+
+/** All user-facing text produced by the core lives here, keyed by language. */
+const CORE_TEXT = {
+  en: { sum: 'sum', mean: 'mean', min: 'minimum', max: 'maximum', count: 'count', countDistinct: 'distinct count', other: 'Other', unifiedEvents: 'Unified events',
+    missingOmitted: 'Missing values omitted', rowsExact: 'rows; exact values in the table', runningBefore: 'cumulative (whole selection)', runningFiltered: 'cumulative', selectedCount: 'selected', between: 'to', missing: 'missing', present: 'present', contains: 'contains' },
+  pt: { sum: 'soma', mean: 'média', min: 'mínimo', max: 'máximo', count: 'contagem', countDistinct: 'contagem distinta', other: 'Outros', unifiedEvents: 'Eventos unificados',
+    missingOmitted: 'Valores ausentes omitidos', rowsExact: 'linhas; valores exatos na tabela', runningBefore: 'acumulado (seleção inteira)', runningFiltered: 'acumulado', selectedCount: 'selecionados', between: 'a', missing: 'ausente', present: 'presente', contains: 'contém' },
+} as const;
+export type CoreText = { readonly [K in keyof typeof CORE_TEXT.en]: string };
+export function coreText(locale: string): CoreText { return locale.toLowerCase().startsWith('pt') ? CORE_TEXT.pt : CORE_TEXT.en; }
 
 export function localize(text: LocalizedText, locale: string): string {
   const translations = text.translations;
@@ -182,10 +192,121 @@ export interface ChartModel {
   xLabel: string;
   yLabel: string;
   categories: { key: string; label: string }[];
-  series: { id: string; label: string; values: (number | null)[]; paletteIndex?: number; dimensions?: Record<string, Scalar>; valueLabels?: string[]; points?: { id: string; label: string; value: [number, number] }[] }[];
+  series: { id: string; label: string; values: (number | null)[]; paletteIndex?: number; dimensions?: Record<string, Scalar>; valueLabels?: string[]; points?: { id: string; label: string; value: [number, number] }[];
+    /** Host colour hint (validated #rgb/#rrggbb) and style variant for series sharing a colour. */
+    color?: string; variant?: number }[];
   slices?: { id: string; label: string; value: number; exactValue?: string }[];
   piePresentation?: { showLegend: boolean; showLabels: boolean };
   omitted?: number;
+  /** False when the X/category axis has no natural order (e.g. drivers): bars become a ranking. */
+  xOrdered?: boolean;
+  /** Smaller is better (e.g. positions): the value axis is drawn inverted. */
+  yInverse?: boolean;
+  /** Scatter only: the X measure is "smaller is better". */
+  xInverse?: boolean;
+}
+
+const HEX_COLOR = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
+/** Applies host colour hints. Series that share a colour receive distinct style variants. Never throws. */
+export function styleSeries(model: ChartModel, style?: (dimensions: Record<string, Scalar>) => SeriesStyleHint | undefined): ChartModel {
+  if (!style) return model;
+  const taken = new Map<string, Set<number>>();
+  let changed = false;
+  const series = model.series.map(s => {
+    let hint: SeriesStyleHint | undefined;
+    try { hint = s.dimensions ? style(s.dimensions) : undefined; } catch { hint = undefined; }
+    const color = typeof hint?.color === 'string' && HEX_COLOR.test(hint.color) ? hint.color.toLowerCase() : undefined;
+    if (!color) return s;
+    const used = taken.get(color) ?? new Set<number>();
+    let variant = Number.isSafeInteger(hint!.variant) && hint!.variant! >= 0 && hint!.variant! < 8 ? hint!.variant! : 0;
+    while (used.has(variant)) variant++;
+    used.add(variant); taken.set(color, used); changed = true;
+    return { ...s, color, variant };
+  });
+  return changed ? { ...model, series } : model;
+}
+
+export type VisualizationIssue = 'lineNeedsOrderedAxis' | 'pieUnavailable' | 'scatterUnavailable' | 'invalid';
+export type VisualizationPatchResult = { visualization: VisualizationSpec; adjustedToTable: boolean; pieGrouped: boolean } | { issue: VisualizationIssue };
+/** Applies one user edit and repairs dependent settings. Pure: callers decide how to report issues. */
+export function applyVisualizationPatch(d: DatasetDescriptor, current: VisualizationSpec, patch: Partial<VisualizationSpec>): VisualizationPatchResult {
+  const dimensions = availableDimensions(d);
+  let next: VisualizationSpec = { ...current, ...patch };
+  if (patch.kind === 'pie') { try { next = forPie(d, next); } catch { return { issue: 'pieUnavailable' }; } }
+  if (patch.kind === 'line' && !dimensions.find(f => f.id === next.x)?.ordered) {
+    const previousAxis = next.x;
+    const defaultAxis = d.presentation?.defaultVisualization?.x;
+    const metric = d.metrics.find(m => m.id === next.metric.metricId);
+    if (!metric) return { issue: 'invalid' };
+    const ordered = dimensions.find(f => f.id === defaultAxis && f.ordered && metric.groupableBy.includes(f.id)) ?? dimensions.find(f => f.ordered && f.id !== d.capabilities.multiSelection?.fieldId && metric.groupableBy.includes(f.id));
+    if (!ordered) return { issue: 'lineNeedsOrderedAxis' };
+    next.x = ordered.id; if (next.series === null && previousAxis !== next.comparison) next.series = previousAxis;
+  }
+  if (patch.runningSum === false || (patch.kind && ['pie', 'scatter'].includes(patch.kind))) delete next.calculation;
+  const m = d.metrics.find(item => item.id === next.metric.metricId);
+  if (!m) return { issue: 'invalid' };
+  if (patch.metric) {
+    if (!m.groupableBy.includes(next.x)) next = { ...next, x: dimensions.find(f => m.groupableBy.includes(f.id))?.id ?? next.x };
+    if (next.series && !m.groupableBy.includes(next.series)) next.series = null;
+    if (next.comparison && !m.groupableBy.includes(next.comparison)) next.comparison = null;
+  }
+  if (next.series === next.x) next.series = null;
+  if (next.comparison === next.x || next.comparison === next.series) next.comparison = null;
+  if (next.extraDimensions) next.extraDimensions = next.extraDimensions.filter(id => ![next.x, next.series, next.comparison].includes(id));
+  const constrained = withRequiredDimensions(d, next);
+  if (!constrained) return { issue: 'invalid' };
+  next = constrained;
+  if (next.kind === 'scatter') {
+    const candidates = compatibleScatterMetrics(d, next);
+    const second = candidates.find(item => item.id === next.secondaryMetric?.metricId) ?? candidates[0];
+    if (!second) return { issue: 'scatterUnavailable' };
+    next.secondaryMetric = { metricId: second.id, aggregation: second.aggregations.includes(next.secondaryMetric?.aggregation as never) ? next.secondaryMetric!.aggregation : second.defaultAggregation };
+  } else delete next.secondaryMetric;
+  if (['pie', 'scatter'].includes(next.kind)) next.runningSum = false;
+  if (next.table) {
+    const ids = [...visualizationDimensions(next), next.metric.metricId, ...(next.secondaryMetric ? [next.secondaryMetric.metricId] : [])];
+    const columns = next.table.columns.filter(id => ids.includes(id));
+    next.table = next.table.version === 1 ? { version: 1, columns: columns.length ? columns : ids, ...(next.table.sort && ids.includes(next.table.sort.columnId) ? { sort: next.table.sort } : {}) } : { version: 2, columns: columns.length ? columns : ids, sorts: next.table.sorts.filter(s => ids.includes(s.columnId)), ...(next.table.groupBy && columns.includes(next.table.groupBy) ? { groupBy: next.table.groupBy } : {}) };
+  }
+  const adjustedToTable = !chartAvailable(next.kind, d, next);
+  if (adjustedToTable) next.kind = 'table';
+  if (!m.supportsRunningSum || next.metric.aggregation !== 'sum' || !dimensions.find(f => f.id === next.x)?.ordered) next.runningSum = false;
+  try { assertVisualization(next, d); } catch { return { issue: 'invalid' }; }
+  return { visualization: next, adjustedToTable, pieGrouped: patch.kind === 'pie' && next.x !== current.x };
+}
+
+/** Builds the configuration of a ready-made analysis. Keeps the current data selection (e.g. seasons). */
+export function applyPreset(d: DatasetDescriptor, preset: AnalysisPreset, currentFilters: Filter[]): { visualization: VisualizationSpec; filters: Filter[] } | null {
+  try {
+    let v: VisualizationSpec | null = structuredClone(preset.visualization);
+    if (preset.calculationProfileId) v = withCalculationProfile(d, v, preset.calculationProfileId);
+    v = withRequiredDimensions(d, v);
+    if (!v || !chartAvailable(v.kind, d, v)) return null;
+    assertVisualization(v, d);
+    const keep = d.capabilities.multiSelection?.fieldId ?? d.presentation?.primaryFilterFieldId;
+    const presetFields = new Set((preset.filters ?? []).map(f => f.fieldId));
+    const kept = currentFilters.filter(f => f.fieldId === keep && !presetFields.has(f.fieldId));
+    const defaults = (d.presentation?.defaultFilters ?? []).filter(f => f.fieldId !== keep && !presetFields.has(f.fieldId));
+    return { visualization: v, filters: structuredClone([...kept, ...defaults, ...(preset.filters ?? [])]) };
+  } catch { return null; }
+}
+
+/** One-line, human description of the active filters (used in exported images). */
+export function describeFilters(d: DatasetDescriptor, filters: Filter[], locale: string): string {
+  const text = coreText(locale);
+  return filters.map(filter => {
+    const field = d.fields.find(f => f.id === filter.fieldId);
+    if (!field) return '';
+    const label = localize(field.label, locale);
+    if (filter.op === 'in') {
+      if (field.labelField) return `${label}: ${filter.values.length} ${text.selectedCount}`;
+      const values = filter.values.map(value => fieldValueLabel(field, value, locale));
+      return `${label}: ${values.length > 6 ? `${values.slice(0, 6).join(', ')} +${values.length - 6}` : values.join(', ')}`;
+    }
+    if (filter.op === 'range') return `${label}: ${filter.min ?? '…'} ${text.between} ${filter.max ?? '…'}`;
+    if (filter.op === 'contains') return `${label} ${text.contains} “${filter.value}”`;
+    return `${label}: ${filter.op === 'isNull' ? text.missing : text.present}`;
+  }).filter(Boolean).join(' · ');
 }
 function chartNumber(raw: Scalar): number | null {
   if (typeof raw === 'string' && compareDecimal(raw.startsWith('-') ? raw.slice(1) : raw, String(Number.MAX_SAFE_INTEGER)) > 0) throw new SandboxError('LIMIT_EXCEEDED', 'Metric outside chart numeric range');
@@ -203,14 +324,18 @@ export function buildChartModel(d: DatasetDescriptor, q: QueryRequest, r: QueryR
   if (!x || !metric) throw new SandboxError('INVALID_QUERY', 'Missing chart fields');
   if (!d.capabilities.charts.includes(kind) || (kind === 'line' && !x.ordered)) throw new SandboxError('INVALID_QUERY', 'Unsupported chart axis');
   const groups = q.dimensions.filter(key => key !== xId && (!q.unifyEvents || key !== d.capabilities.eventUnification?.fieldId));
+  // Labels omit grouping values shared by every row (e.g. the season when only one is selected); identity keeps them.
+  const varying = (keys: string[]) => { const shown = keys.filter(key => new Set(r.rows.map(row => JSON.stringify(row.values[key]))).size > 1); return shown.length ? shown : keys; };
+  const labelGroups = varying(groups);
   const categories: ChartModel['categories'] = [];
   const format = createValueFormatter(locale);
-  const aggregateLabels = locale.startsWith('pt') ? { sum: 'soma', mean: 'média', min: 'mínimo', max: 'máximo', count: 'contagem', countDistinct: 'contagem distinta' } : { sum: 'sum', mean: 'mean', min: 'minimum', max: 'maximum', count: 'count', countDistinct: 'distinct count' };
+  const text = coreText(locale);
+  const aggregateLabels = text;
   const calculationProfile = q.window?.scope === 'profile' ? d.capabilities.runningSumProfiles?.find(p => p.id === q.window!.profileId) : undefined;
   const categoryIndices = new Map<string, number>();
   const series = new Map<string, { id: string; label: string; dimensions: Record<string, Scalar>; cells: Map<string, number | null>; labels: Map<string, string> }>();
   const displayDimension = (key: string, row: Record<string, Scalar>): string => {
-    if (q.unifyEvents && key === d.capabilities.eventUnification?.fieldId) return locale.startsWith('pt') ? 'Eventos unificados' : 'Unified events';
+    if (q.unifyEvents && key === d.capabilities.eventUnification?.fieldId) return text.unifiedEvents;
     const field = d.fields.find(f => f.id === key)!;
     const label = field.labelField ? row[field.labelField] : undefined;
     const fixed = field.valueLabels?.find(item => item.value === row[key]);
@@ -223,9 +348,10 @@ export function buildChartModel(d: DatasetDescriptor, q: QueryRequest, r: QueryR
     const slices: (NonNullable<ChartModel['slices']>[number] & { exactValue: string; dimensions?: Record<string, Scalar> })[] = [];
     const others: string[] = [];
     const scatter = new Map<string, ChartModel['series'][number]>();
+    const sliceDimensions = varying(q.dimensions);
     for (const row of r.rows) {
       const y = chartNumber(row.values[metric.id]!);
-      const label = q.dimensions.map(key => displayDimension(key, row.values)).join(' · ');
+      const label = sliceDimensions.map(key => displayDimension(key, row.values)).join(' · ');
       if (kind === 'pie') {
         if (y !== null && y < 0) throw new SandboxError('NEGATIVE_PIE', 'Pie requires non-negative values; use a table or bar chart');
         if (y === null) { model.omitted!++; continue; }
@@ -237,7 +363,7 @@ export function buildChartModel(d: DatasetDescriptor, q: QueryRequest, r: QueryR
         if (numericX === null || y === null) { model.omitted!++; continue; }
         const id = JSON.stringify(groups.map(key => row.values[key]));
         let group = scatter.get(id);
-        if (!group) { group = { id, label: groups.length ? groups.map(key => displayDimension(key, row.values)).join(' · ') : localize(metric.label, locale), dimensions: Object.fromEntries(groups.map(key => [key, row.values[key]!])), values: [], points: [] }; scatter.set(id, group); }
+        if (!group) { group = { id, label: groups.length ? labelGroups.map(key => displayDimension(key, row.values)).join(' · ') : localize(metric.label, locale), dimensions: Object.fromEntries(groups.map(key => [key, row.values[key]!])), values: [], points: [] }; scatter.set(id, group); }
         group.points!.push({ id: row.id, label, value: [numericX, y] });
       }
     }
@@ -250,7 +376,7 @@ export function buildChartModel(d: DatasetDescriptor, q: QueryRequest, r: QueryR
         const exactValue = scale ? `${digits.slice(0, -scale)}.${digits.slice(-scale)}` : digits;
         if (!isScalarOfType(exactValue, 'decimal')) throw new SandboxError('LIMIT_EXCEEDED', 'Other total exceeds decimal precision limit');
         let id = '__rds_other__'; while (r.rows.some(row => row.id === id)) id += '_';
-        slices.push({ id, label: locale.startsWith('pt') ? 'Outros' : 'Other', value: chartNumber(exactValue)!, exactValue });
+        slices.push({ id, label: text.other, value: chartNumber(exactValue)!, exactValue });
       }
       if (!slices.some(s => s.value > 0)) throw new SandboxError('EMPTY_PIE', 'Pie requires a positive total');
       if (slices.length > d.capabilities.maxSeries || slices.length > 100) throw new SandboxError('LIMIT_EXCEEDED', 'Too many slices; refine filters');
@@ -263,7 +389,10 @@ export function buildChartModel(d: DatasetDescriptor, q: QueryRequest, r: QueryR
       for (const slice of model.slices?.filter(slice => slice.label === original) ?? []) slice.label = `${slice.label} (${slice.id})`;
     }
     if (model.series.length > d.capabilities.maxSeries || r.rows.length > 20_000) throw new SandboxError('LIMIT_EXCEEDED', 'Too many points/series');
-    model.description = `${title}. ${model.xLabel}; ${model.yLabel}. ${locale.startsWith('pt') ? 'Valores ausentes omitidos' : 'Missing values omitted'}: ${model.omitted}.`;
+    model.description = `${title}. ${model.xLabel}; ${model.yLabel}. ${text.missingOmitted}: ${model.omitted}.`;
+    const lowerIsBetter = (index: number) => d.metrics.find(m => m.id === q.metrics[index]?.metricId)?.preferredDirection === 'lower' && !['count', 'countDistinct', 'sum'].includes(q.metrics[index]!.aggregation);
+    if (lowerIsBetter(0)) model.yInverse = true;
+    if (kind === 'scatter' && lowerIsBetter(1)) model.xInverse = true;
     return model;
   }
   // A category key can recur in different partitions with different labels (for
@@ -284,7 +413,7 @@ export function buildChartModel(d: DatasetDescriptor, q: QueryRequest, r: QueryR
     const seriesKey = JSON.stringify(groups.map(key => row.values[key]));
     let group = series.get(seriesKey);
     if (!group) {
-      group = { id: seriesKey, label: groups.length ? groups.map(key => displayDimension(key, row.values)).join(' · ') : localize(metric.label, locale), dimensions: Object.fromEntries(groups.map(key => [key, row.values[key]!])), cells: new Map(), labels: new Map() };
+      group = { id: seriesKey, label: groups.length ? labelGroups.map(key => displayDimension(key, row.values)).join(' · ') : localize(metric.label, locale), dimensions: Object.fromEntries(groups.map(key => [key, row.values[key]!])), cells: new Map(), labels: new Map() };
       series.set(seriesKey, group);
     }
     if (group.cells.has(categoryKey)) throw new SandboxError('INVALID_CONTRACT', 'Duplicate grouped chart cell');
@@ -295,8 +424,10 @@ export function buildChartModel(d: DatasetDescriptor, q: QueryRequest, r: QueryR
   }
   if (series.size > d.capabilities.maxSeries || categories.length * series.size > 20_000) throw new SandboxError('LIMIT_EXCEEDED', 'Too many chart cells; refine filters');
   const xLabel = localize(x.label, locale);
-  const yLabel = localize(metric.label, locale) + (metric.unit ? ` (${metric.unit})` : '') + ` · ${aggregateLabels[q.metrics[0]!.aggregation]}` + (q.window ? calculationProfile ? ` · ${localize(calculationProfile.measureLabel ?? calculationProfile.label, locale)}` : q.window.scope === 'beforeDisplayFilter' ? locale.startsWith('pt') ? ' · acumulado antes do recorte' : ' · running sum before display crop' : locale.startsWith('pt') ? ' · acumulado filtrado' : ' · filtered running sum' : '');
-  return { kind, title, description: `${title}. ${xLabel}; ${yLabel}. ${r.rows.length} ${locale.startsWith('pt') ? 'linhas; valores exatos na tabela' : 'rows; exact values in the table'}.`, xLabel, yLabel, categories,
+  const yLabel = calculationProfile ? localize(calculationProfile.measureLabel ?? calculationProfile.label, locale) + (metric.unit ? ` (${metric.unit})` : '')
+    : localize(metric.label, locale) + (metric.unit ? ` (${metric.unit})` : '') + ` · ${aggregateLabels[q.metrics[0]!.aggregation]}` + (q.window ? ` · ${q.window.scope === 'beforeDisplayFilter' ? text.runningBefore : text.runningFiltered}` : '');
+  const yInverse = metric.preferredDirection === 'lower' && !q.window && !['count', 'countDistinct', 'sum'].includes(q.metrics[0]!.aggregation);
+  return { kind, title, description: `${title}. ${xLabel}; ${yLabel}. ${r.rows.length} ${text.rowsExact}.`, xLabel, yLabel, categories, xOrdered: x.ordered, ...(yInverse ? { yInverse: true } : {}),
     series: [...series.values()].map(s => ({ id: s.id, label: [...series.values()].some(other => other.id !== s.id && other.label === s.label) ? `${s.label} (${s.id})` : s.label, dimensions: s.dimensions, values: categories.map(c => s.cells.get(c.key) ?? null), valueLabels: categories.map(c => s.labels.get(c.key) ?? c.label) })) };
 }
 

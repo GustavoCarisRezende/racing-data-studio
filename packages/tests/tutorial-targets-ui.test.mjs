@@ -24,7 +24,7 @@ test('optional tutorial targets follow DOM lifecycle and callback changes', asyn
   const settle = async () => { for (let i = 0; i < 3; i++) await act(async () => { await delay(150); }); };
   try {
     await act(async () => render(a)); await settle();
-    for (const name of ['models', 'filters', 'seasons', 'chart-types', 'mode-switch', 'fields', 'behavior', 'visualization-title', 'save', 'export']) {
+    for (const name of ['models', 'filters', 'seasons', 'chart-types', 'config-toggle', 'fields', 'behavior', 'visualization-title', 'save', 'export']) {
       assert.ok(first.get(name) instanceof dom.window.HTMLElement, name);
     }
     assert.ok(first.get('seasons').classList.contains('rds-sb-quick-filter'));
@@ -34,9 +34,9 @@ test('optional tutorial targets follow DOM lifecycle and callback changes', asyn
     await act(async () => render(b));
     assert.equal(first.size, 0);
     assert.equal(second.size, 10);
-    await act(async () => [...document.querySelectorAll('button')].find(button => button.textContent === 'View mode').click());
+    await act(async () => [...document.querySelectorAll('button')].find(button => button.textContent === 'Settings').click());
     assert.ok(!second.has('fields') && !second.has('behavior'));
-    await act(async () => [...document.querySelectorAll('button')].find(button => button.textContent === 'Edit mode').click());
+    await act(async () => [...document.querySelectorAll('button')].find(button => button.textContent === 'Settings').click());
     assert.ok(second.has('fields') && second.has('behavior'));
     await act(async () => render(undefined));
     assert.equal(second.size, 0);

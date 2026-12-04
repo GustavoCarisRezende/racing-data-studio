@@ -15,11 +15,12 @@ test('model restore flags roundtrip and old documents remain compatible', () => 
   assert.throws(() => parseSavedModelDocument({ ...model, saveFilters: 'false' }, descriptor));
 });
 
-test('line and bar use item tooltips with individual point descriptions', () => {
+test('line and bar use axis tooltips headed by the event description', () => {
   for (const kind of ['line', 'bar']) {
     const option = toEChartsOption({ kind, title: 'Test', description: 'Test', xLabel: 'Round', yLabel: 'Points', categories: [{ key: '1', label: '1' }], series: [{ id: 'a', label: 'A', values: [5], valueLabels: ['1 · North GP'] }] });
-    assert.equal(option.tooltip.trigger, 'item');
+    assert.equal(option.tooltip.trigger, 'axis');
     assert.equal(option.series[0].data[0].name, '1 · North GP');
+    assert.equal(option.tooltip.formatter([{ dataIndex: 0 }]).split('\n')[0], '1 · North GP');
   }
 });
 

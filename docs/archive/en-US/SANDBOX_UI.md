@@ -1,6 +1,6 @@
 # Sandbox: visual and functional review — 8 November 2026
 
-> **Historical context:** This document records a review from its time; statements about status, outstanding work and tests are not necessarily current. See [development](DEVELOPMENT.md) and the [user guide](USER_GUIDE.md) for current behavior and implementation differences. The historical text is retained below.
+> **Historical context:** This document records a review from its time; statements about status, outstanding work and tests are not necessarily current. See [development](../../en-US/DEVELOPMENT.md) and the [user guide](../../en-US/USER_GUIDE.md) for current behavior and implementation differences. The historical text is retained below.
 
 > UI of 12 November 2026: [SANDBOX_UI_RECOVERY.md](SANDBOX_UI_RECOVERY.md). This file retains the earlier visual record, including its breakpoints.
 

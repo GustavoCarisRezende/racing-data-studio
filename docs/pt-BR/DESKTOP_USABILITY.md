@@ -1,8 +1,8 @@
-# Usabilidade desktop e gerenciamento de snapshots
+# Usabilidade desktop, versões das temporadas e reset
 
 ## Comportamento atual
 
-Tutorial opcional, snapshots, reset nativo e recuperação de desenvolvimento estão disponíveis. Validações descritas abaixo têm escopo e data próprios; não equivalem à validação completa de todas as plataformas.
+Tutorial opcional, versões das temporadas (chamadas de snapshots no código), reset nativo e recuperação de desenvolvimento estão disponíveis. Na interface, snapshots são **versões**, o snapshot ativo é a versão **em uso** e modelos são **análises salvas**. Validações descritas abaixo têm escopo e data próprios; não equivalem à validação completa de todas as plataformas.
 
 ## Interface
 
@@ -18,9 +18,9 @@ A regra considera a área útil, não a resolução física do monitor: escala d
 sistema e decorações da janela afetam o espaço disponível. Reduzir o zoom não
 desativa o modo compacto só porque a altura CSS aumenta. Redimensionar a janela
 continua atualizando o layout. No modo compacto,
-o cabeçalho e a navegação têm menos espaçamento, a descrição vazia deixa de
-reservar espaço e o título do construtor divide a linha com os controles de
-visualização/edição. A altura do gráfico se adapta entre 220 e 310 pixels.
+o cabeçalho e a navegação têm menos espaçamento e a descrição vazia deixa de
+reservar espaço. A altura do gráfico de Análises se adapta entre 260 e 560 pixels
+(300 a 620 pixels fora desse modo).
 Os controles mantêm o tamanho normal; configurações, tabelas e legendas longas
 continuam acessíveis por rolagem. Layouts estreitos/móveis mantêm o fluxo
 empilhado, sem cortar conteúdo.
@@ -51,47 +51,51 @@ nenhuma permissão genérica de WebView é concedida ao frontend.
 
 ### Tutorial de primeiro acesso
 
-No primeiro acesso, um tutorial opcional apresenta a tela inicial, categorias,
-sincronização, snapshots, fonte dos dados, exploração e os principais controles
-do Sandbox. Popups apontam para os controles enquanto o restante da tela fica
-escurecido. “Pular tutorial” encerra o guia; a conclusão ou dispensa fica salva
-localmente, separada dos modelos.
+No primeiro acesso, um tutorial opcional de 14 passos apresenta: boas-vindas,
+escolha da categoria, Início, a aba Dados, a importação em Dados, a aba Eventos,
+Eventos, a aba Análises, análises prontas, filtros, tipo de gráfico, configurações,
+salvar e exportar, e conclusão. Popups apontam para os controles enquanto o
+restante da tela fica escurecido. “Pular tutorial” encerra o guia; a conclusão ou
+dispensa fica salva localmente (com a versão 2 do tutorial), separada das análises
+salvas. Quem concluiu o tour anterior, de 26 passos, vê o novo uma vez.
 
-O menu hambúrguer **Como usar o sistema**, à direita do idioma no cabeçalho,
-reinicia o guia na tela inicial. Alterações não salvas exigem confirmação antes
-do reinício. Quando já existem snapshots, nenhuma nova sincronização é exigida.
-Sem dados, o guia sugere a temporada do ano anterior: a seleção e a importação
-dependem de ações explícitas, e o guia só avança após o sucesso. Uma falha permite
-repetir a operação ou sair. No navegador ou com controles indisponíveis, o guia
-oferece explicações sem executar operações nativas.
+**Como usar o app**, no menu hambúrguer à direita do idioma no cabeçalho,
+reinicia o guia. Alterações não salvas exigem confirmação antes do reinício.
+Quando já existem temporadas importadas, nenhuma nova importação é exigida.
+Sem dados, o guia sugere importar uma temporada: a importação depende de uma ação
+explícita, e o guia só avança após o sucesso. Uma falha permite repetir a operação
+ou sair. No navegador ou com controles indisponíveis, o guia oferece explicações
+sem executar operações nativas.
 
-Os textos acompanham o idioma escolhido. O teclado permite acessar os controles
-do popup, focar o recurso destacado e sair com Escape. O guia não altera modelos,
-filtros ou snapshots automaticamente. O script de reset também remove a marca
-local de conclusão/dispensa do tutorial.
+Os textos acompanham o idioma escolhido, que é lembrado entre aberturas. O teclado
+permite acessar os controles do popup, focar o recurso destacado e sair com Escape.
+O guia não altera análises salvas, filtros ou versões automaticamente. O script de
+reset também remove a marca local de conclusão/dispensa do tutorial.
 
-- Todas as abas da Fórmula 1 usam a mesma largura, tipografia e posição do menu
-  anteriormente adotadas pela sandbox. O título e a área de descrição não mudam
-  a altura da navegação ao trocar de aba.
-- A busca por ano fica dentro da lista pesquisável de temporadas e filtra o
+- A Fórmula 1 tem quatro seções — Início, Análises, Eventos e Dados — com a mesma
+  largura, tipografia e posição das abas. A localização fica no hash da URL (por
+  exemplo `#/f1/analysis`), então voltar e avançar do navegador/mouse funcionam.
+  Trocar de seção mantém a análise aberta; sair da categoria com alterações não
+  salvas na análise pede confirmação.
+- A busca por ano fica dentro da lista pesquisável de temporadas em **Dados** e filtra o
   catálogo já carregado, sem chamadas de rede por tecla. O gatilho identifica o
   ano confirmado; digitar não confirma outra temporada automaticamente.
-  “Apenas temporadas não sincronizadas”, à direita, combina a busca com os anos
-  sem snapshot local. Se a seleção não for válida ou o catálogo local não puder
+  “Só temporadas ainda não importadas” combina a busca com os anos sem versão
+  local. Se a seleção não for válida ou o catálogo local não puder
   ser verificado, a importação permanece desabilitada.
   Setas navegam com rolagem até a opção ativa; Enter ou clique confirmam e
   devolvem o foco ao gatilho. Escape, Tab e clique fora fecham a lista sem
   confirmar outro ano.
-- As informações estáticas de importação e do último snapshot ficam em um
-  accordion fechado por padrão. Progresso e erros continuam visíveis fora dele.
-  A linha fica alinhada à esquerda na ordem Temporada, seletor, Atualizar/Importar
-  e checkbox, com quebra responsiva e margem de 16px antes do accordion.
+- **Dados** é organizado em cartões: importar ou atualizar uma temporada (progresso
+  por etapa e erros continuam visíveis), temporadas neste dispositivo
+  (Atualizar / Versões), versões do ano selecionado, backup e fonte dos dados. No
+  primeiro acesso, o Início oferece a importação da temporada anterior com um clique.
 - “Sobre o projeto” resume finalidade, primeiros passos, dados e privacidade,
   contribuição de novas categorias e licenças, em português e inglês. Novas
   categorias exigem implementação e registro de um módulo; não são instaladas
   automaticamente pela interface.
 
-## Snapshots
+## Versões das temporadas (snapshots)
 
 ### Campos de resultados no sandbox
 
@@ -114,8 +118,8 @@ de médias em pizza não representam partes de um total.
 O SQLite continua autoritativo. A migration 9 adiciona uma tabela separada de
 nomes visuais; não recria a tabela de páginas nem regrava documentos existentes.
 A migration 10 registra o snapshot ativo de cada temporada e inicialmente
-seleciona a versão de maior ID. “Tornar ativa” muda essa seleção sem copiar
-dados; o marcador verde “Ativa” não depende da ordem da lista. Consultas atuais
+seleciona a versão de maior ID. “Usar esta versão” muda essa seleção sem copiar
+dados; o marcador “Em uso” não depende da ordem da lista. Consultas atuais
 usam essa seleção; referências fixas continuam usando seus IDs originais.
 
 Toda sincronização bem-sucedida cria e ativa uma versão nova, mesmo quando as
@@ -126,14 +130,15 @@ não uma versão histórica ativada pelo usuário.
 - Nomes são aparados, limitados a 80 caracteres e não aceitam caracteres de
   controle. A chave de comparação desconsidera diferenças de caixa e algumas
   variantes Unicode; não é uma normalização canônica Unicode completa.
-- A unicidade vale na mesma temporada. Nomes automáticos `Snapshot #<id>` são
-  reservados para evitar colisões visuais. Confirmar o próprio nome automático
+- A unicidade vale na mesma temporada. Nomes automáticos `Snapshot #<id>` (exibidos
+  como “Versão #<id>”) são reservados para evitar colisões visuais. Confirmar o próprio nome automático
   sem alterá-lo não grava metadados.
-- As ações ficam à direita do nome, na ordem Renomear, Criar cópias por evento,
-  Restaurar e Excluir. A lixeira é a última opção, com rótulo acessível e sem
-  texto visual adicional. O registro ocupa uma linha horizontal em telas largas
+- As ações ficam à direita do nome: **Usar esta versão** (a única ação principal,
+  oculta na versão em uso), **Renomear**, um menu **Mais** com **Restaurar como nova
+  cópia** e **Salvar cópias por evento (Linux)** — esta só aparece no Linux — e a
+  lixeira de Excluir, por último, com rótulo acessível e sem texto visual adicional. O registro ocupa uma linha horizontal em telas largas
   e pode quebrar em telas menores. A exclusão exige confirmação modal.
-- O snapshot ativo é protegido. Para capturas inativas, o aplicativo informa
+- A versão em uso é protegida. Para capturas inativas, o aplicativo informa
   quais análises legadas serão excluídas junto com a captura e pede confirmação.
 - A verificação da lista confirmada e a exclusão dessas análises, páginas e
   snapshot ocorrem na mesma transação de escrita.
@@ -144,11 +149,13 @@ não uma versão histórica ativada pelo usuário.
 
 ## Janela e links
 
-O painel de modelos permite excluir registros atuais e análises legadas, com
-revisão otimista para evitar excluir uma versão alterada por outra operação.
-Após excluir ou cancelar a exclusão, volta à lista. “Nova visualização” inicia
-uma configuração desvinculada; alterações não salvas exigem confirmação.
-O nome é editado pelo ícone à direita do título e persistido ao salvar.
+O painel **Análises salvas** abre uma análise ao clicar no cartão e permite excluir
+registros atuais e análises legadas, com revisão otimista para evitar excluir uma
+versão alterada por outra operação. “Nova análise em branco” inicia uma configuração
+desvinculada; alterações não salvas exigem confirmação. O nome é editado direto no
+título no topo da tela de Análises (ou pelo ícone de lápis) e persistido ao salvar;
+o aviso de alterações não salvas aparece ao lado. Não há modos Visualizar/Editar
+separados: **Configurar** mostra ou esconde o painel de configurações.
 
 Os instantes das operações do sistema são exibidos no fuso local do usuário,
 sem mudar os valores UTC armazenados. Datas e horários de eventos e dos dados
@@ -163,6 +170,8 @@ de URL ou caminho. A URL é fixa. A prévia web usa a abertura normal do navegad
 não recebe permissões nativas.
 
 ## Verificação
+
+As verificações abaixo são registros datados anteriores ao layout atual de quatro seções; citam os nomes de abas e de snapshots daquela época.
 
 Os testes de interação devem comparar identidade de nós DOM por expressões
 booleanas, evitando que diagnósticos de asserções tentem imprimir árvores jsdom
@@ -228,8 +237,9 @@ python3 -B -m unittest discover -s scripts/tests -v
 
 O script remove somente os diretórios `org.racingdatastudio.app` em
 `XDG_DATA_HOME`, `XDG_CONFIG_HOME`, `XDG_CACHE_HOME` e `XDG_STATE_HOME` (ou seus
-locais padrão no diretório do usuário). Isso inclui banco SQLite, snapshots,
-modelos, preferências, cópias por evento e armazenamento do WebView.
+locais padrão no diretório do usuário). Isso inclui banco SQLite, versões das temporadas
+(snapshots), análises salvas (modelos), preferências, cópias por evento e
+armazenamento do WebView.
 Não limpa outros aplicativos nem altera o código-fonte. Recusa diretórios-alvo
 simbólicos e execução enquanto detecta o processo nativo aberto. Não é importado
 pelo frontend nem faz parte dos recursos da build; serve apenas ao desenvolvimento.

@@ -1,8 +1,8 @@
 # Sandbox library — v2 handoff (10 November 2026)
 
-> **Historical context:** This document records a proposal, contract or review from its time; statements about status, outstanding work and tests are not necessarily current. See [development](DEVELOPMENT.md) and the [user guide](USER_GUIDE.md) for current behavior and implementation differences. The historical text is preserved below.
+> **Historical context:** This document records a proposal, contract or review from its time; statements about status, outstanding work and tests are not necessarily current. See [development](../../en-US/DEVELOPMENT.md) and the [user guide](../../en-US/USER_GUIDE.md) for current behavior and implementation differences. The historical text is preserved below.
 
-> To include earlier sessions despite filtering by session/round, use the [v3 profile opt-in](SANDBOX_V3_ACCUMULATION.md). This document retains v2 behavior (only the axis is filtered after calculation), without reinterpreting old models.
+> To include earlier sessions despite filtering by session/round, use the [v3 profile opt-in](../../en-US/SANDBOX_V3_ACCUMULATION.md). This document retains v2 behavior (only the axis is filtered after calculation), without reinterpreting old models.
 
 Implementation was limited to `packages/` and library documentation. **It does not enable capabilities in the F1 adapter or create native persistence.** It does not read the user's database. Complete exported types are in `packages/sandbox-contracts/src/index.ts`; runtime validators are in `validation.ts` in the same directory.
 

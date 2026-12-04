@@ -4,10 +4,10 @@
 
 > A apresentação atual usa o perfil como **métrica selecionável**, não como seletor
 > técnico de perfil. Contrato/pipeline v3 abaixo preservados. Ver
-> [SANDBOX_UI_RECOVERY.md](SANDBOX_UI_RECOVERY.md) para `measureLabel`, gestão unificada
+> [SANDBOX_UI_RECOVERY.md](../archive/pt-BR/SANDBOX_UI_RECOVERY.md) para `measureLabel`, gestão unificada
 > e os dois ajustes indispensáveis no host F1.
 
-Extensão da **biblioteca**, em resposta a `F1_SANDBOX_V2_STATUS.md`. Não implementa
+Extensão da **biblioteca**, em resposta a [`F1_SANDBOX_V2_STATUS.md`](../archive/pt-BR/F1_SANDBOX_V2_STATUS.md). Não implementa
 nem habilita o cálculo F1 em `app/`. Testes novos usam visitas inventadas a um pomar
 e cronologia injetada. Nenhum banco real é acessado.
 

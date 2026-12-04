@@ -50,7 +50,7 @@ This revision passed 69 library tests and 32 application tests, plus the web bui
 
 The legend reserves fixed space for color samples and uses a series reference independent of the synchronized filter. Selecting drivers does not remove other items' strokes or change widths/order. Colors and patterns are also preserved in the chart and export. Empty or failed queries keep the legend usable without showing old points. An unavailable reference retains reserved space for still-unknown series.
 
-In **Explore events**, a red outline and **Pending** label identify future events or events without any local race/sprint results. With an explicitly zoned time, comparison uses the full instant; otherwise, it uses the calendar date. The marker neither changes nor synchronizes data.
+In **Events**, a red outline and **Pending** label identify future events or events without any local race/sprint results. With an explicitly zoned time, comparison uses the full instant; otherwise, it uses the calendar date. The marker neither changes nor synchronizes data.
 
 Validation of this correction: 70 library tests, 37 application tests, and the web build passed. Chromium comparisons checked legend sizes, positions, and strokes after multiselection and the red event outlines using synthetic data. Native WebView validation remained pending.
 

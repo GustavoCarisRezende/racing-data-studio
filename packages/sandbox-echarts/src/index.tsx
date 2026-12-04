@@ -1,48 +1,116 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { ReactElement } from 'react';
 import * as echarts from 'echarts/core.js';
 import { BarChart, LineChart, PieChart, ScatterChart } from 'echarts/charts.js';
 import type { BarSeriesOption, LineSeriesOption, PieSeriesOption, ScatterSeriesOption } from 'echarts/charts.js';
-import { AriaComponent, GridComponent, LegendComponent, TooltipComponent } from 'echarts/components.js';
-import type { AriaComponentOption, GridComponentOption, LegendComponentOption, TooltipComponentOption } from 'echarts/components.js';
+import { AriaComponent, DataZoomComponent, GridComponent, LegendComponent, TooltipComponent } from 'echarts/components.js';
+import type { AriaComponentOption, DataZoomComponentOption, GridComponentOption, LegendComponentOption, TooltipComponentOption } from 'echarts/components.js';
 import { SVGRenderer } from 'echarts/renderers.js';
 import type { ChartModel } from '@rds/sandbox-core';
 // No dataset transforms, eval, WASM, Workers, maps, remote loaders or HTML toolbox.
-echarts.use([BarChart, LineChart, PieChart, ScatterChart, GridComponent, LegendComponent, TooltipComponent, AriaComponent, SVGRenderer]);
-export type SandboxChartOption = echarts.ComposeOption<BarSeriesOption | LineSeriesOption | PieSeriesOption | ScatterSeriesOption | AriaComponentOption | GridComponentOption | LegendComponentOption | TooltipComponentOption>;
-// Deterministic shared palette for chart and legend; no external CSS or user input.
-const colors = Array.from({ length: 100 }, (_, i) => `hsl(${Math.round((i * 137.508) % 360)}, ${65 + (i % 2) * 20}%, ${55 + (i % 3) * 10}%)`);
+echarts.use([BarChart, LineChart, PieChart, ScatterChart, GridComponent, LegendComponent, TooltipComponent, AriaComponent, DataZoomComponent, SVGRenderer]);
+export type SandboxChartOption = echarts.ComposeOption<BarSeriesOption | LineSeriesOption | PieSeriesOption | ScatterSeriesOption | AriaComponentOption | DataZoomComponentOption | GridComponentOption | LegendComponentOption | TooltipComponentOption>;
 
-export interface ImageExportOptions { format: 'svg' | 'png' | 'jpeg'; showLegend: boolean; showLabels: boolean; locale?: string }
+/** Categorical palette tuned to stay distinguishable on both dark and light backgrounds.
+ * Beyond its length, series repeat a colour with a different line style (see `seriesVisual`). */
+export const CHART_PALETTE = ['#4e9bff', '#ff6b6b', '#3dd9a4', '#ffb547', '#b78cff', '#ff8ad8', '#5fd3f3', '#c3e36b', '#ff9b54', '#8fa2ff', '#f2d45c', '#e05f9a'] as const;
+export type ChartTheme = 'dark' | 'light';
+export const CHART_THEMES = {
+  dark: { text: '#f5f7fa', muted: '#b8c1d1', axis: '#535d70', split: '#2b3443', background: '#0d141b', tooltip: '#1b2230', tooltipBorder: '#46536a' },
+  light: { text: '#151a22', muted: '#4a5566', axis: '#9aa4b2', split: '#e3e7ed', background: '#ffffff', tooltip: '#ffffff', tooltipBorder: '#c9d0da' },
+} as const;
+const LINE_TYPES: NonNullable<LineSeriesOption['lineStyle']>['type'][] = ['solid', 'dashed', 'dotted', [10, 4, 2, 4]];
+const DASH_ARRAYS = ['', '6 3', '1.5 3', '8 3 2 3'];
+const SYMBOLS = ['circle', 'rect', 'triangle', 'diamond'];
+
+type Series = ChartModel['series'][number];
+/** Colour and style variant for a series. Host colours win; otherwise palette + cycle-based variant. */
+export function seriesVisual(series: Pick<Series, 'color' | 'variant' | 'paletteIndex'>, index: number): { color: string; variant: number } {
+  if (series.color && /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(series.color)) return { color: series.color, variant: Math.max(0, series.variant ?? 0) % 4 };
+  const slot = Math.max(0, series.paletteIndex ?? index);
+  return { color: CHART_PALETTE[slot % CHART_PALETTE.length]!, variant: Math.floor(slot / CHART_PALETTE.length) % 4 };
+}
+/** Bars and slices cannot be dashed: variants become lighter/darker shades of the same colour. */
+export function shade(color: string, variant: number): string {
+  if (!variant) return color;
+  const hex = color.length === 4 ? color.slice(1).split('').map(c => c + c).join('') : color.slice(1);
+  const channels = [0, 2, 4].map(i => parseInt(hex.slice(i, i + 2), 16));
+  const [target, amount] = [[255, .35], [0, .3], [255, .6]][(variant - 1) % 3] as [number, number];
+  return '#' + channels.map(c => Math.round(c + (target - c) * amount).toString(16).padStart(2, '0')).join('');
+}
+const RENDERER_TEXT = {
+  en: { legend: 'Chart legend', renderError: 'The chart could not be rendered. Use the table.', filtersAll: 'filters all series for this item' },
+  pt: { legend: 'Legenda do gráfico', renderError: 'Não foi possível renderizar o gráfico. Consulte a tabela.', filtersAll: 'filtra todas as séries deste item' },
+};
+export type RendererLabels = typeof RENDERER_TEXT.en;
+const rendererText = (locale: string) => locale.toLowerCase().startsWith('pt') ? RENDERER_TEXT.pt : RENDERER_TEXT.en;
+
+/** Ranking used for legend order: last value for lines, totals for bars/pies; inverted when smaller is better. */
+export function seriesRank(model: ChartModel, series: Series): number | null {
+  if (model.kind === 'scatter') return null;
+  if (model.kind === 'line') { for (let i = series.values.length - 1; i >= 0; i--) if (series.values[i] !== null) return series.values[i]!; return null; }
+  const values = series.values.filter((v): v is number => v !== null);
+  return values.length ? values.reduce((a, b) => a + b, 0) : null;
+}
+function compareRanks(model: ChartModel, a: number | null, b: number | null): number {
+  if (a === b) return 0;
+  if (a === null) return 1;
+  if (b === null) return -1;
+  return model.yInverse ? a - b : b - a;
+}
+export function orderedLegend(model: ChartModel, series: Series[], locale: string): Series[] {
+  const text = (a: string, b: string) => a.localeCompare(b, locale, { numeric: true }) || (a < b ? -1 : a > b ? 1 : 0);
+  return [...series].sort((a, b) => compareRanks(model, seriesRank(model, a), seriesRank(model, b)) || text(a.label, b.label) || text(a.id, b.id));
+}
+
+export interface ImageExportOptions {
+  format: 'svg' | 'png' | 'jpeg'; showLegend: boolean; showLabels: boolean; locale?: string;
+  /** Default 'light' so exported files read well in documents and slides. */
+  background?: 'light' | 'dark' | 'transparent';
+  /** Second header line, e.g. a filter summary. */
+  subtitle?: string;
+  /** Footer line, e.g. data attribution and licence. */
+  footer?: string;
+}
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
-const cleanXml = (value: string) => Array.from(value, char => { const code = char.codePointAt(0)!; return code < 32 && ![9, 10, 13].includes(code) || code >= 0x7f && code <= 0x9f || code >= 0xd800 && code <= 0xdfff || code === 0xfffe || code === 0xffff ? '\ufffd' : char; }).join('');
+const cleanXml = (value: string) => Array.from(value, char => { const code = char.codePointAt(0)!; return code < 32 && ![9, 10, 13].includes(code) || code >= 0x7f && code <= 0x9f || code >= 0xd800 && code <= 0xdfff || code === 0xfffe || code === 0xffff ? '�' : char; }).join('');
 const xmlText = (value: string) => cleanXml(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&apos;');
+const truncate = (value: string, max: number) => { const chars = Array.from(value); return chars.length > max ? chars.slice(0, max - 1).join('') + '…' : value; };
 
-/** Server-side ECharts SVG plus our own escaped, bounded legend; no DOM or remote resources. */
-export function renderExportSvg(model: ChartModel, options: Pick<ImageExportOptions, 'showLegend' | 'showLabels' | 'locale'>): { svg: string; width: number; height: number } {
+/** Server-side ECharts SVG inside our own escaped header, legend grid and attribution footer. */
+export function renderExportSvg(model: ChartModel, options: Pick<ImageExportOptions, 'showLegend' | 'showLabels' | 'locale' | 'background' | 'subtitle' | 'footer'>): { svg: string; width: number; height: number } {
   if (typeof options.showLegend !== 'boolean' || typeof options.showLabels !== 'boolean' || model.series.length > 100) throw new Error('Invalid export options');
+  const background = options.background ?? 'light';
+  if (!['light', 'dark', 'transparent'].includes(background)) throw new Error('Invalid export options');
   let textSize = 0;
   const addText = (text: string) => { if (typeof text !== 'string' || text.length > 4000 || (textSize += text.length) > 1_000_000) throw new Error('Chart text exceeds export limits'); };
-  for (const text of [model.title, model.description, model.xLabel, model.yLabel]) addText(text);
+  for (const text of [model.title, model.description, model.xLabel, model.yLabel, options.subtitle ?? '', options.footer ?? '']) addText(text);
   if (model.categories.length > 20_000 || (model.slices?.length ?? 0) > 100) throw new Error('Chart exceeds export limits');
   for (const category of model.categories) addText(category.label);
   let pointCount = 0;
   for (const series of model.series) { addText(series.label); for (const label of series.valueLabels ?? []) addText(label); pointCount += series.points?.length ?? 0; if (pointCount > 20_000) throw new Error('Chart exceeds export limits'); for (const point of series.points ?? []) addText(point.label); }
   for (const slice of model.slices ?? []) addText(slice.label);
-  const width = 1200, chartHeight = 600, titleHeight = 46;
+  const theme = CHART_THEMES[background === 'dark' ? 'dark' : 'light'];
+  const width = 1200, chartHeight = 600, pad = 32;
+  const headerHeight = options.subtitle ? 84 : 60;
+  const columns = 4, columnWidth = (width - pad * 2) / columns, rowHeight = 22;
+  const legendItems = options.showLegend && model.kind !== 'scatter' ? orderedLegend(model, model.series, options.locale ?? 'en-US') : options.showLegend ? [...model.series] : [];
+  const legendRows = Math.ceil(legendItems.length / columns);
+  const legendTop = headerHeight + chartHeight + 12;
+  const legendHeight = legendRows ? legendRows * rowHeight + 12 : 0;
+  const footerHeight = options.footer ? 34 : 8;
+  const height = legendTop + legendHeight + footerHeight;
   const legend: string[] = [];
-  let y = titleHeight + chartHeight + 15;
-  if (options.showLegend) for (const { index, series } of model.series.map((series, index) => ({ series, index })).sort((a, b) => a.series.label.localeCompare(b.series.label, options.locale ?? 'en-US', { numeric: true }) || (a.series.id < b.series.id ? -1 : a.series.id > b.series.id ? 1 : 0))) {
-    const chars = Array.from(series.label);
-    if (chars.length > 4000) throw new Error('Legend too large');
-    const lines: string[] = [];
-    for (let i = 0; i < chars.length; i += 90) lines.push(chars.slice(i, i + 90).join(''));
-    if (!lines.length) lines.push('');
-    if (y + lines.length * 20 > 4000) throw new Error('Legend too large');
-    const styleIndex = series.paletteIndex ?? index;
-    legend.push(`<line x1="25" y1="${y - 4}" x2="43" y2="${y - 4}" stroke="${colors[styleIndex % colors.length]}" stroke-width="3"${model.kind === 'line' && styleIndex % 2 ? ' stroke-dasharray="4 2"' : ''}/>`);
-    for (const line of lines) { legend.push(`<text x="52" y="${y}" fill="#b8c1d1" font-family="sans-serif" font-size="13">${xmlText(line)}</text>`); y += 20; }
-  }
-  const height = options.showLegend ? Math.max(titleHeight + chartHeight, y + 8) : titleHeight + chartHeight;
+  legendItems.forEach((series, i) => {
+    const index = model.series.indexOf(series);
+    const { color, variant } = seriesVisual(series, index);
+    const x = pad + (i % columns) * columnWidth, y = legendTop + Math.floor(i / columns) * rowHeight + 14;
+    const label = cleanXml(series.label);
+    legend.push(model.kind === 'line'
+      ? `<line x1="${x}" y1="${y - 4}" x2="${x + 20}" y2="${y - 4}" stroke="${color}" stroke-width="3"${DASH_ARRAYS[variant] ? ` stroke-dasharray="${DASH_ARRAYS[variant]}"` : ''}/>`
+      : `<rect x="${x}" y="${y - 10}" width="14" height="12" rx="2" fill="${shade(color, variant)}"/>`);
+    legend.push(`<text x="${x + 28}" y="${y}" fill="${theme.text}" font-family="sans-serif" font-size="13"><title>${xmlText(label)}</title>${xmlText(truncate(label, 34))}</text>`);
+  });
   const visibleModel: ChartModel = { ...model, title: cleanXml(model.title), description: cleanXml(model.description), xLabel: cleanXml(model.xLabel), yLabel: cleanXml(model.yLabel),
     categories: model.categories.map(c => ({ ...c, label: cleanXml(c.label) })),
     series: model.series.map(s => ({ ...s, label: cleanXml(s.label), ...(s.valueLabels ? { valueLabels: s.valueLabels.map(cleanXml) } : {}), ...(s.points ? { points: s.points.map(p => ({ ...p, label: cleanXml(p.label) })) } : {}) })),
@@ -51,9 +119,16 @@ export function renderExportSvg(model: ChartModel, options: Pick<ImageExportOpti
   const chart = echarts.init(null, undefined, { renderer: 'svg', ssr: true, width, height: chartHeight });
   let svg: string;
   try {
-    chart.setOption(toEChartsOption(visibleModel), { notMerge: true });
+    chart.setOption(toEChartsOption(visibleModel, { theme: background === 'dark' ? 'dark' : 'light', locale: options.locale }), { notMerge: true });
     const inner = chart.renderToSVGString();
-    svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><text x="25" y="28" fill="#f5f7fa" font-family="sans-serif" font-size="18">${xmlText(model.title)}</text><svg x="0" y="${titleHeight}" width="${width}" height="${chartHeight}">${inner}</svg>${legend.join('')}</svg>`;
+    const parts = [`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">`];
+    if (background !== 'transparent') parts.push(`<rect width="${width}" height="${height}" fill="${theme.background}"/>`);
+    parts.push(`<text x="${pad}" y="40" fill="${theme.text}" font-family="sans-serif" font-size="22" font-weight="700">${xmlText(model.title)}</text>`);
+    if (options.subtitle) parts.push(`<text x="${pad}" y="66" fill="${theme.muted}" font-family="sans-serif" font-size="13">${xmlText(truncate(options.subtitle, 160))}</text>`);
+    parts.push(`<svg x="0" y="${headerHeight}" width="${width}" height="${chartHeight}">${inner}</svg>`, ...legend);
+    if (options.footer) parts.push(`<text x="${pad}" y="${height - 12}" fill="${theme.muted}" font-family="sans-serif" font-size="11">${xmlText(truncate(options.footer, 200))}</text>`);
+    parts.push('</svg>');
+    svg = parts.join('');
   } finally { chart.dispose(); }
   if (new TextEncoder().encode(svg).length > MAX_IMAGE_BYTES) throw new Error('Image too large');
   return { svg, width, height };
@@ -62,7 +137,8 @@ export function renderExportSvg(model: ChartModel, options: Pick<ImageExportOpti
 /** Rasterizes only our local SVG; releases the object URL, image handlers and canvas. */
 export async function exportChartImage(model: ChartModel, options: ImageExportOptions, signal?: AbortSignal): Promise<{ format: ImageExportOptions['format']; bytes: Uint8Array }> {
   if (!['svg', 'png', 'jpeg'].includes(options.format) || signal?.aborted) throw new Error('Invalid or cancelled export');
-  const { svg, width, height } = renderExportSvg(model, options);
+  const background = options.format === 'jpeg' && options.background === 'transparent' ? 'light' : options.background ?? 'light';
+  const { svg, width, height } = renderExportSvg(model, { ...options, background });
   if (options.format === 'svg') return { format: 'svg', bytes: new TextEncoder().encode(svg) };
   const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }));
   let disposableImage: HTMLImageElement | undefined;
@@ -79,7 +155,7 @@ export async function exportChartImage(model: ChartModel, options: ImageExportOp
       try { if (signal?.aborted) abort(); else image.src = url; } catch { finish(new Error('Image rendering failed')); }
     });
     const context = canvas.getContext('2d'); if (!context) throw new Error('Canvas unavailable');
-    if (options.format === 'jpeg') { context.fillStyle = '#111923'; context.fillRect(0, 0, width, height); }
+    if (background !== 'transparent') { context.fillStyle = CHART_THEMES[background === 'dark' ? 'dark' : 'light'].background; context.fillRect(0, 0, width, height); }
     context.drawImage(image, 0, 0);
     const blob = await new Promise<Blob>((resolve, reject) => {
       let done = false;
@@ -94,101 +170,156 @@ export async function exportChartImage(model: ChartModel, options: ImageExportOp
   } finally { if (disposableImage) { disposableImage.onload = null; disposableImage.onerror = null; disposableImage.removeAttribute('src'); } URL.revokeObjectURL(url); if (disposableCanvas) { disposableCanvas.width = 0; disposableCanvas.height = 0; } }
 }
 
+export interface ChartOptionSettings {
+  theme?: ChartTheme;
+  locale?: string;
+  /** On-screen chart: animation, zoom for long axes. Off for exports and by default. */
+  interactive?: boolean;
+}
+// ECharts rich text parses {style|text} even in formatter output. Never let
+// source strings introduce rich-text tokens or additional control characters.
+const tooltipText = (text: string) => text.replace(/[{}]/g, char => char === '{' ? '｛' : '｝').replace(/[\u0000-\u001f\u007f-\u009f]/g, ' ');
+const safe = (v: number) => Number.isFinite(v) && Math.abs(v) <= Number.MAX_SAFE_INTEGER;
+
 /** Only translates a bounded, library-owned model. Never pass external ECharts options. */
-export function toEChartsOption(model: ChartModel): SandboxChartOption {
-  const safe = (v: number) => Number.isFinite(v) && Math.abs(v) <= Number.MAX_SAFE_INTEGER;
+export function toEChartsOption(model: ChartModel, settings: ChartOptionSettings = {}): SandboxChartOption {
+  const theme = CHART_THEMES[settings.theme ?? 'dark'];
+  const formatter = new Intl.NumberFormat(settings.locale ?? 'en-US', { maximumFractionDigits: 2 });
+  const number = { format: (value: number) => formatter.format(Object.is(value, -0) ? 0 : value) };
+  const visuals = model.series.map((s, index) => seriesVisual(s, index));
+  const rich = Object.fromEntries(visuals.map((v, i) => [`s${i}`, { color: v.color, fontSize: 14 }]));
+  const tooltipBase = { renderMode: 'richText' as const, confine: true, backgroundColor: theme.tooltip, borderColor: theme.tooltipBorder, textStyle: { color: theme.text, fontSize: 12, rich } };
+  const base = { animation: Boolean(settings.interactive), animationDuration: 300, animationDurationUpdate: 250, color: [...CHART_PALETTE], backgroundColor: 'transparent', textStyle: { color: theme.text, fontFamily: 'sans-serif' },
+    aria: { enabled: true, label: { enabled: true, description: model.description }, decal: { show: false } }, legend: { show: false, selectedMode: false as const } };
+  const axisCommon = { axisLabel: { color: theme.muted }, axisLine: { lineStyle: { color: theme.axis } }, nameTextStyle: { color: theme.muted, fontSize: 11 } };
   if (model.kind === 'pie' || model.kind === 'scatter') {
     if (model.series.length > 100) throw new Error('Invalid chart model');
-    const base = { animation: false as const, color: colors, backgroundColor: 'transparent', textStyle: { color: '#f5f7fa' }, aria: { enabled: true, label: { enabled: true, description: model.description }, decal: { show: true } }, tooltip: { trigger: 'item' as const, renderMode: 'richText' as const, confine: true }, legend: { show: false } };
     if (model.kind === 'pie') {
       if (!model.slices?.length || model.slices.length > 100 || model.slices.some(s => !safe(s.value) || s.value < 0) || !model.slices.some(s => s.value > 0)) throw new Error('Invalid pie model');
-      return { ...base, series: [{ type: 'pie', radius: '65%', stillShowZeroSum: false, label: { show: model.piePresentation?.showLabels ?? true, color: '#b8c1d1' }, data: model.slices.map((s, i) => ({ id: s.id, name: s.label, value: s.value, itemStyle: { color: colors[(model.series.find(series => series.id === s.id)?.paletteIndex ?? i) % colors.length] } })), emphasis: { disabled: true } }] };
+      return { ...base, tooltip: { ...tooltipBase, trigger: 'item', formatter: params => { const p = Array.isArray(params) ? params[0] : params; return p && typeof p.value === 'number' ? `${tooltipText(String(p.name))}: ${number.format(p.value)} (${number.format(Number(p.percent ?? 0))}%)` : ''; } },
+        series: [{ type: 'pie', radius: ['32%', '68%'], center: ['50%', '52%'], stillShowZeroSum: false, itemStyle: { borderColor: theme.background, borderWidth: 2 }, label: { show: model.piePresentation?.showLabels ?? true, color: theme.muted, formatter: '{b}' }, labelLine: { lineStyle: { color: theme.axis } },
+          data: model.slices.map((s, i) => { const index = model.series.findIndex(series => series.id === s.id); const visual = index >= 0 ? visuals[index]! : seriesVisual({}, i); return { id: s.id, name: s.label, value: s.value, itemStyle: { color: shade(visual.color, visual.variant) } }; }), emphasis: { scale: true, scaleSize: 4 } }] };
     }
     if (model.series.reduce((n, s) => n + (s.points?.length ?? 0), 0) > 20_000 || model.series.some(s => !s.points || s.points.some(p => p.value.length !== 2 || p.value.some(v => !safe(v))))) throw new Error('Invalid scatter model');
-    return { ...base, grid: { left: 65, right: 25, bottom: 55, top: 25 }, xAxis: { type: 'value', name: model.xLabel, nameLocation: 'middle', nameGap: 35, scale: true }, yAxis: { type: 'value', name: model.yLabel, nameLocation: 'middle', nameGap: 45, scale: true }, series: model.series.map((s, index) => ({ id: s.id, name: s.label, type: 'scatter', itemStyle: { color: colors[(s.paletteIndex ?? index) % colors.length] }, symbolSize: 9, data: s.points!.map(p => ({ id: p.id, name: p.label, value: p.value })), emphasis: { disabled: true } })) };
+    return { ...base, grid: { left: 64, right: 28, bottom: 56, top: 24 },
+      tooltip: { ...tooltipBase, trigger: 'item', formatter: params => {
+        const p = Array.isArray(params) ? params[0] : params;
+        const series = p && Number.isInteger(p.seriesIndex) ? model.series[p.seriesIndex!] : undefined;
+        const point = series?.points?.[p!.dataIndex];
+        if (!series || !point) return '';
+        return [`{s${p!.seriesIndex}|●} ${tooltipText(series.label)}`, tooltipText(point.label), `${tooltipText(model.xLabel)}: ${number.format(point.value[0])}`, `${tooltipText(model.yLabel)}: ${number.format(point.value[1])}`].join('\n');
+      } },
+      xAxis: { type: 'value', name: model.xLabel, nameLocation: 'middle', nameGap: 34, scale: true, inverse: Boolean(model.xInverse), splitLine: { lineStyle: { color: theme.split } }, ...axisCommon },
+      yAxis: { type: 'value', name: model.yLabel, nameLocation: 'middle', nameGap: 46, scale: true, inverse: Boolean(model.yInverse), splitLine: { lineStyle: { color: theme.split } }, ...axisCommon },
+      series: model.series.map((s, index) => ({ id: s.id, name: s.label, type: 'scatter', itemStyle: { color: visuals[index]!.color, opacity: .9 }, symbol: SYMBOLS[visuals[index]!.variant], symbolSize: 10, data: s.points!.map(p => ({ id: p.id, name: p.label, value: p.value })), emphasis: { focus: 'series' } })) };
   }
   if (!['line', 'bar'].includes(model.kind) || model.series.length > 100 || model.categories.length * model.series.length > 20_000 || model.series.some(s => s.values.length !== model.categories.length || s.values.some(v => v !== null && (!Number.isFinite(v) || Math.abs(v) > Number.MAX_SAFE_INTEGER)))) throw new Error('Invalid chart model');
-  // ECharts rich text parses {style|text} even in formatter output. Never let
-  // source strings introduce rich-text tokens or additional control characters.
-  const tooltipText = (text: string) => text.replace(/[{}]/g, char => char === '{' ? '｛' : '｝').replace(/[\u0000-\u001f\u007f-\u009f]/g, ' ');
-  const lineTooltip: NonNullable<TooltipComponentOption['formatter']> = params => {
-    if (Array.isArray(params)) return '';
-    const seriesIndex = params.seriesIndex, dataIndex = params.dataIndex;
-    if (!Number.isInteger(seriesIndex) || !Number.isInteger(dataIndex)) return '';
-    const source = model.series[seriesIndex!];
-    const value = source?.values[dataIndex!];
-    if (!source || typeof value !== 'number' || !Number.isFinite(value) || !model.categories[dataIndex!]) return '';
-    const matches = model.series.filter(s => s.values[dataIndex!] === value)
-      .sort((a, b) => a.label < b.label ? -1 : a.label > b.label ? 1 : a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
-    return [tooltipText(source.valueLabels?.[dataIndex!] ?? model.categories[dataIndex!]!.label),
-      ...matches.map(s => `${tooltipText(s.label)}: ${value}`)].join('\n');
+  const horizontal = model.kind === 'bar' && model.xOrdered === false;
+  // Rankings: categories sorted by their total, best first.
+  const order = model.categories.map((_, i) => i);
+  if (horizontal) {
+    const totals = order.map(i => model.series.reduce<number | null>((sum, s) => s.values[i] === null ? sum : (sum ?? 0) + s.values[i]!, null));
+    order.sort((a, b) => compareRanks(model, totals[a]!, totals[b]!) || a - b);
+  }
+  const categories = order.map(i => model.categories[i]!);
+  const axisTooltip: NonNullable<TooltipComponentOption['formatter']> = params => {
+    const list = Array.isArray(params) ? params : [params];
+    const position = list[0]?.dataIndex;
+    if (!Number.isInteger(position) || !categories[position!]) return '';
+    const source = order[position!]!;
+    const rows = model.series.map((s, index) => ({ s, index, value: s.values[source] })).filter((row): row is { s: Series; index: number; value: number } => typeof row.value === 'number' && Number.isFinite(row.value))
+      .sort((a, b) => (model.yInverse ? a.value - b.value : b.value - a.value) || (a.s.label < b.s.label ? -1 : a.s.label > b.s.label ? 1 : a.s.id < b.s.id ? -1 : a.s.id > b.s.id ? 1 : 0));
+    if (!rows.length) return '';
+    const header = rows.find(row => row.s.valueLabels?.[source])?.s.valueLabels?.[source] ?? categories[position!]!.label;
+    const shown = rows.slice(0, 25);
+    return [tooltipText(header), ...shown.map(row => `{s${row.index}|●} ${tooltipText(row.s.label)}: ${number.format(row.value)}`), ...(rows.length > shown.length ? [`+${rows.length - shown.length}`] : [])].join('\n');
   };
+  const zoom = Boolean(settings.interactive) && categories.length > 30;
+  const endLabels = model.kind === 'line' && model.series.length > 0 && model.series.length <= 12;
+  const categoryAxis = { type: 'category' as const, data: categories.map(c => c.label), ...axisCommon, axisLabel: { color: theme.muted, hideOverlap: true, ...(horizontal ? { width: 150, overflow: 'truncate' as const } : {}) }, axisTick: { alignWithLabel: true } };
+  const valueAxis = { type: 'value' as const, name: model.yLabel, nameLocation: 'middle' as const, nameGap: horizontal ? 30 : 46, splitLine: { lineStyle: { color: theme.split } }, ...axisCommon };
+  const series = model.series.map((s, index) => {
+    const { color, variant } = visuals[index]!;
+    const data = order.map(i => { const value = s.values[i]; return value === null ? null : { value, name: s.valueLabels?.[i] ?? model.categories[i]?.label }; });
+    if (model.kind === 'line') return { id: s.id, name: s.label, type: 'line', data, connectNulls: false, smooth: false, showSymbol: categories.length <= 40, symbol: SYMBOLS[variant], symbolSize: 6,
+      itemStyle: { color }, lineStyle: { width: 2.2, type: LINE_TYPES[variant] }, emphasis: { focus: 'series' }, blur: { lineStyle: { opacity: .15 }, itemStyle: { opacity: .15 } },
+      ...(endLabels ? { endLabel: { show: true, color, fontSize: 11, formatter: () => tooltipText(truncate(s.label, 22)) }, labelLayout: { moveOverlap: 'shiftY' as const } } : {}) } as LineSeriesOption;
+    return { id: s.id, name: s.label, type: 'bar', data, barMaxWidth: 26, itemStyle: { color: shade(color, variant), borderRadius: horizontal ? [0, 3, 3, 0] : [3, 3, 0, 0] }, emphasis: { focus: 'series' },
+      ...(horizontal && model.series.length === 1 ? { label: { show: true, position: 'right' as const, color: theme.muted, formatter: (p: { value?: unknown }) => typeof p.value === 'number' ? number.format(p.value) : '' } } : {}) } as BarSeriesOption;
+  });
   return {
-    animation: false,
-    color: colors,
-    backgroundColor: 'transparent',
-    textStyle: { color: '#f5f7fa', fontFamily: 'sans-serif' },
-    aria: { enabled: true, label: { enabled: true, description: model.description }, decal: { show: true } },
-    grid: { left: 60, right: 18, top: 22, bottom: 52 },
+    ...base,
+    grid: horizontal ? { left: 170, right: 48, top: 16, bottom: 44 } : { left: 60, right: endLabels ? 150 : 24, top: 22, bottom: zoom ? 84 : 52 },
     // No HTML interpolation, callbacks from documents, CSS strings or URL actions.
-    tooltip: { trigger: 'item', renderMode: 'richText', confine: true, ...(model.kind === 'line' ? { formatter: lineTooltip } : {}) },
-    legend: { show: false, selectedMode: false },
-    xAxis: { type: 'category', name: model.xLabel, nameLocation: 'middle', nameGap: 40, data: model.categories.map(c => c.label), axisLabel: { color: '#b8c1d1', hideOverlap: true }, axisLine: { lineStyle: { color: '#535d70' } } },
-    yAxis: { type: 'value', name: model.yLabel, nameLocation: 'middle', nameGap: 43, nameTextStyle: { color: '#b8c1d1', fontSize: 11 }, axisLabel: { color: '#b8c1d1' }, splitLine: { lineStyle: { color: '#384153' } } },
-    series: model.series.map((s, index) => ({
-      id: s.id, name: s.label, type: model.kind, itemStyle: { color: colors[(s.paletteIndex ?? index) % colors.length] },
-      data: s.values.map((value, i) => value === null ? null : ({ value, name: s.valueLabels?.[i] ?? model.categories[i]?.label })), ...(model.kind === 'line' ? { connectNulls: false, smooth: false, showSymbol: true, symbol: ['circle', 'rect', 'triangle', 'diamond'][(s.paletteIndex ?? index) % 4], lineStyle: { type: (s.paletteIndex ?? index) % 2 ? 'dashed' : 'solid' } } : {}),
-      emphasis: { disabled: true },
-    } as BarSeriesOption | LineSeriesOption)),
+    tooltip: { ...tooltipBase, trigger: 'axis', axisPointer: { type: model.kind === 'line' ? 'line' : 'shadow', lineStyle: { color: theme.axis } }, formatter: axisTooltip },
+    ...(zoom ? { dataZoom: [{ type: 'inside', xAxisIndex: 0 }, { type: 'slider', xAxisIndex: 0, height: 16, bottom: 12, borderColor: theme.axis, textStyle: { color: theme.muted } }] } : {}),
+    xAxis: horizontal ? { ...valueAxis, name: model.yLabel } : { ...categoryAxis, name: model.xLabel, nameLocation: 'middle', nameGap: 32 },
+    yAxis: horizontal ? { ...categoryAxis, inverse: true } : { ...valueAxis, inverse: Boolean(model.yInverse) },
+    series,
   };
 }
 
-export function EChartsRenderer({ model, locale, unifyLegends = true, onVisibleModelChange, legendSelection }: { model: ChartModel; locale: string; unifyLegends?: boolean; onVisibleModelChange?: (model: ChartModel) => void; legendSelection?: { fieldId: string; referenceModel?: ChartModel; options: { value: string | number | boolean; label: string }[]; selected: (string | number | boolean)[]; disabled: boolean; onToggle: (value: string | number | boolean) => void } }) {
+export interface LegendSelection { fieldId: string; referenceModel?: ChartModel; options: { value: string | number | boolean; label: string }[]; selected: (string | number | boolean)[]; disabled: boolean; onToggle: (value: string | number | boolean) => void }
+export function EChartsRenderer({ model, locale, unifyLegends = true, onVisibleModelChange, legendSelection, theme = 'dark', labels }: { model: ChartModel; locale: string; unifyLegends?: boolean; onVisibleModelChange?: (model: ChartModel) => void; legendSelection?: LegendSelection; theme?: ChartTheme; labels?: Partial<RendererLabels> }) {
+  const text = { ...rendererText(locale), ...labels };
   const baseline = legendSelection?.referenceModel ?? model;
-  const styledModel: ChartModel = { ...model, series: model.series.map((s, index) => { const found = baseline.series.findIndex(item => item.id === s.id); return { ...s, paletteIndex: found < 0 ? index : found }; }) };
+  const styledModel = useMemo<ChartModel>(() => ({ ...model, series: model.series.map((s, index) => { const found = baseline.series.findIndex(item => item.id === s.id); return { ...s, paletteIndex: found < 0 ? index : found }; }) }), [model, baseline]);
   const container = useRef<HTMLDivElement>(null);
+  const chartRef = useRef<echarts.ECharts | null>(null);
   const [failed, setFailed] = useState(false);
   const [selected, setSelected] = useState<string[]>([]);
   useEffect(() => { setSelected([]); }, [model]);
-  useEffect(() => {
-    onVisibleModelChange?.(!legendSelection && selected.length ? { ...styledModel, series: styledModel.series.filter(s => selected.includes(s.id)), ...(model.slices ? { slices: model.slices.filter(s => selected.includes(s.id)) } : {}) } : styledModel);
-  }, [model, baseline, selected, onVisibleModelChange, legendSelection]);
+  const displayModel = useMemo<ChartModel>(() => !legendSelection && selected.length ? { ...styledModel, series: styledModel.series.filter(s => selected.includes(s.id)), ...(model.slices ? { slices: model.slices.filter(s => selected.includes(s.id)) } : {}) } : styledModel, [styledModel, selected, legendSelection, model]);
+  useEffect(() => { onVisibleModelChange?.(displayModel); }, [displayModel, onVisibleModelChange]);
+  // One chart instance per mounted surface (and locale); options are replaced in place.
   useEffect(() => {
     const node = container.current;
     if (!node) return;
-    if (!model.series.length) { setFailed(false); return; }
-    let chart: echarts.ECharts | undefined;
     let observer: ResizeObserver | undefined;
-    // ECharts retains explicit init dimensions: provide fresh measurements on every resize.
     const resize = () => {
       if (!node.clientWidth || !node.clientHeight) return;
-      try { chart?.resize({ width: node.clientWidth, height: node.clientHeight }); } catch { setFailed(true); }
+      try { chartRef.current?.resize({ width: node.clientWidth, height: node.clientHeight }); } catch { setFailed(true); }
     };
     try {
-      setFailed(false);
-      chart = echarts.init(node, undefined, { renderer: 'svg', locale: locale.startsWith('pt') ? 'PT-br' : 'EN', width: node.clientWidth || 640, height: node.clientHeight || 340 });
-      const chartModel = !legendSelection && selected.length && model.kind !== 'pie'
-        ? { ...styledModel, series: styledModel.series.filter(s => selected.includes(s.id)) }
-        : styledModel;
-      chart.setOption(toEChartsOption(chartModel), { notMerge: true });
-      if (!legendSelection && selected.length) {
-        if (model.kind === 'pie') {
-          chart.setOption({ series: [{ type: 'pie', data: model.slices?.filter(s => selected.includes(s.id)).map(s => ({ id: s.id, name: s.label, value: s.value })) }] });
-        }
-      }
+      chartRef.current = echarts.init(node, undefined, { renderer: 'svg', locale: locale.toLowerCase().startsWith('pt') ? 'PT-br' : 'EN', width: node.clientWidth || 640, height: node.clientHeight || 340 });
       if (typeof ResizeObserver !== 'undefined') { observer = new ResizeObserver(resize); observer.observe(node); }
       else window.addEventListener('resize', resize);
     } catch { setFailed(true); }
-    return () => { observer?.disconnect(); window.removeEventListener('resize', resize); chart?.dispose(); };
-  }, [model, baseline, locale, selected, Boolean(legendSelection)]);
-  const compare = (a: string, b: string) => a.localeCompare(b, locale, { numeric: true }) || (a < b ? -1 : a > b ? 1 : 0);
-  return <>{failed && <p role="alert">{locale.startsWith('pt') ? 'Não foi possível renderizar o gráfico. Consulte a tabela.' : 'The chart could not be rendered. Use the table.'}</p>}<div ref={container} className="rds-sb-chart-surface" role="img" aria-label={model.description} />{(model.kind !== 'pie' || model.piePresentation?.showLegend !== false) && <div className="rds-sb-legend-scroll" role="region" aria-label={locale.startsWith('pt') ? 'Legenda do gráfico' : 'Chart legend'}><ul className="rds-sb-legend">{legendSelection && unifyLegends ? [...legendSelection.options].sort((a, b) => compare(a.label, b.label) || compare(JSON.stringify(a.value), JSON.stringify(b.value))).map(item => {
-    const matches = baseline.series.flatMap((series, index) => series.dimensions?.[legendSelection.fieldId] === item.value ? [index] : []);
-    return <li key={JSON.stringify(item.value)}><button type="button" title={matches.map(index => baseline.series[index]!.label).join('; ') || item.label} aria-label={matches.length ? `${item.label}: ${matches.map(index => baseline.series[index]!.label).join('; ')}` : item.label} disabled={legendSelection.disabled} aria-pressed={legendSelection.selected.includes(item.value)} onClick={() => legendSelection.onToggle(item.value)}><svg width="24" height="8" viewBox={`0 0 ${Math.max(1, matches.length) * 18} 8`} preserveAspectRatio="none" role="img" aria-label={matches.map(index => baseline.series[index]!.label).join('; ') || item.label}>{matches.map((index, i) => <g key={index}><title>{baseline.series[index]!.label}</title><line x1={i * 18} y1="4" x2={(i + 1) * 18} y2="4" stroke={colors[index % colors.length]} strokeWidth="3" strokeDasharray={model.kind === 'line' && index % 2 ? '4 2' : undefined} /><rect x={i * 18} y="0" width="18" height="8" fill="transparent" /></g>)}</svg>{item.label}</button></li>;
-  }) : [...(legendSelection?.referenceModel?.series ?? model.series)].map(series => ({ series, index: baseline.series.findIndex(s => s.id === series.id) })).sort((a, b) => compare(a.series.label, b.series.label) || compare(a.series.id, b.series.id)).map(({ series, index }) => {
-    const value = legendSelection && series.dimensions?.[legendSelection.fieldId];
-    const filterable = value !== undefined && value !== null && legendSelection?.options.some(option => option.value === value);
-    const description = filterable ? `${series.label} — ${locale.startsWith('pt') ? 'filtra todas as séries deste item' : 'filters all series for this item'}` : series.label;
-    return <li key={series.id}><button type="button" title={description} aria-label={description} disabled={Boolean(legendSelection && (!filterable || legendSelection.disabled))} aria-pressed={filterable ? legendSelection!.selected.includes(value!) : selected.includes(series.id)} onClick={() => { if (filterable) legendSelection!.onToggle(value!); else if (!legendSelection) setSelected(selected.includes(series.id) ? selected.filter(id => id !== series.id) : [...selected, series.id]); }}><svg width="24" height="8" role="img" aria-label={series.label}><title>{series.label}</title><line x1="0" y1="4" x2="24" y2="4" stroke={colors[(index < 0 ? 0 : index) % colors.length]} strokeWidth="3" strokeDasharray={model.kind === 'line' && index % 2 ? '4 2' : undefined} /></svg>{series.label}</button></li>;
-  })}</ul></div>}</>;
+    return () => { observer?.disconnect(); window.removeEventListener('resize', resize); chartRef.current?.dispose(); chartRef.current = null; };
+  }, [locale]);
+  useEffect(() => {
+    const chart = chartRef.current;
+    if (!chart) return;
+    try {
+      setFailed(false);
+      if (!displayModel.series.length) { chart.clear(); return; }
+      chart.setOption(toEChartsOption(displayModel, { theme, locale, interactive: true }), { notMerge: true });
+    } catch { setFailed(true); }
+  }, [displayModel, theme, locale]);
+  const swatch = (series: Series, index: number, width = 24) => {
+    const { color, variant } = seriesVisual(series, index);
+    return model.kind === 'line'
+      ? <line x1="0" y1="4" x2={width} y2="4" stroke={color} strokeWidth="3" strokeDasharray={DASH_ARRAYS[variant] || undefined} />
+      : <rect x="0" y="0" width={Math.min(width, 14)} height="8" rx="2" fill={shade(color, variant)} />;
+  };
+  const legendSeries = legendSelection?.referenceModel?.series ?? model.series;
+  const showLegend = model.kind !== 'pie' || model.piePresentation?.showLegend !== false;
+  const compareText = (a: string, b: string) => a.localeCompare(b, locale, { numeric: true }) || (a < b ? -1 : a > b ? 1 : 0);
+  let items: ReactElement[] = [];
+  if (showLegend && legendSelection && unifyLegends) {
+    const best = (value: string | number | boolean) => baseline.series.filter(series => series.dimensions?.[legendSelection.fieldId] === value).map(series => seriesRank(baseline, series)).reduce<number | null>((a, b) => compareRanks(baseline, a, b) <= 0 ? a : b, null);
+    items = [...legendSelection.options].sort((a, b) => compareRanks(baseline, best(a.value), best(b.value)) || compareText(a.label, b.label) || compareText(JSON.stringify(a.value), JSON.stringify(b.value))).map(item => {
+      const matches = baseline.series.flatMap((series, index) => series.dimensions?.[legendSelection.fieldId] === item.value ? [index] : []);
+      const names = matches.map(index => baseline.series[index]!.label).join('; ');
+      return <li key={JSON.stringify(item.value)}><button type="button" title={names || item.label} aria-label={matches.length ? `${item.label}: ${names}` : item.label} disabled={legendSelection.disabled} aria-pressed={legendSelection.selected.includes(item.value)} onClick={() => legendSelection.onToggle(item.value)}><svg width="24" height="8" viewBox={`0 0 ${Math.max(1, matches.length) * 18} 8`} preserveAspectRatio="none" role="img" aria-label={names || item.label}>{matches.map((index, i) => <g key={index} transform={`translate(${i * 18} 0)`}><title>{baseline.series[index]!.label}</title>{swatch(baseline.series[index]!, index, 18)}<rect x="0" y="0" width="18" height="8" fill="transparent" /></g>)}</svg>{item.label}</button></li>;
+    });
+  } else if (showLegend) {
+    items = orderedLegend(baseline, legendSeries, locale).map(series => ({ series, index: baseline.series.findIndex(s => s.id === series.id) })).map(({ series, index }) => {
+      const value = legendSelection && series.dimensions?.[legendSelection.fieldId];
+      const filterable = value !== undefined && value !== null && legendSelection?.options.some(option => option.value === value);
+      const description = filterable ? `${series.label} — ${text.filtersAll}` : series.label;
+      return <li key={series.id}><button type="button" title={description} aria-label={description} disabled={Boolean(legendSelection && (!filterable || legendSelection.disabled))} aria-pressed={filterable ? legendSelection!.selected.includes(value!) : selected.includes(series.id)} onClick={() => { if (filterable) legendSelection!.onToggle(value!); else if (!legendSelection) setSelected(selected.includes(series.id) ? selected.filter(id => id !== series.id) : [...selected, series.id]); }}><svg width="24" height="8" role="img" aria-label={series.label}><title>{series.label}</title>{swatch(series, index < 0 ? 0 : index)}</svg>{series.label}</button></li>;
+    });
+  }
+  return <>{failed && <p role="alert">{text.renderError}</p>}<div ref={container} className="rds-sb-chart-surface" role="img" aria-label={model.description} />{showLegend && <div className="rds-sb-legend-scroll" role="region" aria-label={text.legend}><ul className="rds-sb-legend">{items}</ul></div>}</>;
 }

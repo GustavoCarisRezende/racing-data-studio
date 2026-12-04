@@ -4,19 +4,24 @@ This documentation describes the current code. The application is being prepared
 
 ## Architecture and data
 
-`app/` contains React/TypeScript/Vite and the Tauri 2/Rust shell. The registry in `app/src/categories/` isolates categories; F1 is the only functional category. `app/src-tauri/src/f1/` owns F1 networking, storage, and rules. `packages/` provides category-independent contracts, core logic, React UI, and the ECharts renderer; the host injects the provider, store, and services. See the [v1 contract](SANDBOX_INTEGRATION.md), [v2 handoff](SANDBOX_V2_HANDOFF.md), [v3](SANDBOX_V3_ACCUMULATION.md), and [packages](packages/README.md). Protocol, document, transformation, and schema contracts are versioned separately; incompatible documents must not be silently reinterpreted.
+`app/` contains React/TypeScript/Vite and the Tauri 2/Rust shell. The registry in `app/src/categories/` isolates categories; F1 is the only functional category. `app/src-tauri/src/f1/` owns F1 networking, storage, and rules. `packages/` provides category-independent contracts, core logic, React UI, and the ECharts renderer; the host injects the provider, store, and services. See the [v1 contract](SANDBOX_INTEGRATION.md), [v3](SANDBOX_V3_ACCUMULATION.md), and [packages](packages/README.md); the dated [v2 handoff](../archive/en-US/SANDBOX_V2_HANDOFF.md) and other reviews are [archived](../archive/README.md). Protocol, document, transformation, and schema contracts are versioned separately; incompatible documents must not be silently reinterpreted.
 
 ### Code map
 
 | Path | Responsibility |
 |---|---|
-| `app/src/main.tsx`, `onboarding*.ts*` | Shell, language, navigation, help, and tutorial |
-| `app/src/categories/f1/` | F1 screens, analytical adapter/provider, store, and export services |
+| `app/src/main.tsx`, `onboarding*.ts*` | Shell, remembered language (`racing-data-studio.locale`), hash routing (`#/f1/analysis`, back/forward, leave confirmation), help, and the 14-step tutorial (version 2) |
+| `app/src/categories/f1/index.tsx` | F1 screen with four sections: Home, Analyses, Events, Data |
+| `app/src/categories/f1/{home-view,data-view,explore}.tsx` | Home summary, Data (import, seasons, versions, backup, source), and Events |
+| `app/src/categories/f1/use-f1-seasons.ts` | Local seasons, remote catalog, and synchronization shared by Home and Data |
+| `app/src/categories/f1/{presets,team-colors}.ts` | Ready-made analyses (and per-event preset) and approximate team colours |
+| `app/src/categories/f1/analysis-*.ts*`, `export-service.ts` | Analytical adapter/provider, store, Analyses screen, and export services |
+| `app/src/dev/` | Browser demo mode with simulated IPC and synthetic data (dev only) |
 | `app/src-tauri/src/main.rs`, `desktop.rs`, `reset.rs` | Command registration, window, fixed link, reset/restart |
 | `app/src-tauri/src/f1/commands.rs` | IPC boundary, initial validation, and blocking-work dispatch |
 | `app/src-tauri/src/f1/{repository.rs,jolpica.rs,event_archive.rs}` | SQLite/migrations, remote client, and per-event copies |
 | `app/src-tauri/src/f1/{saved_analysis.rs,saved_models.rs,migrations/}` | Document validation/persistence and schema evolution |
-| `packages/sandbox-{contracts,core,react,echarts}/` | Shared contracts, transformations, editor, and renderer |
+| `packages/sandbox-{contracts,core,react,echarts}/` | Shared contracts, transformations, editor, and renderer; `sandbox-react` is split into `index`, `config-panel`, `presets`, `dialogs`, `errors`, `result-table`, `quick-filters`, and smaller parts |
 | `app/tests/`, `packages/tests/`, Rust tests alongside modules | Tests with different scopes and fixtures |
 | `scripts/reset-local-data.py` | Manual Linux tool, separate from native reset |
 
@@ -109,7 +114,16 @@ npm run build
 npm run tauri dev
 ```
 
-Vite resolves private packages from `packages/*/dist` and deduplicates React. Rebuild packages after changing them. `npm run dev` is only a web preview, not validation of IPC or desktop data access. `npm run tauri dev` first generates `app/dist` and starts Vite. Tauri bundling is disabled in configuration; do not assume installers are published or tested.
+Vite resolves private packages from `packages/*/dist` and deduplicates React. Rebuild packages after changing them. `npm run dev` is only a web preview, not validation of IPC or desktop data access (see demo mode below). `npm run tauri dev` first generates `app/dist` and starts Vite. Tauri bundling is disabled in configuration; do not assume installers are published or tested.
+
+### Browser demo mode
+
+To work on the interface without Tauri or real data, run `cd app && npm run dev` and open:
+
+- `http://127.0.0.1:1420/?demo` — two synthetic seasons already imported (one with two versions) and the default saved analyses;
+- `http://127.0.0.1:1420/?demo=empty` — the first-run experience, with no local seasons.
+
+Demo mode installs a simulated, in-memory IPC backend with deterministic synthetic data: drivers and teams are fictional, nothing touches disk or the network, and state resets on reload. Any year can be "imported" (it takes a few seconds). It is development-only and excluded from production builds. Details: [`app/src/dev/README.md`](../../app/src/dev/README.md). Demo mode does not validate native IPC, SQLite, the importer, or desktop behaviour.
 
 ## Tests and resource limits
 
@@ -121,6 +135,8 @@ systemd-run --user --scope -p MemoryMax=3G -p MemorySwapMax=0 -p TasksMax=256 ti
 systemd-run --user --scope -p MemoryMax=4G -p MemorySwapMax=0 -p TasksMax=256 timeout 30m bash -c 'cd app && CARGO_BUILD_JOBS=1 cargo test --manifest-path src-tauri/Cargo.toml --locked'
 ```
 
+Recent UI suites include `packages/tests/ux-refactor.test.mjs` (ready-made analyses, chart styling and team colours, filter chips, plain-language errors, dimmed previous result), `app/tests/shell-routing.test.mjs` (hash routes, remembered language, Home summary), and `app/tests/demo-ipc.test.mjs` (the simulated demo backend).
+
 Availability of cgroups/systemd varies. Suites do not replace native visual, accessibility, or performance testing. The `live_read_only_smoke` network test is ignored by default and queries the real source if explicitly run. Audit dependencies with `npm audit` in each workspace and a trusted Rust tool such as `cargo audit`; these commands require network access and do not prove complete security. Earlier execution records are historical, not a claim that this documentation revision was tested.
 
 | Layer | What to check | Limitation |
@@ -128,7 +144,7 @@ Availability of cgroups/systemd varies. Suites do not replace native visual, acc
 | Unit and contracts | Validation, decimals, filters, versions, and conflicts in `packages/tests/`; Rust logic in module tests | Fixtures do not prove IPC or native presentation. |
 | Integration | F1 adapter with synthetic readers, migrations/repository in a temporary database, workspace builds | Isolate data; do not assume network or real-data access. |
 | UI | jsdom and application tests; visual inspection with simulated data | jsdom does not validate layout, screen readers, or real CSP. |
-| Native desktop | Import, reopen offline, activate/restore, export/cancel, tutorial, and reset in an isolated XDG profile | Use disposable data and separate directories; Linux partially tested, other platforms pending. |
+| Native desktop | Import, reopen offline, use/restore versions, export/cancel, tutorial, and reset in an isolated XDG profile | Use disposable data and separate directories; Linux partially tested, other platforms pending. |
 
 ### Checklist before making a version available
 
@@ -149,5 +165,7 @@ In development, the reopened process after reset uses the local `app/dist` copy 
 ## Security, licensing, and limits
 
 The capability restricts commands to the local `main` window; CSP does not grant the WebView direct Jolpica network access. Rust uses HTTPS with a fixed URL, pagination, and limits/retries; quotas are shared per IP and may change. A native picker selects export destinations; the frontend has no generic filesystem permission. Exports do not silently overwrite files and have size limits. See [package security](packages/SECURITY.md) and [pie charts/export](SANDBOX_PIE_EXPORT.md).
+
+In the UI, snapshots are called **versions** (the one in use is the active snapshot) and reusable models are called **saved analyses**; code, IPC commands, and the database keep the original names.
 
 Code is [Apache-2.0](../../LICENSE); [Jolpica F1](https://github.com/jolpica/jolpica-f1) data has its own terms, including CC BY-NC-SA 4.0 and noncommercial use. Check current licensing, attribution, and terms before distribution. This is neither legal advice nor Formula 1 affiliation.

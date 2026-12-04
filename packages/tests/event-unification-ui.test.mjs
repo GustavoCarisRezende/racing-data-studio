@@ -44,8 +44,8 @@ test('event unification control follows explicit selections, queries and persist
   const Renderer = ({ model }) => { chart = model; return createElement('div', { role: 'img' }); };
   const settle = async () => { for (let i = 0; i < 3; i++) await act(async () => { await delay(120); }); };
   const click = async text => { const button = [...document.querySelectorAll('button')].find(b => b.textContent === text); assert.ok(button, text); await act(async () => button.click()); await settle(); };
-  const checkbox = () => [...document.querySelectorAll('.rds-sb-config label')].find(l => l.textContent === 'Unify events')?.querySelector('input');
-  const legendCheckbox = () => [...document.querySelectorAll('.rds-sb-config label')].find(l => l.textContent === 'Unify legends')?.querySelector('input');
+  const checkbox = () => [...document.querySelectorAll('.rds-sb-config label')].find(l => l.textContent === 'Combine race and sprint per event')?.querySelector('input');
+  const legendCheckbox = () => [...document.querySelectorAll('.rds-sb-config label')].find(l => l.textContent === 'One legend entry per item')?.querySelector('input');
   const facet = () => [...document.querySelectorAll('.rds-sb-quick-filter')].find(d => d.querySelector('summary').textContent.startsWith('Visit'));
   const selectVisit = async name => {
     const label = [...facet().querySelectorAll('.rds-sb-facet label')].find(l => l.querySelector('span').textContent === name);
@@ -53,10 +53,10 @@ test('event unification control follows explicit selections, queries and persist
   };
   try {
     await act(async () => root.render(createElement(Sandbox, { provider, store, ChartRenderer: Renderer }))); await settle();
-    const select = [...document.querySelectorAll('label')].find(l => l.firstChild?.textContent === 'Metric').querySelector('select');
+    const select = [...document.querySelectorAll('label')].find(l => l.firstChild?.textContent === 'Measure').querySelector('select');
     await act(async () => { select.value = '@calc:all-visits-v1'; select.dispatchEvent(new dom.window.Event('change', { bubbles: true })); }); await settle();
     assert.ok(checkbox().closest('details').closest('aside.rds-sb-config'));
-    assert.equal(checkbox().closest('details').querySelector('summary').textContent, 'Chart behavior');
+    assert.equal(checkbox().closest('details').querySelector('summary').textContent, 'Appearance');
     assert.equal(checkbox().disabled, true, 'no explicit visit selection');
     assert.equal(checkbox().checked, true, 'new preference remains checked while ineligible');
     assert.equal(legendCheckbox().checked, true);
@@ -73,9 +73,9 @@ test('event unification control follows explicit selections, queries and persist
     assert.equal(queries.at(-1).unifyEvents, undefined);
     await act(async () => checkbox().click()); await settle();
     await click('Table');
-    assert.ok(document.querySelector('tbody').textContent.includes('Unified events'));
+    assert.ok(document.querySelector('tbody').textContent.includes('Combined events'));
     assert.ok(!document.querySelector('tbody').textContent.includes('Race'));
-    await click('Save model'); await click('Confirm');
+    await click('Save'); await click('Confirm');
     const saved = await store.modelsV3.load((await store.modelsV3.list())[0].id);
     assert.equal(saved.visualization.unifyEvents, true);
     assert.equal(saved.visualization.unifyLegends, false);
@@ -84,8 +84,8 @@ test('event unification control follows explicit selections, queries and persist
     assert.equal(checkbox().disabled, true);
     assert.equal(checkbox().checked, true, 'ineligible query retains the saved preference');
     assert.equal(queries.at(-1).unifyEvents, undefined, 'no silent unification when selection becomes ineligible');
-    await click('Saved models');
-    await act(async () => document.querySelector('.rds-sb-model-card button[aria-label^="Edit model:"]').click()); await settle();
+    await click('Saved analyses');
+    await act(async () => document.querySelector('.rds-sb-model-card .rds-sb-model-open').click()); await settle();
     if (document.querySelector('[role="alertdialog"]')) await click('Confirm');
     assert.equal(checkbox().checked, true);
     assert.equal(legendCheckbox().checked, false);
@@ -102,11 +102,11 @@ test('event unification control follows explicit selections, queries and persist
     legacy.title = 'Legacy unification';
     delete legacy.visualization.unifyEvents;
     await store.modelsV3.save(legacy, null);
-    await click('Saved models');
-    await click('Refresh model list');
+    await click('Saved analyses');
+    await click('Refresh list');
     const card = [...document.querySelectorAll('.rds-sb-model-card')].find(node => node.textContent.includes('Legacy unification'));
     assert.ok(card);
-    await act(async () => card.querySelector('button[aria-label^="Edit model:"]').click()); await settle();
+    await act(async () => card.querySelector('.rds-sb-model-open').click()); await settle();
     if (document.querySelector('[role="alertdialog"]')) await click('Confirm');
     assert.equal(checkbox().checked, false, 'legacy missing preference remains false');
     assert.equal(queries.at(-1).unifyEvents, undefined);

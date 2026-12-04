@@ -1,13 +1,13 @@
 # Sandbox final review — 14 November 2026
 
-> **Historical context:** This document records a review from its time; statements about status, outstanding work and tests are not necessarily current. See [development](DEVELOPMENT.md) and the [user guide](USER_GUIDE.md) for current behavior and implementation differences. **Current:** legacy analyses can also be deleted in management, with confirmation and optimistic revision checks.
+> **Historical context:** This document records a review from its time; statements about status, outstanding work and tests are not necessarily current. See [development](../../en-US/DEVELOPMENT.md) and the [user guide](../../en-US/USER_GUIDE.md) for current behavior and implementation differences. **Current:** legacy analyses can also be deleted in management, with confirmation and optimistic revision checks.
 
 ## Delivered
 
 - Default and user models share a persisted list in a dedicated panel, without stars. Selecting opens the model; edit/delete are on the right of the card. Deletion requires confirmation; editing opens the complete model.
 - View and edit modes preserve drafts. New or changed names are limited to 30 UTF-16 units; longer legacy names can be kept exactly. Creating a copy requires a name of at most 30 units.
 - The preview beneath the chart and the metrics/capabilities panel were removed.
-- F1 points support sum, mean, minimum and maximum; missing values propagate and means use the decimal rule documented in [SANDBOX_F1_AGGREGATIONS.md](SANDBOX_F1_AGGREGATIONS.md).
+- F1 points support sum, mean, minimum and maximum; missing values propagate and means use the decimal rule documented in [SANDBOX_F1_AGGREGATIONS.md](../../en-US/SANDBOX_F1_AGGREGATIONS.md).
 - Table columns can be hidden and reordered by keyboard/buttons or dragging; multi-column sorting is tri-state, with priorities and persistence. Round names use the calendar from the same season/revision.
 - The explicit **Recalculate table totals** action changes query dimensions and queries the source again, including required dimensions. For example, Driver retains Season in F1. Filters remain but all become input filters; running totals, extra dimensions and table configuration are removed after a warning. The grain is persisted in existing v2/v3 model fields. This is separate from visually organizing already calculated rows.
 - Pie charts allow sorting, a strictly-less-than threshold for “Other”, shown last, and legend/label options. Grouping sums already calculated slice values; it does not recalculate the mean or distinct count of the union.

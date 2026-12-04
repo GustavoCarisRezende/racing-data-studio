@@ -76,7 +76,7 @@ modelos e snapshots já existentes, sem reinstalar padrões excluídos. Padrões
 ausentes em bancos antigos podem ser adicionados pela restauração explícita.
 A coleção v2 antiga não lista nem modifica modelos v3. A atualização
 do modelo v2 para v3 só ocorre por edição e salvamento explícitos.
-Interfaces, pipeline e limites: [SANDBOX_V3_ACCUMULATION.md](SANDBOX_V3_ACCUMULATION.md).
+Interfaces, pipeline e limites: [SANDBOX_V3_ACCUMULATION.md](../../pt-BR/SANDBOX_V3_ACCUMULATION.md).
 
 ### Gestão/UI integrada — 12/11/2026
 

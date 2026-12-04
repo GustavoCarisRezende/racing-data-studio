@@ -1,5 +1,6 @@
 import { assertDataset, assertQuery, assertSelection, compareDecimal, isScalarOfType, SandboxError } from '@rds/sandbox-contracts';
-import type { DatasetDescriptor, FacetRequest, Filter, QueryRequest, ResolvedSelection, RevisionReference, SandboxDataProvider, Scalar, SelectionRequest } from '@rds/sandbox-contracts';
+import type { DatasetDescriptor, FacetRequest, Filter, QueryRequest, ResolvedSelection, RevisionReference, SandboxDataProvider, Scalar, SelectionRequest, SeriesStyleHint } from '@rds/sandbox-contracts';
+import { teamColor } from './team-colors';
 
 type Snapshot = { year: number; id: string; storedAt: string; sourceDataAt: string; integrity?: { validatedEndpoints?: string[] }; calendar?: { round: string; raceName?: string | null; date: string | null; time: string | null; sprintDate: string | null; sprintTime: string | null }[]; results: { round: string; session: string; result: { Driver?: { driverId?: string; givenName?: string; familyName?: string }; Constructor?: { constructorId?: string; name?: string }; points?: string | null; grid?: unknown; position?: unknown; laps?: unknown } }[] };
 type Row = Record<string, Scalar>;
@@ -36,8 +37,8 @@ export const descriptor: DatasetDescriptor = {
   ],
   metrics: [
     { id: 'points', label: text('Points', 'Pontos'), description: text('Source result points, not official championship standings. Missing values propagate. Means are rounded half away from zero to at least 12 fractional places, retaining source precision.', 'Pontos dos resultados da fonte; não são classificação oficial. Valores ausentes propagam. Médias são arredondadas para longe de zero em empates, com pelo menos 12 casas decimais e preservação da precisão da fonte.'), fieldId: 'points_raw', aggregations: ['sum', 'mean', 'min', 'max'], defaultAggregation: 'sum', groupableBy: dimensions, requiredDimensions: ['season'], nullPolicy: 'propagate', additive: true, supportsRunningSum: true },
-    { id: 'grid_position', label: text('Starting position', 'Posição de largada'), description: text('Mean/minimum/maximum across source result occurrences, not an individual position. If race and sprint are explicitly unified, mean is across both sessions; raw occurrences are reaggregated.', 'Média/mínimo/máximo de ocorrências brutas, não uma posição individual. Se corrida e sprint forem unificadas explicitamente, a média considera ambas as sessões; as ocorrências brutas são reagrupadas.'), fieldId: 'grid_position_raw', aggregations: ['mean', 'min', 'max'], defaultAggregation: 'mean', groupableBy: dimensions, requiredDimensions: ['season', 'session'], nullPolicy: 'propagate', additive: false, supportsRunningSum: false },
-    { id: 'finish_position', label: text('Finish position', 'Posição final'), description: text('Mean/minimum/maximum across source result occurrences, not an individual position. If race and sprint are explicitly unified, mean is across both sessions; raw occurrences are reaggregated.', 'Média/mínimo/máximo de ocorrências brutas, não uma posição individual. Se corrida e sprint forem unificadas explicitamente, a média considera ambas as sessões; as ocorrências brutas são reagrupadas.'), fieldId: 'finish_position_raw', aggregations: ['mean', 'min', 'max'], defaultAggregation: 'mean', groupableBy: dimensions, requiredDimensions: ['season', 'session'], nullPolicy: 'propagate', additive: false, supportsRunningSum: false },
+    { id: 'grid_position', label: text('Starting position', 'Posição de largada'), description: text('Mean/minimum/maximum across source result occurrences, not an individual position. If race and sprint are explicitly unified, mean is across both sessions; raw occurrences are reaggregated.', 'Média/mínimo/máximo de ocorrências brutas, não uma posição individual. Se corrida e sprint forem unificadas explicitamente, a média considera ambas as sessões; as ocorrências brutas são reagrupadas.'), fieldId: 'grid_position_raw', aggregations: ['mean', 'min', 'max'], defaultAggregation: 'mean', groupableBy: dimensions, requiredDimensions: ['season', 'session'], nullPolicy: 'propagate', additive: false, supportsRunningSum: false, preferredDirection: 'lower' },
+    { id: 'finish_position', label: text('Finish position', 'Posição final'), description: text('Mean/minimum/maximum across source result occurrences, not an individual position. If race and sprint are explicitly unified, mean is across both sessions; raw occurrences are reaggregated.', 'Média/mínimo/máximo de ocorrências brutas, não uma posição individual. Se corrida e sprint forem unificadas explicitamente, a média considera ambas as sessões; as ocorrências brutas são reagrupadas.'), fieldId: 'finish_position_raw', aggregations: ['mean', 'min', 'max'], defaultAggregation: 'mean', groupableBy: dimensions, requiredDimensions: ['season', 'session'], nullPolicy: 'propagate', additive: false, supportsRunningSum: false, preferredDirection: 'lower' },
     { id: 'position_balance', label: text('Positions gained', 'Saldo de posições'), description: text('Starting position minus finish position; positive values mean positions gained. Mean/minimum/maximum across occurrences, never an individual position; unified race/sprint values are reaggregated from raw occurrences.', 'Posição de largada menos posição final; valores positivos indicam posições ganhas. Média/mínimo/máximo de ocorrências, nunca uma posição individual; valores de corrida/sprint unificadas são reagrupados das ocorrências brutas.'), fieldId: 'position_balance_raw', aggregations: ['mean', 'min', 'max'], defaultAggregation: 'mean', groupableBy: dimensions, requiredDimensions: ['season', 'session'], nullPolicy: 'propagate', additive: false, supportsRunningSum: false },
     { id: 'laps', label: text('Completed laps', 'Voltas completadas'), description: text('Reported completed laps; zero is a valid value. Means are calculated from source result occurrences.', 'Voltas completadas informadas; zero é um valor válido. As médias são calculadas sobre ocorrências brutas de resultados.'), fieldId: 'laps_raw', aggregations: ['sum', 'mean', 'min', 'max'], defaultAggregation: 'sum', groupableBy: dimensions, requiredDimensions: ['season'], nullPolicy: 'propagate', additive: true, supportsRunningSum: false },
     { id: 'observations', label: text('Result occurrences', 'Ocorrências de resultado'), description: text('Number of source result occurrences.', 'Quantidade de ocorrências de resultado da fonte.'), fieldId: 'occurrence_raw', aggregations: ['count'], defaultAggregation: 'count', groupableBy: dimensions, requiredDimensions: ['season'], nullPolicy: 'ignore', additive: false, supportsRunningSum: false },
@@ -45,8 +46,8 @@ export const descriptor: DatasetDescriptor = {
   sources: [{ name: 'Jolpica F1', attribution: 'Jolpica F1 API contributors', license: 'CC BY-NC-SA 4.0', url: 'https://github.com/jolpica/jolpica-f1' }],
   limitations: [text('Only imported results; missing events are not assumed to be zero. Points sums are not official standings. Team IDs do not imply historical continuity. Round does not identify the same circuit across seasons.', 'Somente resultados importados; eventos ausentes não são presumidos como zero. A soma de pontos não é classificação oficial. IDs de equipe não implicam continuidade histórica. Rodada não identifica o mesmo circuito entre temporadas.'), text('Only the all-sessions driver cumulative profile carries prior totals for past sessions with validated endpoint integrity and results for other drivers. The team profile does not carry absences because the missing team assignment is unknown. Unknown coverage and explicit null points remain gaps; source-side partial lists without an integrity signal cannot be detected. Session timestamps must be unambiguous. Population filters may exclude results.', 'Somente o perfil acumulado de piloto em todas as sessões carrega totais anteriores para sessões passadas com integridade do endpoint validada e resultados de outros pilotos. O perfil por equipe não carrega ausências porque a equipe do resultado ausente é desconhecida. Cobertura desconhecida e pontos explicitamente nulos continuam lacunas; listas parciais da fonte sem sinal de integridade não podem ser detectadas. Os horários das sessões devem ser inequívocos. Filtros de população podem excluir resultados.')],
   capabilities: { charts: ['table', 'line', 'bar', 'pie', 'scatter'], maxDimensions: 5, maxRows: 5000, maxSeries: 100, comparisonDimensions: ['season'], runningSum: true, completeGroupedQueries: true, latestSelection: true, multiSelection: { fieldId: 'season', maxValues: 20 }, eventUnification: { fieldId: 'session', requiredValues: ['results', 'sprint'] }, queryVersions: [1, 3], runningSumProfiles: [
-    { version: 1, id: 'driver-all-sessions-v1', groupingFamily: 'driver-points-v1', groupingField: 'driver', label: text('Driver points by session', 'Pontos do piloto por sessão'), description: text('All prior sessions; validated past absences may carry the previous total, while unknown data remains a gap. Round and session only crop the display. Not official standings.', 'Todas as sessões anteriores; ausências passadas validadas podem carregar o total anterior, enquanto dados desconhecidos permanecem lacuna. Rodada e sessão apenas recortam a exibição. Não é classificação oficial.'), metricId: 'points', axisFieldId: 'round', dimensions: ['round', 'driver', 'season', 'session'], partitionBy: ['driver', 'season'], orderDimensions: ['round', 'session'], chronology: { id: 'validated-local-session-calendar-v1', missing: 'reject' }, displayFilterFields: ['round', 'session'] },
-    { version: 1, id: 'driver-sessions-by-team-v1', groupingFamily: 'driver-points-v1', groupingField: 'team', label: text('Driver points by team and session', 'Pontos do piloto por equipe e sessão'), measureLabel: text('Points after the event', 'Pontos após o evento'), description: text('Team identifies each driver’s result in that session; values remain driver totals, never team totals. Team changes do not reset accumulation. Missing sessions are not carried because the absent result’s team assignment is unknown; ambiguous assignments are rejected.', 'Equipe identifica o resultado de cada piloto na sessão; valores são totais do piloto, nunca da equipe. Mudanças de equipe não reiniciam o acumulado. Sessões ausentes não são carregadas porque a equipe do resultado ausente é desconhecida; vínculos ambíguos são recusados.'), metricId: 'points', axisFieldId: 'round', dimensions: ['round', 'driver', 'season', 'session', 'team'], partitionBy: ['driver', 'season'], orderDimensions: ['round', 'session', 'team'], chronology: { id: 'validated-local-session-calendar-v1', missing: 'reject' }, displayFilterFields: ['round', 'session'] },
+    { version: 1, id: 'driver-all-sessions-v1', groupingFamily: 'driver-points-v1', groupingField: 'driver', label: text('Driver points by session', 'Pontos do piloto por sessão'), description: text('Points add up race after race (sprints included). Round and session filters only hide points; they do not change the totals. Not the official standings.', 'Os pontos somam corrida após corrida (sprints incluídas). Filtros de rodada e sessão só escondem pontos; não mudam os totais. Não é a classificação oficial.'), metricId: 'points', axisFieldId: 'round', dimensions: ['round', 'driver', 'season', 'session'], partitionBy: ['driver', 'season'], orderDimensions: ['round', 'session'], chronology: { id: 'validated-local-session-calendar-v1', missing: 'reject' }, displayFilterFields: ['round', 'session'] },
+    { version: 1, id: 'driver-sessions-by-team-v1', groupingFamily: 'driver-points-v1', groupingField: 'team', label: text('Driver points by team and session', 'Pontos do piloto por equipe e sessão'), measureLabel: text('Championship points (cumulative)', 'Pontos acumulados no campeonato'), description: text('Each line is a driver’s own running total, split by the team they drove for — not team totals. Changing team does not reset the total.', 'Cada linha é o total acumulado do piloto, separado pela equipe em que ele correu — não é o total da equipe. Trocar de equipe não zera o total.'), metricId: 'points', axisFieldId: 'round', dimensions: ['round', 'driver', 'season', 'session', 'team'], partitionBy: ['driver', 'season'], orderDimensions: ['round', 'session', 'team'], chronology: { id: 'validated-local-session-calendar-v1', missing: 'reject' }, displayFilterFields: ['round', 'session'] },
   ] },
   presentation: {
     primaryFilterFieldId: 'season',
@@ -57,7 +58,7 @@ export const descriptor: DatasetDescriptor = {
 // Preserve legacy literal-ID text filter semantics; name search belongs to the faceted picker.
 // Presentation only: selecting this derived measure still uses the unchanged v3 profile ID.
 for (const profile of descriptor.capabilities.runningSumProfiles ?? []) {
-  if (profile.id === 'driver-all-sessions-v1') profile.measureLabel = text('Points after the event', 'Pontos após o evento');
+  if (profile.id === 'driver-all-sessions-v1') profile.measureLabel = text('Championship points (cumulative)', 'Pontos acumulados no campeonato');
 }
 for (const field of descriptor.fields) {
   if (field.id === 'driver' || field.id === 'team') field.description = text('Advanced text filters match source IDs. Use the named selections above to search people or teams.', 'O filtro avançado de texto consulta IDs da fonte. Para buscar nomes, use as seleções de pilotos/equipes acima.');
@@ -137,10 +138,36 @@ function aggregatePoints(values: Scalar[], aggregation: 'sum' | 'mean' | 'min' |
 }
 
 /** The injected reader is the only native boundary; snapshots are held immutable in this instance. */
-export function createF1AnalysisProvider(read: SnapshotReader, now: () => number = Date.now, readCatalog?: CatalogReader): SandboxDataProvider {
+export type F1AnalysisProvider = SandboxDataProvider & {
+  /** Team colour for a series (by team, or the driver's latest team in that season); teammates get distinct variants. */
+  seriesStyle(dimensions: Record<string, Scalar>): SeriesStyleHint | undefined;
+};
+export function createF1AnalysisProvider(read: SnapshotReader, now: () => number = Date.now, readCatalog?: CatalogReader): F1AnalysisProvider {
   type Selection = { selection: ResolvedSelection; catalog: CatalogEntry[]; data?: ReturnType<typeof project> };
   const selections = new Map<string, Selection>();
   const projections = new Map<string, Promise<ReturnType<typeof project>>>();
+  // Presentation-only index of who drove for whom, filled whenever snapshots are projected.
+  const driverTeams = new Map<string, Map<string, { team: string; round: number }>>();
+  const teamDrivers = new Map<string, Map<string, number>>();
+  function indexTeams(season: string, driver: string | null, team: string | null, round: number) {
+    if (!driver || !team) return;
+    const drivers = driverTeams.get(season) ?? new Map<string, { team: string; round: number }>(); driverTeams.set(season, drivers);
+    const latest = drivers.get(driver);
+    if (!latest || round >= latest.round) drivers.set(driver, { team, round });
+    const key = JSON.stringify([season, team]);
+    const roster = teamDrivers.get(key) ?? new Map<string, number>(); teamDrivers.set(key, roster);
+    roster.set(driver, Math.min(roster.get(driver) ?? round, round));
+  }
+  function seriesStyle(dimensions: Record<string, Scalar>): SeriesStyleHint | undefined {
+    const driver = typeof dimensions.driver === 'string' ? dimensions.driver : undefined;
+    const season = typeof dimensions.season === 'string' ? dimensions.season : driver ? [...driverTeams.keys()].filter(key => driverTeams.get(key)!.has(driver)).sort().at(-1) : undefined;
+    const team = typeof dimensions.team === 'string' ? dimensions.team : driver && season ? driverTeams.get(season)?.get(driver)?.team : undefined;
+    const color = team ? teamColor(team) : undefined;
+    if (!team || !color) return undefined;
+    if (!driver || !season) return { color, variant: 0 };
+    const roster = [...(teamDrivers.get(JSON.stringify([season, team])) ?? new Map<string, number>())].sort((a, b) => a[1] - b[1] || (a[0] < b[0] ? -1 : 1)).map(([id]) => id);
+    return { color, variant: Math.max(0, roster.indexOf(driver)) };
+  }
   function project(snapshots: Snapshot[]) {
       const rows: Row[] = [];
       const chronology = new Map<string, number | null>();
@@ -172,6 +199,7 @@ export function createF1AnalysisProvider(read: SnapshotReader, now: () => number
         if (parts.some(value => value !== undefined && (typeof value !== 'string' || value.length > 200)) || (item.result.Constructor?.name !== undefined && (typeof item.result.Constructor.name !== 'string' || item.result.Constructor.name.length > 400))) throw new SandboxError('INVALID_CONTRACT', 'Invalid source display name');
         const driverName = parts.filter(Boolean).join(' ').trim();
         const teamName = item.result.Constructor?.name?.trim();
+        indexTeams(String(s.year), driver, team, round);
         rows.push({ season: String(s.year), round, round_name: roundNames.get(round) ?? null, session: item.session, driver, driver_name: driverName || driver, team, team_name: teamName || team, points_raw: points, grid_position_raw: gridPosition, finish_position_raw: finish, position_balance_raw: positionBalance, laps_raw: laps, occurrence_raw: 1 });
         if (rows.length > 100_000) throw new SandboxError('LIMIT_EXCEEDED', 'Too many occurrences');
       }
@@ -230,6 +258,7 @@ export function createF1AnalysisProvider(read: SnapshotReader, now: () => number
   }
 
   return {
+    seriesStyle,
     async listDatasets(signal) {
       abort(signal);
       const { catalog, snapshots } = await loadCatalog();
@@ -417,8 +446,8 @@ export function createF1AnalysisProvider(read: SnapshotReader, now: () => number
       const columnIds = [...new Set([...q.dimensions.flatMap(id => [id, ...(descriptor.fields.find(f => f.id === id)?.labelField ? [descriptor.fields.find(f => f.id === id)!.labelField!] : [])]), ...q.metrics.map(m => m.metricId)])];
       const columns = columnIds.map(id => { const f = descriptor.fields.find(x => x.id === id); const m = descriptor.metrics.find(x => x.id === id); const aggregation = q.metrics.find(x => x.metricId === id)?.aggregation; const decimalMean = aggregation === 'mean'; return { id, label: (f ?? m)!.label, type: f?.type ?? (id === 'points' || decimalMean ? 'decimal' as const : 'integer' as const) }; });
       return { protocolVersion: q.protocolVersion, requestId: q.requestId, selectionToken: q.selection.token, columns, rows: output.map(({ id, values }) => ({ id, values })), complete: true, totalRows: output.length, warnings: [
-          ...(q.window ? [{ code: 'OBSERVED_ONLY', message: text('Cumulative totals carry forward only for known past-session absences with validated endpoint integrity and results for other drivers. Unknown coverage/null points remain gaps; not official standings.', 'Acumulados são carregados apenas para ausências conhecidas em sessões passadas, com integridade validada do endpoint e resultados de outros pilotos. Cobertura desconhecida/pontos nulos permanecem lacunas; não é classificação oficial.') }] : []),
-        ...(q.metrics.some(m => m.metricId === 'points' && m.aggregation === 'mean') ? [{ code: 'MEAN_ROUNDED', message: text('Means are rounded half away from zero to at least 12 decimal places, retaining source precision. Missing points propagate.', 'Médias são arredondadas para longe de zero em empates, com pelo menos 12 casas decimais e preservação da precisão da fonte. Pontos ausentes propagam.') }] : []),
+          ...(q.window ? [{ code: 'OBSERVED_ONLY', message: text('Running totals: when a driver missed a past session, the previous total is kept; unknown data stays blank. Not the official standings.', 'Totais acumulados: quando um piloto não participou de uma sessão passada, o total anterior é mantido; dados desconhecidos ficam em branco. Não é a classificação oficial.') }] : []),
+        ...(q.metrics.some(m => m.metricId === 'points' && m.aggregation === 'mean') ? [{ code: 'MEAN_ROUNDED', message: text('Averages are exact to at least 12 decimal places. If any result has no points value, the average is left blank.', 'Médias são exatas com pelo menos 12 casas decimais. Se algum resultado não tiver valor de pontos, a média fica em branco.') }] : []),
       ] };
     },
     async facet(req: FacetRequest, signal) {

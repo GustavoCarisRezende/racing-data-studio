@@ -11,21 +11,21 @@ Se não houver um arquivo adequado para seu sistema, executar a partir do códig
 
 Para orientações completas, exemplos e solução de problemas, consulte o [guia de uso](USER_GUIDE.md).
 
-1. Abra o aplicativo desktop. O tutorial inicial é opcional: use **Pular tutorial** para sair. Para revê-lo, abra o menu hambúrguer à direita do seletor de idioma e escolha **Como usar o sistema**. O idioma pode ser alterado no cabeçalho.
-2. Entre em **Fórmula 1** e abra **Gerenciar sincronizações**. Escolha uma temporada e clique em **Importar**; aguarde o fim. É necessário acesso à internet. Se o catálogo falhar, a lista alternativa de anos não garante disponibilidade na fonte.
-3. Em **Explorar eventos**, escolha uma temporada e um evento para consultar resultados disponíveis. Eventos futuros ou fontes incompletas podem não ter resultados.
-4. Em **Sandbox de dados**, experimente filtros, tabela e gráficos. Modelos salvam configurações reutilizáveis; CSV exporta a tabela completa e SVG/PNG exportam gráficos. Confira avisos e proveniência antes de interpretar resultados.
-5. Em **Gerenciar snapshots**, você pode ativar uma captura existente ou restaurar uma anterior como nova cópia ativa. Os modelos do Sandbox usam os snapshots ativos. Análises legadas podem estar vinculadas a capturas específicas. Antes de excluir uma captura, a confirmação lista as análises vinculadas que também serão excluídas se você prosseguir.
+1. Abra o aplicativo desktop. O tutorial inicial é opcional: use **Pular tutorial** para sair. Para revê-lo, abra o menu hambúrguer à direita do seletor de idioma e escolha **Como usar o app**. O idioma pode ser alterado no cabeçalho; a escolha é lembrada.
+2. Entre em **Fórmula 1**. No **Início**, use **Importar temporada <ano>**, ou abra **Dados**, escolha uma temporada e clique em **Importar**; aguarde o fim. É necessário acesso à internet. Se o catálogo falhar, a lista alternativa de anos não garante disponibilidade na fonte.
+3. Em **Eventos**, escolha uma temporada e um evento para consultar resultados disponíveis; **Analisar este evento** abre o evento em Análises. Eventos futuros ou fontes incompletas podem não ter resultados.
+4. Em **Análises**, comece por uma análise pronta e depois experimente os chips de filtro, os tipos de gráfico e **Configurar**. **Salvar** guarda análises reutilizáveis; **Exportar** salva gráficos em PNG/SVG ou a tabela completa em CSV. Confira avisos e a fonte dos dados antes de interpretar resultados.
+5. Em **Dados → Versões**, você pode usar uma versão anterior de uma temporada ou restaurá-la como nova cópia. As análises usam as versões em uso. Análises salvas antigas podem estar vinculadas a versões específicas; antes de excluir uma versão, a confirmação lista as análises vinculadas que também serão excluídas se você prosseguir.
 
-Uma atualização bem-sucedida cria e ativa um novo snapshot, mesmo com conteúdo idêntico. Importar e atualizar exigem rede; exploração dos dados já importados é local. Os pontos e acumulados são exploratórios, não classificação oficial. A fonte pode ter dados incompletos, inclusive quando a importação termina sem erro.
+Uma atualização bem-sucedida cria uma nova versão e passa a usá-la, mesmo com conteúdo idêntico. Importar e atualizar exigem rede; exploração dos dados já importados é local. Os pontos e acumulados são exploratórios, não classificação oficial. A fonte pode ter dados incompletos, inclusive quando a importação termina sem erro.
 
 ## Dados locais e reset
 
-Snapshots ficam no mesmo banco local e não são cópias externas independentes. No Linux, o banco normalmente fica em `~/.local/share/org.racingdatastudio.app/categories/f1.sqlite` ou sob `$XDG_DATA_HOME/org.racingdatastudio.app`. Cópias por evento são suplementares e não restauram o banco.
+As versões das temporadas ficam no mesmo banco local e não são cópias externas independentes. No Linux, o banco normalmente fica em `~/.local/share/org.racingdatastudio.app/categories/f1.sqlite` ou sob `$XDG_DATA_HOME/org.racingdatastudio.app`. Cópias por evento são suplementares e não restauram o banco.
 
-Em **Gerenciar snapshots**, use **Criar Backup** para manter uma cópia externa das temporadas, dos snapshots, dos modelos e das análises da Fórmula 1 em um ZIP. **Restaurar Backup** substitui o banco local da categoria após confirmação. Guarde o ZIP fora da pasta do app e consulte os termos da fonte dos dados antes de redistribuí-lo.
+Em **Dados → Backup**, use **Criar backup** para manter uma cópia externa das temporadas, das versões e das análises salvas da Fórmula 1 em um ZIP. **Restaurar backup** substitui o banco local da categoria após confirmação. Guarde o ZIP fora da pasta do app e consulte os termos da fonte dos dados antes de redistribuí-lo.
 
-A opção **Restaurar Configurações Padrão** do menu pede confirmação e reinicia o aplicativo; ela apaga permanentemente dados locais, snapshots, modelos e preferências nas áreas do aplicativo. Cancelar não apaga. Exportações em outros locais não são apagadas. Para detalhes técnicos e diferenças de desenvolvimento, veja [usabilidade e reset](DESKTOP_USABILITY.md).
+A opção **Restaurar Configurações Padrão** do menu pede confirmação e reinicia o aplicativo; ela apaga permanentemente dados locais, versões, análises salvas e preferências nas áreas do aplicativo. Cancelar não apaga. Exportações em outros locais não são apagadas. Para detalhes técnicos e diferenças de desenvolvimento, veja [usabilidade e reset](DESKTOP_USABILITY.md).
 
 ## Como contribuir sem programar
 

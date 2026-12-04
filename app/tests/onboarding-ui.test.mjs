@@ -4,7 +4,7 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
-import { afterSyncResult, tutorialReducer } from '../src/onboarding.ts';
+import { tutorialReducer } from '../src/onboarding.ts';
 
 const requireFromPackages = createRequire(new URL('../../packages/package.json', import.meta.url));
 const { JSDOM } = requireFromPackages('jsdom');
@@ -95,7 +95,7 @@ function makeActualF1({ existing = false, syncOutcomes = ['success'] } = {}) {
     const tutorial = { step: state.step, onStep, onTarget: () => {}, onLocalSnapshotsChange, hasLocalSnapshots: hasSnapshots };
     const card = !active && React.createElement('button', {
       type: 'button', 'data-tutorial-target': 'category-f1',
-      onClick: () => { setActive(true); onStep('sync-intro'); },
+      onClick: () => { setActive(true); onStep('home'); },
     }, 'Formula 1');
     return React.createElement(React.Fragment, null,
       card || React.createElement(F1.Screen, { t: (key) => labels[key] ?? key, locale: 'en-US', tutorial }),
@@ -124,16 +124,13 @@ function makeActualF1({ existing = false, syncOutcomes = ['success'] } = {}) {
   };
 }
 
-function makeTour({ hasLocalSnapshots = false, outcomes = ['success'] } = {}) {
+function makeTour() {
   const mount = document.querySelector('#root');
   mount.replaceChildren();
   const root = createRoot(mount);
-  const calls = { sync: 0, years: [] };
   function Harness() {
     const [state, setState] = React.useState({ step: 'welcome', status: 'active' });
-    const [view, setView] = React.useState('home');
-    const [year, setYear] = React.useState(2025);
-    const [error, setError] = React.useState('');
+    const [view, setView] = React.useState('categories');
     const dispatch = (action) => setState((previous) => tutorialReducer(previous, action));
     const step = (next) => dispatch({ type: 'advance', step: next });
     const tab = (name, nextStep) => React.createElement('button', {
@@ -142,169 +139,109 @@ function makeTour({ hasLocalSnapshots = false, outcomes = ['success'] } = {}) {
     }, `${name} tab`);
     const category = React.createElement('button', {
       type: 'button', 'data-tutorial-target': 'category-f1',
-      onClick: () => { setView('sync'); if (state.step === 'category') step('sync-intro'); },
+      onClick: () => { setView('home'); if (state.step === 'category') step('home'); },
     }, 'Formula 1');
-    const controls = view === 'home' ? category : React.createElement(React.Fragment, null,
-      tab('sync', 'sync-content'), tab('snapshots', 'snapshots-content'), tab('source', 'source-content'),
-      tab('explore', 'explore-content'), tab('sandbox', 'models'),
-      view === 'sync' && React.createElement(React.Fragment, null,
-        React.createElement('button', { type: 'button', 'data-tutorial-target': 'f1-sync-year', onClick: () => { calls.years.push(2025); setYear(2025); step('sync-run'); } }, `Select suggested year ${year}`),
-        React.createElement('button', { type: 'button', 'data-tutorial-target': 'f1-sync-run', onClick: () => {
-          calls.sync += 1;
-          if (outcomes[calls.sync - 1] === 'success') { setError(''); step(afterSyncResult(true)); }
-          else setError('Synchronization failed');
-        } }, 'Import'),
-        error && React.createElement('p', { role: 'alert' }, error)),
-      view === 'source' && React.createElement('p', null, 'Jolpica F1 is Ergast’s successor; imported data stays local and is not sent to Racing Data Studio.'),
-      view === 'explore' && React.createElement('p', null, 'Browse the calendar, search events, and inspect reported results.'));
+    const target = (name) => React.createElement('div', { 'data-tutorial-target': name }, name);
+    const controls = view === 'categories' ? category : React.createElement(React.Fragment, null,
+      tab('home', 'home'), tab('data', 'data-content'), tab('events', 'events-content'), tab('analysis', 'presets'),
+      view === 'home' && target('f1-home'),
+      view === 'data' && React.createElement('button', { type: 'button', 'data-tutorial-target': 'f1-sync-run' }, 'Import'),
+      view === 'events' && target('f1-events'),
+      view === 'analysis' && React.createElement(React.Fragment, null, target('presets'), target('filters'), target('chart-types'), target('config-toggle'), target('save')));
     return React.createElement(React.Fragment, null,
       React.createElement('main', null, controls),
-      React.createElement(OnboardingTour, {
-        state, locale: 'en-US', dispatch, hasLocalSnapshots,
-        targetElement: (target) => document.querySelector(`[data-tutorial-target="${target}"]`),
-        onMissingTarget: (missing) => step(missing === 'category' ? 'sync-intro' : 'snapshot-content'),
-      }));
+      React.createElement(OnboardingTour, { state, locale: 'en-US', dispatch, hasLocalSnapshots: true, targetElement: (name) => document.querySelector(`[data-tutorial-target="${name}"]`) }));
   }
   act(() => root.render(React.createElement(Harness)));
   return {
-    mount, calls,
+    mount,
     cleanup: () => act(() => root.unmount()),
-    click(selector) {
-      const element = mount.querySelector(selector);
-      assert.ok(element, `missing ${selector}`);
-      act(() => element.dispatchEvent(new MouseEvent('click', { bubbles: true })));
-    },
+    click(selector) { const element = mount.querySelector(selector); assert.ok(element, `missing ${selector}`); act(() => element.dispatchEvent(new MouseEvent('click', { bubbles: true }))); },
     next() {
       const element = [...mount.querySelectorAll('.tutorial-actions button:not(:disabled)')].at(-1);
       assert.ok(element, `no enabled tour action at ${mount.querySelector('#tutorial-title')?.textContent}`);
       act(() => element.dispatchEvent(new MouseEvent('click', { bubbles: true })));
     },
     title: () => mount.querySelector('#tutorial-title')?.textContent,
+    stepLabel: () => mount.querySelector('.tutorial-card-head span')?.textContent,
   };
 }
 
-test('real DOM tour gates category and tab explanations on clicks and presents snapshots → source → explore → sandbox', () => {
-  const ui = makeTour({ hasLocalSnapshots: true });
+test('the tour has 14 steps and waits for real clicks on the category and on each section tab', () => {
+  const ui = makeTour();
   try {
     assert.match(ui.title(), /Welcome/);
+    assert.equal(ui.stepLabel(), 'Step 1 of 14');
     ui.next();
     assert.match(ui.title(), /Choose a category/);
     assert.equal(ui.mount.querySelector('[data-tutorial-target="category-f1"]').getAttribute('aria-describedby'), 'tutorial-copy');
     assert.equal(ui.mount.querySelector('[data-tutorial-target="category-f1"]').dataset.scrolledIntoView, 'true');
+    assert.equal(ui.mount.querySelector('.tutorial-actions').textContent.includes('Next'), false, 'gates have no Next button');
     ui.click('[data-tutorial-target="category-f1"]');
-    assert.match(ui.title(), /How season data gets here/);
+    assert.equal(ui.title(), 'Home');
     ui.next();
-    assert.match(ui.title(), /Open synchronization/);
-    ui.click('[data-tutorial-target="f1-sync-tab"]');
-    assert.match(ui.title(), /Import only when you choose/);
+    assert.equal(ui.title(), 'Your data');
+    ui.click('[data-tutorial-target="f1-data-tab"]');
+    assert.equal(ui.title(), 'Import only when you choose');
     ui.next();
-    assert.match(ui.title(), /Snapshots stay on this device/);
+    assert.equal(ui.title(), 'Events');
+    ui.click('[data-tutorial-target="f1-events-tab"]');
+    assert.equal(ui.title(), 'Calendar and results');
     ui.next();
-    assert.match(ui.title(), /Open snapshots/);
-    ui.click('[data-tutorial-target="f1-snapshots-tab"]');
-    assert.match(ui.title(), /Review local snapshots/);
-    assert.match(ui.mount.querySelector('#tutorial-copy').textContent, /Create backup.*ZIP.*CC BY-NC-SA 4\.0/);
-    ui.next();
-    assert.match(ui.title(), /Open the data source/);
-    ui.click('[data-tutorial-target="f1-source-tab"]');
-    assert.match(ui.mount.textContent, /not sent to Racing Data Studio/);
-    ui.next();
-    assert.match(ui.title(), /Open event exploration/);
-    ui.click('[data-tutorial-target="f1-explore-tab"]');
-    assert.match(ui.mount.textContent, /search events/);
-    ui.next();
-    assert.match(ui.title(), /Open the Sandbox/);
-    ui.click('[data-tutorial-target="f1-sandbox-tab"]');
-    assert.match(ui.title(), /Models/);
-    assert.equal(ui.calls.sync, 0);
+    ui.click('[data-tutorial-target="f1-analysis-tab"]');
+    assert.equal(ui.title(), 'Start from a question');
+    for (const expected of ['Filters', 'Chart type', 'Settings', 'Save and export', 'You are ready']) { ui.next(); assert.equal(ui.title(), expected); }
+    assert.equal(ui.stepLabel(), 'Step 14 of 14');
   } finally { ui.cleanup(); }
 });
 
-test('actual F1 screen explains synchronization and existing local snapshots without launching another import', async () => {
-  const ui = makeActualF1({ existing: true });
-  try {
-    await ui.flush();
-    await ui.next();
-    await ui.click('[data-tutorial-target="category-f1"]');
-    assert.match(ui.title(), /How season data gets here/);
-    await ui.next();
-    await ui.click('[data-tutorial-target="f1-sync-tab"]');
-    assert.match(ui.title(), /Import only when you choose/);
-    await ui.next();
-    assert.match(ui.title(), /Snapshots stay on this device/);
-    assert.equal(ui.calls.filter(([command]) => command === 'f1_sync').length, 0);
-    await ui.next();
-    await ui.click('[data-tutorial-target="f1-snapshots-tab"]');
-    assert.match(ui.title(), /Review local snapshots/);
-    await ui.next();
-    await ui.click('[data-tutorial-target="f1-source-tab"]');
-    assert.match(ui.mount.textContent, /not sent to Racing Data Studio servers/);
-  } finally { ui.cleanup(); }
-});
-
-test('F1 keeps an empty reserved description area including inside Sandbox', async () => {
+test('actual F1 screen: first run suggests the one-click import; the tour itself never imports', async () => {
   const ui = makeActualF1();
   try {
     await ui.flush();
     await ui.next();
     await ui.click('[data-tutorial-target="category-f1"]');
-    const description = ui.mount.querySelector('.f1-analysis-description');
-    assert.ok(description);
-    assert.equal(description.textContent, '');
-    assert.equal(description.getAttribute('aria-hidden'), 'true');
-    await ui.click('[data-tutorial-target="f1-sandbox-tab"]');
-    assert.equal(description.textContent, '');
-    assert.equal(description.getAttribute('aria-hidden'), 'true');
+    await ui.flush();
+    assert.equal(ui.title(), 'Start here');
+    assert.ok(ui.mount.querySelector('[data-tutorial-target="f1-home-import"]'));
+    await ui.next();
+    assert.equal(ui.title(), 'Your data');
+    await ui.click('[data-tutorial-target="f1-data-tab"]');
+    await ui.flush();
+    assert.equal(ui.title(), 'Import only when you choose');
+    assert.ok(ui.mount.querySelector('[data-tutorial-target="f1-sync-run"]'));
+    assert.equal(ui.calls.filter(([command]) => command === 'f1_sync').length, 0);
   } finally { ui.cleanup(); }
 });
 
-test('actual F1 sync waits for the selected year, keeps errors on the sync gate, and advances only on resolve', async () => {
+test('actual F1 screen with existing data opens on Home without launching another import', async () => {
+  const ui = makeActualF1({ existing: true });
+  try {
+    await ui.flush();
+    await ui.next();
+    await ui.click('[data-tutorial-target="category-f1"]');
+    await ui.flush();
+    assert.equal(ui.title(), 'Home');
+    assert.ok(ui.mount.querySelector('.f1-home-grid'));
+    assert.equal(ui.calls.filter(([command]) => command === 'f1_sync').length, 0);
+  } finally { ui.cleanup(); }
+});
+
+test('Home imports the suggested season with one click, shows failures and allows a retry', async () => {
   const ui = makeActualF1({ syncOutcomes: ['failure', 'success'] });
   try {
     await ui.flush();
     await ui.next();
     await ui.click('[data-tutorial-target="category-f1"]');
-    await ui.next();
-    await ui.click('[data-tutorial-target="f1-sync-tab"]');
-    await ui.next();
-    assert.match(ui.title(), /Choose a season/);
-    assert.equal(ui.calls.filter(([command]) => command === 'f1_sync').length, 0);
-    const yearChoice = ui.mount.querySelector('[data-tutorial-target="f1-sync-year"]');
-    assert.ok(yearChoice);
-    await ui.click('[data-tutorial-target="f1-sync-year"]');
-    assert.match(ui.title(), /Start synchronization/);
-    const importButton = ui.mount.querySelector('[data-tutorial-target="f1-sync-run"]');
-    await ui.click('[data-tutorial-target="f1-sync-run"]');
-    assert.equal(ui.title(), 'Start synchronization');
+    await ui.flush();
+    await ui.click('[data-tutorial-target="f1-home-import"]');
+    await ui.flush();
     assert.match(ui.mount.textContent, /Synchronization failed/);
-    await ui.click('[data-tutorial-target="f1-sync-run"]');
-    assert.equal(ui.title(), 'Snapshots stay on this device');
+    await ui.click('[data-tutorial-target="f1-home-import"]');
+    await ui.flush(); await ui.flush();
     const syncCalls = ui.calls.filter(([command]) => command === 'f1_sync');
-    assert.equal(syncCalls.length, 2);
-    assert.equal(syncCalls[0][1].year, new Date().getFullYear() - 1);
-    assert.equal(syncCalls[1][1].year, new Date().getFullYear() - 1);
-    assert.ok(importButton);
-  } finally { ui.cleanup(); }
-});
-
-test('empty local data requires choosing the suggested year, then success advances while failure offers retry', () => {
-  const ui = makeTour({ hasLocalSnapshots: false, outcomes: ['failure', 'success'] });
-  try {
-    ui.next();
-    ui.click('[data-tutorial-target="category-f1"]');
-    ui.next();
-    ui.click('[data-tutorial-target="f1-sync-tab"]');
-    ui.next();
-    assert.match(ui.title(), /Choose a season/);
-    ui.click('[data-tutorial-target="f1-sync-year"]');
-    assert.deepEqual(ui.calls.years, [2025]);
-    assert.match(ui.title(), /Start synchronization/);
-    ui.click('[data-tutorial-target="f1-sync-run"]');
-    assert.equal(ui.title(), 'Start synchronization');
-    assert.match(ui.mount.textContent, /Synchronization failed/);
-    ui.click('[data-tutorial-target="f1-sync-run"]');
-    assert.equal(ui.title(), 'Snapshots are local');
-    assert.equal(ui.calls.sync, 2);
+    assert.deepEqual(syncCalls.map(([, args]) => args.year), [new Date().getFullYear() - 1, new Date().getFullYear() - 1]);
+    assert.ok(ui.mount.querySelector('.f1-home-grid'), 'after importing, Home shows the season summary');
   } finally { ui.cleanup(); }
 });
 
@@ -372,11 +309,11 @@ test('a missing tutorial target centers an explanatory continue action instead o
   mount.replaceChildren();
   const root = createRoot(mount);
   function Harness() {
-    const [state, setState] = React.useState({ step: 'source-tab', status: 'active' });
+    const [state, setState] = React.useState({ step: 'data-tab', status: 'active' });
     return React.createElement(OnboardingTour, {
       state, locale: 'en-US', dispatch: (action) => setState((previous) => tutorialReducer(previous, action)),
       targetElement: () => null,
-      onMissingTarget: (step) => setState({ step: step === 'source-tab' ? 'source-content' : 'finish', status: 'active' }),
+      onMissingTarget: (step) => setState({ step: step === 'data-tab' ? 'data-content' : 'finish', status: 'active' }),
     });
   }
   act(() => root.render(React.createElement(Harness)));
@@ -384,7 +321,7 @@ test('a missing tutorial target centers an explanatory continue action instead o
     assert.match(mount.textContent, /not available on this screen/);
     const next = [...mount.querySelectorAll('.tutorial-actions button:not(:disabled)')].at(-1);
     act(() => next.dispatchEvent(new MouseEvent('click', { bubbles: true })));
-    assert.match(mount.querySelector('#tutorial-title').textContent, /Jolpica F1 and local storage/);
+    assert.match(mount.querySelector('#tutorial-title').textContent, /Import only when you choose/);
   } finally { act(() => root.unmount()); }
 });
 

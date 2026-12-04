@@ -1,8 +1,8 @@
-# Desktop usability and snapshot management
+# Desktop usability, season versions and reset
 
 ## Current behavior
 
-The optional tutorial, snapshots, native reset, and development recovery are available. The validations described below have their own scope and date; they do not constitute full validation of every platform.
+The optional tutorial, season versions (called snapshots in code), native reset, and development recovery are available. In the interface, snapshots are **versions**, the active snapshot is the version **in use**, and models are **saved analyses**. The validations described below have their own scope and date; they do not constitute full validation of every platform.
 
 ## Interface
 
@@ -18,9 +18,9 @@ This uses available viewport dimensions, not physical monitor resolution:
 desktop scaling and window decorations affect the usable area. Reducing page
 zoom does not turn compact mode off merely because CSS viewport height increases.
 Actual window resizing still updates the layout. In compact mode,
-the header and navigation spacing are reduced, the empty description spacer is
-removed, and the Sandbox builder heading shares a row with its view/edit controls.
-The chart height adapts between 220 and 310 pixels. Controls retain their normal
+the header and navigation spacing are reduced and the empty description spacer is
+removed. The Analyses chart height adapts between 260 and 560 pixels (300 to 620
+pixels otherwise). Controls retain their normal
 size; long settings, tables, and legends remain reachable through normal scrolling.
 Narrow/mobile layouts retain their stacked flow rather than clipping content.
 
@@ -49,18 +49,18 @@ is granted to frontend code.
 
 ### First-use tutorial
 
-On first use, an optional tutorial introduces the home screen, categories, synchronization, snapshots, data source, exploration, and main Sandbox controls. Popups point to controls while the rest of the screen is dimmed. “Skip tutorial” ends the guide; completion or dismissal is saved locally, separately from models.
+On first use, an optional 14-step tutorial walks through: welcome, category choice, Home, the Data tab, importing in Data, the Events tab, Events, the Analyses tab, ready-made analyses, filters, chart type, settings, save and export, and finish. Popups point to controls while the rest of the screen is dimmed. “Skip tutorial” ends the guide; completion or dismissal is saved locally (with tutorial version 2), separately from saved analyses. People who completed the earlier 26-step tour see the new one once.
 
-The **How to use the system** hamburger menu, to the right of the language selector in the header, restarts the guide on the home screen. Unsaved changes require confirmation before restarting. When snapshots already exist, no new synchronization is required. Without data, the guide suggests the previous year's season: selection and import require explicit actions, and the guide advances only after success. A failure allows retrying or leaving. In a browser or when controls are unavailable, the guide provides explanations without running native operations.
+**How to use the app**, in the hamburger menu to the right of the language selector, restarts the guide. Unsaved changes require confirmation before restarting. When seasons are already imported, no new import is required. Without data, the guide suggests importing a season: import requires an explicit action, and the guide advances only after success. A failure allows retrying or leaving. In a browser or when controls are unavailable, the guide provides explanations without running native operations.
 
-Text follows the selected language. Keyboard navigation can access popup controls, focus the highlighted feature, and exit with Escape. The guide does not automatically change models, filters, or snapshots. The reset script also removes the local tutorial completion/dismissal flag.
+Text follows the selected language, which is remembered between launches. Keyboard navigation can access popup controls, focus the highlighted feature, and exit with Escape. The guide does not automatically change saved analyses, filters, or versions. The reset script also removes the local tutorial completion/dismissal flag.
 
-- All Formula 1 tabs use the same width, typography, and menu position previously adopted by the Sandbox. The title and description area do not change navigation height when switching tabs.
-- Year search is inside the searchable season list and filters the already loaded catalog, without network calls on each keystroke. The trigger identifies the confirmed year; typing does not automatically confirm another season. “Only unsynchronized seasons,” on the right, combines search with years without a local snapshot. Import remains disabled if the selection is invalid or the local catalog cannot be checked. Arrow keys scroll to the active option; Enter or a click confirms and returns focus to the trigger. Escape, Tab, and clicking outside close the list without confirming another year.
-- Static import and latest-snapshot information is in an accordion closed by default. Progress and errors remain visible outside it. The row is left-aligned in this order: Season, selector, Update/Import, checkbox, with responsive wrapping and a 16px margin before the accordion.
+- Formula 1 has four sections — Home, Analyses, Events and Data — that share the same width, typography and tab position. The location is kept in the URL hash (for example `#/f1/analysis`), so browser/mouse back and forward work. Switching sections keeps the open analysis; leaving the category with unsaved analysis changes asks for confirmation.
+- Year search is inside the searchable season list in **Data** and filters the already loaded catalog, without network calls on each keystroke. The trigger identifies the confirmed year; typing does not automatically confirm another season. “Only seasons not imported yet” combines search with years that have no local version. Import remains disabled if the selection is invalid or the local catalog cannot be checked. Arrow keys scroll to the active option; Enter or a click confirms and returns focus to the trigger. Escape, Tab, and clicking outside close the list without confirming another year.
+- **Data** is organised in cards: import or update a season (progress by stage and errors stay visible), seasons on this device (Update / Versions), versions of the selected year, backup, and data source. On first run, Home offers a one-click import of the previous season.
 - “About the project” summarizes purpose, first steps, data/privacy, contributions of new categories, and licenses in Portuguese and English. New categories require implementing and registering a module; the interface does not install them automatically.
 
-## Snapshots
+## Season versions (snapshots)
 
 ### Result fields in the Sandbox
 
@@ -68,21 +68,21 @@ Race and sprint results preserved in snapshots also provide starting position, c
 
 A reported starting position of zero is not valid for this comparison; analytical starting position and position change are unknown in that case. Missing values remain null; zero completed laps is valid. Original JSON is preserved, and no new endpoints are needed. Positions refer to each session, not championship standings. Positions and position change support average, minimum, and maximum, without sum or accumulation. Laps also support sum. When race and sprint are unified, aggregations use original occurrences from both sessions; they do not represent a single event position. For positions, prefer tables, lines, bars, or scatter plots: pie slices of averages are not parts of a whole.
 
-SQLite remains authoritative. Migration 9 adds a separate display-name table; it does not recreate the page table or rewrite existing documents. Migration 10 records each season's active snapshot and initially selects the highest-ID version. “Make active” changes this selection without copying data; the green “Active” marker does not depend on list order. Current queries use this selection; pinned references keep using their original IDs.
+SQLite remains authoritative. Migration 9 adds a separate display-name table; it does not recreate the page table or rewrite existing documents. Migration 10 records each season's active snapshot and initially selects the highest-ID version. “Use this version” changes this selection without copying data; the “In use” marker does not depend on list order. Current queries use this selection; pinned references keep using their original IDs.
 
 Every successful synchronization creates and activates a new version, even when pages are identical. In that case, the source date is preserved. Checks against data reduction still compare against the most recently stored version, not a user-activated historical version.
 
 - Names are trimmed, limited to 80 characters, and reject control characters. The comparison key ignores case and some Unicode variants; it is not full canonical Unicode normalization.
-- Uniqueness applies within a season. Automatic names `Snapshot #<id>` are reserved to avoid visual collisions. Confirming its own unchanged automatic name does not write metadata.
-- Actions appear to the right of the name in this order: Rename, Create per-event copies, Restore, Delete. The trash icon is last, with an accessible label and no additional visible text. The record occupies one horizontal row on wide screens and can wrap on smaller screens. Deletion requires modal confirmation.
-- The active snapshot is protected. When deleting an inactive snapshot, the confirmation lists any legacy analyses that will be deleted with it.
+- Uniqueness applies within a season. Automatic names `Snapshot #<id>` (shown as “Version #<id>”) are reserved to avoid visual collisions. Confirming its own unchanged automatic name does not write metadata.
+- Actions appear to the right of the name: **Use this version** (the single primary action, hidden for the version in use), **Rename**, a **More** menu with **Restore as a new copy** and **Save per-event copies (Linux)** — the latter shown only on Linux — and a bin icon for Delete, last, with an accessible label and no additional visible text. The record occupies one horizontal row on wide screens and can wrap on smaller screens. Deletion requires modal confirmation.
+- The version in use is protected. When deleting an inactive snapshot, the confirmation lists any legacy analyses that will be deleted with it.
 - The app checks the confirmed list and deletes those analyses, pages and the snapshot in the same write transaction.
 - Renaming does not change IDs or filenames. Deletion does not remove already published per-event copies; these copies are not full database copies.
 - Deletion errors appear inside the modal; name conflicts appear beside the edit field rather than relying on hidden technical details.
 
 ## Window and links
 
-The model panel can delete current records and legacy analyses, using optimistic revisions to avoid deleting a version changed by another operation. Deleting or canceling deletion returns to the list. “New visualization” starts an unlinked configuration; unsaved changes require confirmation. The name is edited using the icon to the right of the title and persisted on save.
+The **Saved analyses** panel opens an analysis when its card is clicked and can delete current records and legacy analyses, using optimistic revisions to avoid deleting a version changed by another operation. “New blank analysis” starts an unlinked configuration; unsaved changes require confirmation. The name is edited directly in the title at the top of the Analyses screen (or via the pencil icon) and persisted on save; an “unsaved changes” badge appears beside it. There are no separate View/Edit modes: **Settings** shows or hides the settings panel.
 
 System-operation timestamps are displayed in the user's local time zone without changing stored UTC values. Event dates/times and analytical data dates are not converted. Action order depends on the dialog.
 
@@ -91,6 +91,8 @@ The Tauri window starts maximized, not fullscreen. F11 toggles full fullscreen a
 GitHub opens through a native command restricted to the `main` window, with no URL or path parameter. The URL is fixed. The web preview uses normal browser opening and receives no native permissions.
 
 ## Verification
+
+The checks below are dated records from before the current four-section layout; they refer to the tab and snapshot names of that time.
 
 Interaction tests should compare DOM node identity using boolean expressions so assertion diagnostics do not try to print entire jsdom trees. An incorrect assertion about the selector's parent reached the 3 GB limit; after correction, the focused suite passed with a peak of approximately 166 MB. New validations should use serial execution, a heap limit, and cgroup memory, swap, and time limits.
 
@@ -119,4 +121,4 @@ python3 -B scripts/reset-local-data.py --yes   # permanent deletion
 python3 -B -m unittest discover -s scripts/tests -v
 ```
 
-The script removes only `org.racingdatastudio.app` directories under `XDG_DATA_HOME`, `XDG_CONFIG_HOME`, `XDG_CACHE_HOME`, and `XDG_STATE_HOME` (or their defaults under the user's home directory). This includes the SQLite database, snapshots, models, preferences, per-event copies, and WebView storage. It neither clears other applications nor changes source code. It rejects symbolic target directories and execution while it detects the native process running. It is not imported by the frontend or included in build resources; it is for development only.
+The script removes only `org.racingdatastudio.app` directories under `XDG_DATA_HOME`, `XDG_CONFIG_HOME`, `XDG_CACHE_HOME`, and `XDG_STATE_HOME` (or their defaults under the user's home directory). This includes the SQLite database, season versions (snapshots), saved analyses (models), preferences, per-event copies, and WebView storage. It neither clears other applications nor changes source code. It rejects symbolic target directories and execution while it detects the native process running. It is not imported by the frontend or included in build resources; it is for development only.

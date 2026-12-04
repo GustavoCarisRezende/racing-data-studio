@@ -7,14 +7,14 @@ test('About explains the real workflow, category contribution, data limits and l
   const cases = {
     'en-US': {
       aboutPurposeText: [/drivers/, /teams/, /seasons/, /charts/, /tables/, /filters/, /cumulative/, /CSV/, /SVG/, /PNG/],
-      aboutStartText: [/Formula 1/, /Manage synchronizations/, /manually import/, /catalog/, /Sandbox/, /save a reusable model/],
+      aboutStartText: [/Formula 1/, /Data/, /import a season/, /network/, /Events/, /Analyses/, /ready-made analysis/],
       aboutDataText: [/stored locally/, /network access/, /remote season catalog/, /gaps/, /not official classifications/],
       aboutContributeText: [/not installed automatically/, /independent SQLite storage/, /Sandbox data provider/, /app\/src\/categories/, /GitHub/],
       aboutLicensesText: [/Apache-2\.0/, /CC BY-NC-SA 4\.0/, /non-commercial/, /attribution/, /source terms/],
     },
     'pt-BR': {
       aboutPurposeText: [/pilotos/, /equipes/, /temporadas/, /gráficos/, /tabelas/, /filtros/, /acumulados/, /CSV/, /SVG/, /PNG/],
-      aboutStartText: [/Fórmula 1/, /Gerenciar sincronizações/, /manualmente/, /catálogo/, /Sandbox/, /salvar um modelo reutilizável/],
+      aboutStartText: [/Fórmula 1/, /Dados/, /importe uma temporada/, /rede/, /Eventos/, /Análises/, /análise pronta/],
       aboutDataText: [/armazenados localmente/, /rede/, /catálogo remoto/, /lacunas/, /não classificações oficiais/],
       aboutContributeText: [/não são instaladas automaticamente/, /SQLite independentes/, /provider de dados/, /app\/src\/categories/, /GitHub/],
       aboutLicensesText: [/Apache-2\.0/, /CC BY-NC-SA 4\.0/, /sem fins comerciais/, /créditos/, /termos da fonte/],
@@ -31,20 +31,19 @@ test('About explains the real workflow, category contribution, data limits and l
   }
 });
 
-test('all F1 tabs share the sandbox shell canvas and tab geometry', async () => {
+test('F1 sections share one canvas; tabs are Home, Analyses, Events and Data', async () => {
   const css = await readFile(new URL('../src/style.css', import.meta.url), 'utf8');
   const f1Screen = await readFile(new URL('../src/categories/f1/index.tsx', import.meta.url), 'utf8');
+  const dataView = await readFile(new URL('../src/categories/f1/data-view.tsx', import.meta.url), 'utf8');
   assert.match(css, /\.content:has\(\.f1-screen\)\s*\{\s*width:calc\(100% - 64px\);\s*max-width:1800px;/);
   assert.match(css, /\.f1-screen \.f1-tab-scroll/);
   assert.match(css, /\.f1-screen \.f1-nav button/);
-  assert.doesNotMatch(css, /:has\(\.f1-sandbox\)/);
   assert.match(f1Screen, /<h1>\{t\('f1Heading'\)\}<\/h1>/);
-  assert.match(f1Screen, /className="f1-analysis-description" aria-hidden="true"\s*\/>/);
-  assert.match(css, /\.f1-analysis-description\s*\{\s*height:20px;/);
-  assert.doesNotMatch(f1Screen, /<h1>\{view === 'sandbox'/);
-  assert.match(f1Screen, /snapshotError\?\.operation === 'delete'.*role="alert"/);
-  assert.match(f1Screen, /snapshotError\?\.snapshotId === snapshot\.id && snapshotError\.operation === 'rename'/);
-  assert.match(f1Screen, /className="snapshot-inline-error"[^>]*role="alert"/);
+  assert.match(f1Screen, /f1Sections: F1Section\[\] = \['home', 'analysis', 'events', 'data'\]/);
+  assert.match(f1Screen, /hidden=\{section !== 'analysis'\}/, 'the analysis stays mounted while visiting other sections');
+  assert.match(dataView, /snapshotError\?\.operation === 'delete'.*role="alert"/);
+  assert.match(dataView, /className="snapshot-inline-error"[^>]*role="alert"/);
+  for (const locale of ['en-US', 'pt-BR']) for (const key of ['f1Home', 'f1Analysis', 'f1Events', 'f1Data']) assert.ok(messages[locale][key], `${locale} ${key}`);
 });
 
 test('snapshot operation errors have localized inline copy in both supported languages', () => {
@@ -67,7 +66,6 @@ test('short desktop windows use a conditional centered category title without cr
   assert.doesNotMatch(css, /max-height:850px/);
   assert.match(css, /grid-template-columns:minmax\(0,1fr\) auto minmax\(0,1fr\)/);
   assert.match(css, /\.app-shell--compact \.f1-screen>h1\s*\{[^}]*clip-path:inset\(50%\)/);
-  assert.match(css, /\.app-shell--compact \.f1-analysis-description\s*\{\s*display:none;/);
-  assert.match(css, /\.f1-sandbox \.rds-sb-chart-surface\s*\{\s*height:clamp\(220px,calc\(100dvh - 420px\),310px\)/);
+  assert.match(css, /\.f1-sandbox \.rds-sb-chart-surface\s*\{\s*height:clamp\(260px,calc\(100dvh - 380px\),560px\)/);
   assert.doesNotMatch(css, /\.f1-sandbox[^}]*overflow:hidden/);
 });

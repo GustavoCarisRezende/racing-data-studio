@@ -1,6 +1,6 @@
 # Sandbox validation record
 
-> **Historical record:** results and outstanding work reflect each dated review, not necessarily current behavior. See [development](../DEVELOPMENT.md) and the latest contracts.
+> **Historical record:** results and outstanding work reflect each dated review, not necessarily current behavior. See [development](../../../en-US/DEVELOPMENT.md) and the latest contracts.
 
 ## Functional/visual review — November 12, 2026
 
@@ -30,7 +30,7 @@ Preexisting integration changes were preserved; no commit/push.
 - Confirmed that showing only final visits includes earlier initial visits and showing only initial visits includes earlier final visits, not later ones. Earlier nulls remain unknown. Missing chronology **outside the displayed range**, or ambiguous chronology, rejects calculation; the UI reports the error and prevents saving without a result.
 - V1/v2 models receive no profiles/extras. The v2 store/parser rejects v3 instead of discarding fields. The volatile v3 store tests v2/v3 reading, CAS, and latest roundtrip. UI tests blocked writes with a v2 store and reopening with the opt-in v3 store.
 
-Handoff to Terra: [`SANDBOX_V3_ACCUMULATION.md`](../SANDBOX_V3_ACCUMULATION.md).
+Handoff to Terra: [`SANDBOX_V3_ACCUMULATION.md`](../../../en-US/SANDBOX_V3_ACCUMULATION.md).
 Still pending at that stage: real F1 profile/calculation/chronology, native v3 model support, backend/IPC, actual incomplete history, Tauri/WebKitGTK, and assistive accessibility.
 
 ## Library extension — November 10, 2026
@@ -106,5 +106,5 @@ The sample check found no `eval/new Function` in emitted JavaScript or pie/map/s
 - Performance/memory with actual seasons, hundreds of thousands of rows, high cardinality, and prolonged rendering.
 - Installers, Windows/macOS, full SBOM, and legal review of real data.
 
-Full functional limits: [README.md](README.md).
-Integration and responsibilities: [SANDBOX_INTEGRATION.md](../SANDBOX_INTEGRATION.md).
+Full functional limits: [README.md](../../../en-US/packages/README.md).
+Integration and responsibilities: [SANDBOX_INTEGRATION.md](../../../en-US/SANDBOX_INTEGRATION.md).
