@@ -49,32 +49,32 @@ test('React lifecycle: provider query, config change, typed filter, save/open, e
     assert.ok(dom.window.document.body.textContent.includes('39.60'));
     assert.ok(!dom.window.document.querySelector('[role=alert]'));
     await click('Line');
-    await select('Group by', 'plot');
+    await select('One series per', 'plot');
     await select('Compare by', 'campaign');
     assert.equal(capturedModel.series.length, 4);
-    await click('Save model'); await click('Confirm');
-    assert.ok(dom.window.document.body.textContent.includes('Model saved.'));
+    await click('Save'); await click('Confirm');
+    assert.ok(dom.window.document.body.textContent.includes('Analysis saved.'));
     assert.equal((await store.models.list()).length, 1);
     await click('Table'); await click('Export');
     assert.equal(exported.length, 1);
     assert.equal(exported[0].length, 1); assert.ok(exported[0][0].mediaType.startsWith('text/csv'));
-    await select('Recalculate by', 'plot');
-    await click('Saved models');
+    await select('One row per', 'plot');
+    await click('Saved analyses');
     await act(async () => document.querySelector('.rds-sb-model-open').click()); await settle();
     await click('Confirm');
     assert.equal(capturedModel.series.length, 4);
-    assert.ok(dom.window.document.body.textContent.includes('Model opened'));
-    await click('Edit mode');
+    assert.ok(dom.window.document.body.textContent.includes('Analysis opened'));
     await click('Table');
     // Choose an integer membership filter via faceted values, not string parsing.
-    await act(async () => document.querySelector('.rds-sb-advanced summary').click()); await settle();
-    await act(async () => [...document.querySelectorAll('.rds-sb-advanced summary')].find(node => node.textContent === 'Add filter').click()); await settle();
+    await act(async () => document.querySelector('.rds-sb-chip-button').click()); await settle();
+    await act(async () => [...document.querySelectorAll('[role=dialog] summary')].find(node => node.textContent === 'Add filter').click()); await settle();
     await select('Field', 'week');
-    await select('Operator', 'in');
+    await select('Condition', 'in');
     const checkbox = [...dom.window.document.querySelectorAll('fieldset input')][0];
     assert.ok(checkbox);
     await act(async () => checkbox.click());
     await click('Apply filter');
+    await click('Close');
     assert.equal(dom.window.document.querySelectorAll('tbody tr').length, 4);
     await click('Clear filters');
     assert.equal(dom.window.document.querySelectorAll('tbody tr').length, 11);
@@ -125,7 +125,7 @@ test('stale results never replace a newer query; partial results block save and 
   const host = { exportFiles: async () => { throw new Error('must not export partial data'); } };
   const settle = async () => { for (let i = 0; i < 3; i++) await act(async () => { await delay(150); }); };
   const chooseAggregation = async value => {
-    const select = [...dom.window.document.querySelectorAll('label')].find(node => node.firstChild?.textContent === 'Aggregation function').querySelector('select');
+    const select = [...dom.window.document.querySelectorAll('label')].find(node => node.firstChild?.textContent === 'How to combine values').querySelector('select');
     await act(async () => { select.value = value; select.dispatchEvent(new dom.window.Event('change', { bubbles: true })); }); await settle();
   };
   try {
@@ -136,7 +136,7 @@ test('stale results never replace a newer query; partial results block save and 
     await act(async () => { finish(); await delay(30); });
     assert.ok(!dom.window.document.body.textContent.includes('39.60'));
     partial = true; await chooseAggregation('sum');
-    assert.ok(dom.window.document.body.textContent.includes('Incomplete result'));
-    for (const label of ['Save model', 'Export']) assert.equal([...dom.window.document.querySelectorAll('button')].find(button => button.textContent === label).disabled, true);
+    assert.ok(dom.window.document.body.textContent.includes('The result is incomplete'));
+    for (const label of ['Save', 'Export']) assert.equal([...dom.window.document.querySelectorAll('button')].find(button => button.textContent === label).disabled, true);
   } finally { await act(async () => root.unmount()); globalThis.window = oldWindow; globalThis.document = oldDocument; delete globalThis.IS_REACT_ACT_ENVIRONMENT; dom.window.close(); }
 });

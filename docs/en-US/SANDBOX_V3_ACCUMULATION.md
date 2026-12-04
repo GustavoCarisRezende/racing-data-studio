@@ -2,9 +2,9 @@
 
 > **Historical context:** This document records a proposal, contract or review from its time; statements about status, outstanding work and tests are not necessarily current. See [development](DEVELOPMENT.md) and the [user guide](USER_GUIDE.md) for current behavior and implementation differences. The historical text is retained below.
 
-> The current presentation uses the profile as a **selectable metric**, not a technical profile selector. The v3 contract/pipeline below is preserved. See [SANDBOX_UI_RECOVERY.md](SANDBOX_UI_RECOVERY.md) for `measureLabel`, unified management and the two essential F1 host adjustments.
+> The current presentation uses the profile as a **selectable metric**, not a technical profile selector. The v3 contract/pipeline below is preserved. See [SANDBOX_UI_RECOVERY.md](../archive/en-US/SANDBOX_UI_RECOVERY.md) for `measureLabel`, unified management and the two essential F1 host adjustments.
 
-An extension of the **library**, in response to `F1_SANDBOX_V2_STATUS.md`. It does not implement or enable F1 calculation in `app/`. New tests use invented orchard visits and injected chronology. No real database is accessed.
+An extension of the **library**, in response to [`F1_SANDBOX_V2_STATUS.md`](../archive/en-US/F1_SANDBOX_V2_STATUS.md). It does not implement or enable F1 calculation in `app/`. New tests use invented orchard visits and injected chronology. No real database is accessed.
 
 ## 1. Opt-in and provider interface
 

@@ -1,6 +1,6 @@
 # Registro de validação da sandbox
 
-> **Registro histórico:** resultados e pendências refletem cada revisão datada, não necessariamente o estado atual. Veja [desenvolvimento](../DEVELOPMENT.md) e os contratos mais recentes.
+> **Registro histórico:** resultados e pendências refletem cada revisão datada, não necessariamente o estado atual. Veja [desenvolvimento](../../../pt-BR/DEVELOPMENT.md) e os contratos mais recentes.
 
 ## Revisão funcional/visual — 12/11/2026
 
@@ -61,7 +61,7 @@ Alterações preexistentes da integração preservadas; sem commit/push.
   descartar os campos. Store v3 volátil testa leitura v2/v3, CAS e roundtrip latest.
   UI testa bloqueio de gravação com store v2 e reabertura com store v3 opt-in.
 
-Handoff para Terra: [`SANDBOX_V3_ACCUMULATION.md`](../SANDBOX_V3_ACCUMULATION.md).
+Handoff para Terra: [`SANDBOX_V3_ACCUMULATION.md`](../../../pt-BR/SANDBOX_V3_ACCUMULATION.md).
 Ainda pendentes: perfil/cálculo/cronologia F1 real, suporte nativo ao modelo v3,
 backend/IPC, histórico incompleto real, Tauri/WebKitGTK e acessibilidade assistiva.
 
@@ -185,5 +185,5 @@ de pie/map/scatter na saída do renderer. Não é análise formal de fluxo de da
   grande cardinalidade e renderização prolongada.
 - Instaladores, Windows/macOS, SBOM completo e revisão jurídica dos dados reais.
 
-Limites funcionais completos: [README.md](README.md).
-Integração e responsabilidades: [SANDBOX_INTEGRATION.md](../SANDBOX_INTEGRATION.md).
+Limites funcionais completos: [README.md](../../../pt-BR/packages/README.md).
+Integração e responsabilidades: [SANDBOX_INTEGRATION.md](../../../pt-BR/SANDBOX_INTEGRATION.md).

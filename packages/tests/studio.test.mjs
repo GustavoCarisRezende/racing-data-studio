@@ -48,10 +48,10 @@ test('real F1 adapter + studio: named selections, seasons, presets, comparison, 
     assert.equal(document.querySelectorAll('.rds-sb-result .rds-sb-bindings').length, 0);
     assert.equal(lastResult.rows.length, 42);
     assert.equal(model.series.length, 3);
-    assert.ok(model.series.some(s => s.label === 'Ana Lima · 2025'));
+    assert.ok(model.series.some(s => s.label === 'Ana Lima'), 'a single selected season is not repeated in every label');
     assert.ok(lastResult.rows.some(row => row.values.driver_name === 'Ana Lima'));
     assert.equal(document.querySelectorAll('.rds-sb-dataset-list').length, 0);
-    assert.ok(button('Saved models'));
+    assert.ok(button('Saved analyses'));
     assert.ok(!document.body.textContent.includes('Moving average'));
 
     await openFilter('Drivers'); await checkName('Ana Lima');
@@ -60,7 +60,7 @@ test('real F1 adapter + studio: named selections, seasons, presets, comparison, 
     assert.equal(lastResult.rows.length, 28);
     const selected = [...document.querySelectorAll('.rds-sb-quick-filter[open] .rds-sb-facet input:checked')];
     assert.equal(selected.length, 2);
-    assert.ok(document.querySelector('.rds-sb-quick-filter[open] .rds-sb-selection-summary').textContent.includes('Ana Lima'));
+    assert.ok(document.querySelector('.rds-sb-quick-filter[open] summary').textContent.includes('Ana Lima'), 'the chip itself shows the selected names');
 
     await openFilter('Teams'); await checkName('Boreal Racing');
     assert.equal(model.series.length, 1);
@@ -86,19 +86,19 @@ test('real F1 adapter + studio: named selections, seasons, presets, comparison, 
     assert.ok(model.series.some(s => s.label.includes('2024')));
     assert.ok(lastResult.rows.length > 50);
 
-    const seriesControls = labels('Group by').map(label => label.querySelector('select'));
+    const seriesControls = labels('One series per').map(label => label.querySelector('select'));
     assert.equal(seriesControls.length, 1);
     await choose(seriesControls[0], 'team');
-    assert.equal(labels('Group by')[0].querySelector('select').value, 'team');
+    assert.equal(labels('One series per')[0].querySelector('select').value, 'team');
     assert.ok(model.series.some(s => s.label.includes('Aurora Motors')));
-    await choose(labels('Group by')[0].querySelector('select'), 'driver');
+    await choose(labels('One series per')[0].querySelector('select'), 'driver');
     await click('Bar'); assert.equal(model.kind, 'bar');
     await click('Line'); assert.equal(model.kind, 'line');
     assert.equal(document.querySelector('.rds-sb-preview'), null);
-    await click('Save model'); await click('Confirm');
+    await click('Save'); await click('Confirm');
     assert.equal((await store.models.list()).length, 1);
-    await click('Saved models');
-    await act(async () => document.querySelector('.rds-sb-model-card button[aria-label^="Edit model:"]').click()); await settle();
+    await click('Saved analyses');
+    await act(async () => document.querySelector('.rds-sb-model-card .rds-sb-model-open').click()); await settle();
     assert.equal(model.series.length, 4);
     await openFilter('Season');
     assert.equal(selectedSeasons().length, 2);

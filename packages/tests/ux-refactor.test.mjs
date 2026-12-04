@@ -1,0 +1,155 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { setTimeout as delay } from 'node:timers/promises';
+import { build } from 'esbuild';
+import { fileURLToPath } from 'node:url';
+import { JSDOM } from 'jsdom';
+import { act, createElement } from 'react';
+import { applyPreset, applyVisualizationPatch, buildChartModel, buildQuery, describeFilters, styleSeries } from '@rds/sandbox-core';
+import { Sandbox } from '@rds/sandbox-react';
+import { syntheticF1, syntheticF1From } from './f1-fixture.mjs';
+import { syntheticSnapshots } from '../examples/synthetic-f1.mjs';
+import { descriptor as orchard, fixture } from './helpers.mjs';
+
+const root = fileURLToPath(new URL('../', import.meta.url));
+const bundle = await build({ absWorkingDir: root, entryPoints: ['../app/src/categories/f1/presets.ts'], nodePaths: [root + 'node_modules'], bundle: true, platform: 'node', format: 'esm', write: false });
+const { f1Presets, eventPreset } = await import('data:text/javascript;base64,' + Buffer.from(bundle.outputFiles[0].contents).toString('base64'));
+
+async function f1Session(provider = syntheticF1()) {
+  const d = await provider.describeDataset({ datasetId: 'f1.session_results', locale: 'en-US' });
+  const selection = await provider.resolveSelection({ protocolVersion: 1, datasetId: d.id, policy: 'latest', partitionIds: [] });
+  return { provider, d, selection };
+}
+
+test('every F1 ready-made analysis is valid and runs against the real provider', async () => {
+  const { provider, d, selection } = await f1Session();
+  const current = [...d.presentation.defaultFilters, { fieldId: 'driver', op: 'in', values: ['ana_test'] }];
+  for (const preset of [...f1Presets, eventPreset(2025, 3, 'Synthetic GP')]) {
+    const applied = applyPreset(d, preset, current);
+    assert.ok(applied, preset.id);
+    assert.ok(preset.title.fallback.length <= 30, `${preset.id} title fits the save limit`);
+    assert.ok(!applied.filters.some(f => f.fieldId === 'driver'), `${preset.id} resets participant filters`);
+    const query = buildQuery(d, selection, applied.visualization, applied.filters, `q-${preset.id}`);
+    const result = await provider.query(query);
+    assert.equal(result.complete, true, preset.id);
+    assert.ok(result.rows.length > 0, `${preset.id} returns rows`);
+    // The synthetic fixture has points only; grid/finish presets are checked for validity, not content.
+    const hasValues = result.rows.some(row => row.values[applied.visualization.metric.metricId] !== null);
+    if (applied.visualization.kind !== 'table' && hasValues) assert.ok(buildChartModel(d, query, result, applied.visualization.kind, 'en-US', 'T', applied.visualization.pie).series.length > 0, preset.id);
+  }
+  const championship = applyPreset(d, f1Presets.find(p => p.id === 'f1-championship'), current);
+  assert.equal(championship.visualization.calculation.profileId, 'driver-all-sessions-v1');
+  assert.deepEqual(championship.filters.find(f => f.fieldId === 'season'), current[0], 'the selected seasons are kept');
+});
+
+test('charts: positions invert, unordered axes rank, constant groupings leave labels', async () => {
+  const { provider, d, selection } = await f1Session();
+  const run = async (visualization, filters = d.presentation.defaultFilters) => { const q = buildQuery(d, selection, visualization, filters, 'q'); return buildChartModel(d, q, await provider.query(q), visualization.kind, 'en-US', 'T'); };
+  const base = { kind: 'line', x: 'round', metric: { metricId: 'points', aggregation: 'sum' }, series: 'driver', comparison: 'season', runningSum: false };
+  const points = await run(base);
+  assert.ok(points.series.some(s => s.label === 'Ana Lima'), 'one season selected: the season is not repeated');
+  assert.equal(points.yInverse, undefined);
+  const both = await run(base, [{ fieldId: 'season', op: 'in', values: ['2024', '2025'] }, { fieldId: 'session', op: 'in', values: ['results', 'sprint'] }]);
+  assert.ok(both.series.some(s => s.label === 'Ana Lima · 2024') && both.series.some(s => s.label === 'Ana Lima · 2025'), 'seasons appear when they differ');
+  const finish = await run({ ...base, kind: 'bar', x: 'driver', series: 'session', metric: { metricId: 'finish_position', aggregation: 'mean' } });
+  assert.equal(finish.yInverse, true);
+  assert.equal(finish.xOrdered, false);
+});
+
+test('patches report plain issues and repairs; filters are described for exports', () => {
+  const unordered = structuredClone(orchard);
+  for (const field of unordered.fields) field.ordered = false;
+  unordered.capabilities.charts = unordered.capabilities.charts.filter(kind => kind !== 'line').concat('line');
+  const table = { kind: 'table', x: unordered.fields.find(f => f.role === 'dimension').id, metric: { metricId: unordered.metrics[0].id, aggregation: unordered.metrics[0].defaultAggregation }, series: null, comparison: null, runningSum: false };
+  assert.deepEqual(applyVisualizationPatch(unordered, table, { kind: 'line' }), { issue: 'lineNeedsOrderedAxis' });
+  const ok = applyVisualizationPatch(orchard, table, { kind: 'bar' });
+  assert.equal(ok.visualization.kind, 'bar'); assert.equal(ok.adjustedToTable, false);
+  const text = describeFilters(orchard, [{ fieldId: 'campaign', op: 'in', values: ['2024', '2025'] }, { fieldId: 'week', op: 'range', min: 2 }], 'pt-BR');
+  assert.match(text, /2024, 2025 · .+: 2 a …/);
+});
+
+test('team colours: teams by constructor, drivers by their team, teammates by line style', async () => {
+  const teams = [['a1', 'Ana', 'One', 'ferrari'], ['b1', 'Bea', 'Two', 'ferrari'], ['c1', 'Cris', 'Three', 'mclaren'], ['d1', 'Dan', 'Four', 'unknown_team']];
+  const snapshots = structuredClone(syntheticSnapshots).map(snapshot => ({ ...snapshot, results: snapshot.results.filter(row => row.result.Driver.driverId === 'ana_test').flatMap(row => teams.map(([driverId, givenName, familyName, constructorId]) => ({ ...row, result: { ...row.result, Driver: { driverId, givenName, familyName }, Constructor: { constructorId, name: constructorId } } }))) }));
+  const { provider, d, selection } = await f1Session(syntheticF1From(snapshots));
+  await provider.query(buildQuery(d, selection, { kind: 'line', x: 'round', metric: { metricId: 'points', aggregation: 'sum' }, series: 'driver', comparison: 'season', runningSum: false }, d.presentation.defaultFilters, 'q'));
+  assert.deepEqual(provider.seriesStyle({ team: 'ferrari' }), { color: '#e8002d', variant: 0 });
+  assert.deepEqual(provider.seriesStyle({ driver: 'a1', season: '2025' }), { color: '#e8002d', variant: 0 });
+  assert.deepEqual(provider.seriesStyle({ driver: 'b1', season: '2025' }), { color: '#e8002d', variant: 1 });
+  assert.equal(provider.seriesStyle({ driver: 'c1' }).color, '#ff8000', 'season defaults to the latest one with that driver');
+  assert.equal(provider.seriesStyle({ driver: 'd1', season: '2025' }), undefined, 'unknown teams fall back to the palette');
+  const model = { kind: 'line', title: 'T', description: 'T', xLabel: 'X', yLabel: 'Y', categories: [], series: [
+    { id: '1', label: 'A', values: [], dimensions: { driver: 'a1', season: '2025' } },
+    { id: '2', label: 'A 2024', values: [], dimensions: { driver: 'a1', season: '2024' } },
+    { id: '3', label: 'D', values: [], dimensions: { driver: 'd1', season: '2025' } },
+  ] };
+  const styled = styleSeries(model, provider.seriesStyle);
+  assert.deepEqual(styled.series.map(s => [s.color, s.variant]), [['#e8002d', 0], ['#e8002d', 1], [undefined, undefined]], 'same colour and style are never reused');
+  assert.equal(styleSeries(model, () => { throw new Error('host bug'); }), model, 'a failing host hint never breaks the chart');
+  assert.equal(styleSeries(model, () => ({ color: 'red; background:url(x)' })).series[0].color, undefined);
+});
+
+async function withDom(run) {
+  const dom = new JSDOM('<div id="root"></div>', { url: 'https://synthetic.invalid', pretendToBeVisual: true });
+  const old = new Map();
+  for (const [key, value] of Object.entries({ window: dom.window, document: dom.window.document, HTMLElement: dom.window.HTMLElement, SVGElement: dom.window.SVGElement, Node: dom.window.Node, IS_REACT_ACT_ENVIRONMENT: true })) { old.set(key, Object.getOwnPropertyDescriptor(globalThis, key)); Object.defineProperty(globalThis, key, { configurable: true, value }); }
+  const { createRoot } = await import('react-dom/client');
+  const root = createRoot(document.getElementById('root'));
+  const settle = async () => { for (let i = 0; i < 3; i++) await act(async () => { await delay(140); }); };
+  try { await run({ dom, root, settle }); }
+  finally { await act(async () => root.unmount()); dom.window.close(); for (const [key, value] of old) { if (value) Object.defineProperty(globalThis, key, value); else delete globalThis[key]; } }
+}
+
+test('sandbox UI: initial preset, gallery, chip popovers and an actionable error', async () => withDom(async ({ dom, root, settle }) => {
+  const provider = syntheticF1();
+  const queries = [];
+  const query = provider.query.bind(provider);
+  let failNext = false;
+  provider.query = async q => { queries.push(q); if (failNext) { failNext = false; throw Object.assign(new Error('limit'), { code: 'LIMIT_EXCEEDED' }); } return query(q); };
+  let model;
+  const Renderer = props => { model = props.model; return createElement('div', { className: 'chart' }); };
+  const host = { presets: f1Presets };
+  await act(async () => root.render(createElement(Sandbox, { provider, host, ChartRenderer: Renderer, initialPresetId: 'f1-championship', locale: 'en-US' }))); await settle();
+  assert.equal(document.querySelector('.rds-sb-title input').value, 'Championship battle');
+  assert.equal(queries.at(-1).window.profileId, 'driver-all-sessions-v1');
+  assert.ok(!document.body.textContent.includes('Changes not yet saved'), 'the initial preset is a clean starting point');
+  assert.equal(document.querySelectorAll('.rds-sb-preset').length, f1Presets.length);
+  const ranking = [...document.querySelectorAll('.rds-sb-preset')].find(b => b.textContent.startsWith('Driver ranking'));
+  await act(async () => ranking.click()); await settle();
+  assert.equal(document.querySelector('.rds-sb-presets').open, false, 'gallery collapses after choosing');
+  assert.equal(queries.at(-1).dimensions[0], 'driver');
+  assert.equal(model.xOrdered, false);
+  // Chips open as popovers and close when clicking elsewhere.
+  const driverChip = [...document.querySelectorAll('.rds-sb-quick-filter')].find(node => node.querySelector('summary').textContent.startsWith('Drivers'));
+  await act(async () => driverChip.querySelector('summary').click()); await settle();
+  assert.ok(driverChip.open);
+  await act(async () => document.querySelector('.rds-sb-title input').dispatchEvent(new dom.window.Event('pointerdown', { bubbles: true }))); await settle();
+  assert.ok(!driverChip.open);
+  // A limit error explains itself and offers the fix.
+  failNext = true;
+  await act(async () => [...document.querySelectorAll('.rds-sb-chart-types button')].find(b => b.textContent === 'Line').click()); await settle();
+  const alert = document.querySelector('.rds-sb-issue[role=alert]');
+  assert.match(alert.textContent, /too much data for a chart/);
+  await act(async () => alert.querySelector('button').click()); await settle();
+  assert.equal([...document.querySelectorAll('.rds-sb-chart-types button')].find(b => b.textContent === 'Table').getAttribute('aria-pressed'), 'true');
+  assert.ok(document.querySelector('tbody tr'));
+}));
+
+test('sandbox UI: the previous result stays visible (dimmed) while a new query runs', async () => withDom(async ({ root, settle }) => {
+  const { provider } = fixture();
+  const query = provider.query.bind(provider);
+  let hold;
+  provider.query = async q => { if (hold) await hold; return query(q); };
+  await act(async () => root.render(createElement(Sandbox, { provider, locale: 'en-US' }))); await settle();
+  const rows = document.querySelectorAll('tbody tr').length;
+  assert.ok(rows > 0);
+  let release; hold = new Promise(resolve => { release = resolve; });
+  const select = [...document.querySelectorAll('label')].find(node => node.firstChild?.textContent === 'How to combine values').querySelector('select');
+  await act(async () => { select.value = 'max'; select.dispatchEvent(new window.Event('change', { bubbles: true })); }); await settle();
+  assert.ok(document.querySelector('.rds-sb-visualization.rds-sb-stale'), 'stale result is dimmed, not removed');
+  assert.equal(document.querySelectorAll('tbody tr').length, rows);
+  assert.ok(document.querySelector('.rds-sb-busy').textContent.includes('Updating'));
+  assert.equal([...document.querySelectorAll('button')].find(b => b.textContent === 'Export'), undefined, 'no export without host');
+  hold = undefined; release(); await settle();
+  assert.equal(document.querySelector('.rds-sb-stale'), null);
+}));

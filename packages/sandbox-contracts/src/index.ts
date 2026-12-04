@@ -43,6 +43,8 @@ export interface MetricDescriptor {
   nullPolicy: 'ignore' | 'propagate';
   additive: boolean;
   supportsRunningSum: boolean;
+  /** Presentation hint: 'lower' means smaller values are better (e.g. positions); charts may invert the axis. */
+  preferredDirection?: 'higher' | 'lower';
 }
 export interface SourceAttribution {
   name: string;
@@ -320,7 +322,30 @@ export interface AnalysisStore {
 }
 export interface ExportArtifact { name: string; mediaType: string; text: string }
 export interface ImageExportArtifact { format: 'svg' | 'png' | 'jpeg'; bytes: Uint8Array }
+/** Host-provided colour hint for one chart series, derived from its grouped dimension values. */
+export interface SeriesStyleHint {
+  /** CSS colour (#rgb/#rrggbb). Invalid values are ignored by the renderer. */
+  color?: string;
+  /** 0 solid, 1 dashed, 2 dotted, 3 dash-dot. Used to tell apart series sharing a colour. */
+  variant?: number;
+}
+/** A ready-made analysis the user can start from. Declarative; validated against the descriptor when applied. */
+export interface AnalysisPreset {
+  id: string;
+  title: LocalizedText;
+  description: LocalizedText;
+  icon?: 'line' | 'bar' | 'table' | 'pie' | 'scatter';
+  visualization: VisualizationSpec;
+  /** Optional provider calculation profile applied on top of `visualization`. */
+  calculationProfileId?: string;
+  /** Replace filters on these fields. Selection (multiSelection field) filters are kept unless listed here. */
+  filters?: Filter[];
+}
 export interface SandboxHostServices {
+  /** Optional gallery of ready-made analyses shown before/alongside the builder. */
+  presets?: readonly AnalysisPreset[];
+  /** Optional colour/line-style hints, e.g. team colours. Presentation only. */
+  seriesStyle?: (dimensions: Record<string, Scalar>) => SeriesStyleHint | undefined;
   /** Host-owned exact reserved IDs, not titles; presentation only, never access control. */
   defaultModelIds?: readonly string[];
   /** Restore only missing persisted defaults; never overwrite existing/edited records. */

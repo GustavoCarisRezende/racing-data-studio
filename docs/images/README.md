@@ -16,6 +16,12 @@ Metadata and snapshot responses were simulated for the screenshots. No Jolpica i
 deletion of real data or application code change was involved. These images do not
 establish that a release was published or that every platform is compatible.
 
+**Note:** these screenshots predate the current interface (Home / Analyses / Events / Data
+sections, "versions" instead of "snapshots", the chart-first Analyses screen and the 14-step
+tutorial). They will be refreshed; the browser demo mode described in the
+[development guide](../en-US/DEVELOPMENT.md#browser-demo-mode) is a convenient way to capture
+new ones with synthetic data.
+
 When updating screenshots, use synthetic data, close unrelated dialogs, keep the
 interface language consistent and identify the data as synthetic in captions.
 

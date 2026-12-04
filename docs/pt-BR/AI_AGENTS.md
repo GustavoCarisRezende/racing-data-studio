@@ -15,8 +15,18 @@
 
 ## Mapa do repositório
 
-- `app/src/main.tsx` e arquivos de onboarding: shell, navegação, idioma e tutorial.
-- `app/src/categories/f1/`: telas F1, adapter analítico, store e serviços de exportação.
+- `app/src/main.tsx` e arquivos de onboarding: shell, rotas no hash (`#/f1/<seção>`),
+  idioma lembrado e tutorial de 14 passos (`TUTORIAL_VERSION = 2`).
+- `app/src/categories/f1/index.tsx`: tela F1 com quatro seções (`home`, `analysis`,
+  `events`, `data`); o painel de Análises continua montado ao trocar de seção.
+- `app/src/categories/f1/home-view.tsx`, `data-view.tsx`, `explore.tsx`: resumo do Início
+  (nunca classificação oficial), Dados (importação, temporadas, versões, backup, fonte) e Eventos.
+- `app/src/categories/f1/use-f1-seasons.ts`: estado compartilhado de temporadas locais,
+  catálogo e sincronização.
+- `app/src/categories/f1/presets.ts`, `team-colors.ts`: análises prontas e cores aproximadas
+  das equipes (`seriesStyle`); `analysis-*.ts*`: provider, store e tela de Análises.
+- `app/src/dev/`: modo demo no navegador (`?demo`, `?demo=empty`), IPC simulado e dados
+  sintéticos; só desenvolvimento, fora das builds de produção.
 - `app/src-tauri/src/f1/commands.rs`: limite IPC da F1.
 - `app/src-tauri/src/f1/repository.rs`, `jolpica.rs`, `event_archive.rs`:
   persistência, cliente remoto e cópias por evento.
@@ -24,8 +34,14 @@
 - `app/src-tauri/src/{main,desktop,reset}.rs`: registro de comandos e operações desktop.
 - `packages/sandbox-{contracts,core,react,echarts}/`: contratos, transformações,
   UI React e renderer independentes da categoria. O host F1 injeta serviços.
+  `sandbox-react/src/` é dividido em `index.tsx` (estado e layout), `config-panel.tsx`,
+  `presets.tsx`, `dialogs.tsx`, `errors.ts` (problemas em linguagem simples com uma ação de
+  correção), `result-table.tsx`, `quick-filters.tsx` e partes menores; `messages.ts` reúne os textos.
+- O vocabulário da UI difere do código: "versão" = snapshot, "em uso" = ativo,
+  "análise salva" = modelo. Mantenha a linguagem simples nos textos para o usuário.
 - `packages/tests/`, `app/tests/` e testes dos módulos Rust cobrem limites diferentes.
-- `docs/images/` contém capturas compartilhadas com dados sintéticos.
+- `docs/images/` contém capturas compartilhadas com dados sintéticos (ainda mostram a
+  UI anterior). `docs/archive/` guarda revisões e handoffs datados; são históricos.
 
 ## Invariantes de dados e protocolo
 

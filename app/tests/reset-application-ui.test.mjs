@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { readFile } from 'node:fs/promises';
 import { setTimeout as delay } from 'node:timers/promises';
 import { createServer } from 'vite';
-import { TUTORIAL_STORAGE_KEY } from '../src/onboarding.ts';
+import { TUTORIAL_STORAGE_KEY, TUTORIAL_VERSION } from '../src/onboarding.ts';
 
 const requireFromPackages = createRequire(new URL('../../packages/package.json', import.meta.url));
 const { JSDOM } = requireFromPackages('jsdom');
@@ -58,11 +58,13 @@ after(async () => {
   await vite?.close();
 });
 
-const tutorialStatus = JSON.stringify({ version: 1, status: 'completed' });
+const tutorialStatus = JSON.stringify({ version: TUTORIAL_VERSION, status: 'completed' });
 
 async function mountApp({ desktop = true, invoke = async () => undefined, resetStatus = 'unchanged' } = {}) {
   const mount = document.querySelector('#fixture');
   mount.replaceChildren();
+  // Each test starts on the category list: the shell keeps its route in the URL.
+  dom.window.history.replaceState(null, '', '/');
   localStorage.setItem(TUTORIAL_STORAGE_KEY, tutorialStatus);
 
   const calls = [];
@@ -262,24 +264,30 @@ function f1Reader(command) {
   }
 }
 
-test('dirty F1 analysis requires confirmation for a keyboard tab change and Categories', async () => {
+test('unsaved analysis survives switching F1 sections; leaving the category asks first', async () => {
   const ui = await mountApp({ invoke: async command => f1Reader(command) });
   const button = (selector, title) => [...ui.mount.querySelectorAll(selector)].find(item => item.textContent === title);
   try {
     await ui.click('[data-tutorial-target=category-f1]');
-    await ui.click('#f1-tab-sandbox');
+    assert.equal(dom.window.location.hash, '#/f1');
+    await ui.click('#f1-tab-analysis');
+    assert.equal(dom.window.location.hash, '#/f1/analysis');
+    // This fixture has no session times: the cumulative starting point quietly falls back to the default view.
+    await waitFor(() => ui.mount.querySelector('.rds-sb-title input')?.value === 'Event results' && !ui.mount.querySelector('.rds-sb-busy'));
+    assert.equal(ui.mount.querySelector('.rds-sb-issue'), null);
     const table = await waitFor(() => button('.rds-sb-chart-types button', 'Table'));
     await act(async () => table.click());
     await waitFor(() => ui.mount.textContent.includes('Changes not yet saved'));
-    const sandboxTab = ui.mount.querySelector('#f1-tab-sandbox');
+    const analysisTab = ui.mount.querySelector('#f1-tab-analysis');
     await act(async () => {
-      sandboxTab.focus();
-      sandboxTab.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+      analysisTab.focus();
+      analysisTab.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
     });
-    assert.equal(sandboxTab.getAttribute('aria-selected'), 'true');
-    assert.equal(ui.mount.querySelector('.restart-dialog').open, true);
-    await ui.click('.restart-dialog button:last-child');
+    assert.equal(ui.mount.querySelector('#f1-tab-events').getAttribute('aria-selected'), 'true');
+    assert.equal(ui.mount.querySelector('.restart-dialog').open, false, 'switching sections never discards work');
+    await ui.click('#f1-tab-analysis');
     assert.equal(ui.mount.querySelector('.rds-sb-chart-types button[aria-pressed=true]').textContent, 'Table');
+    assert.ok(ui.mount.textContent.includes('Changes not yet saved'));
 
     const exportButton = await waitFor(() => {
       const candidate = button('.rds-sb-actions button', 'Export');
@@ -296,7 +304,8 @@ test('dirty F1 analysis requires confirmation for a keyboard tab change and Cate
     await ui.click('button.back');
     assert.equal(ui.mount.querySelector('.restart-dialog').open, true);
     await ui.click('.restart-dialog button:first-child');
-    assert.equal(ui.mount.querySelector('#f1-tab-sandbox'), null);
+    assert.equal(ui.mount.querySelector('#f1-tab-analysis'), null);
+    assert.equal(dom.window.location.hash, '#/');
   } finally {
     ui.cleanup();
   }
@@ -318,7 +327,7 @@ test('snapshot deletion waits for confirmation of the current dependent analyses
   } });
   try {
     await ui.click('[data-tutorial-target=category-f1]');
-    await ui.click('#f1-tab-snapshots');
+    await ui.click('#f1-tab-data');
     const remove = await waitFor(() => ui.mount.querySelector('.snapshot-list .snapshot-delete-icon'));
     await act(async () => remove.click());
     await waitFor(() => ui.mount.querySelector('#snapshot-confirm-title')?.parentElement.querySelector('li')?.textContent === 'Legacy championship');

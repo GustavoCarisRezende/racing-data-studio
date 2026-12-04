@@ -48,20 +48,63 @@ import '@rds/sandbox-react/style.css';
   ChartRenderer={EChartsRenderer} // optional: without a renderer, only tables
   locale="en-US"
   selection={selectionRequest}    // optional: defaults to latest, provider-local scope
+  presetRequest={request}         // optional: open a ready-made analysis from another screen
+  initialPresetId="my-preset"     // optional: preset from host.presets for the first view
 />
 ```
 
 For an executable example without I/O, use `examples/memory-provider.mjs` with `fixtures/orchard.dataset.json` and `fixtures/orchard.rows.json`, under the root `packages/` directory. This is a **fixture-specific** adapter, not a generic production engine. Its store is volatile: persistence across restarts belongs to the real store.
 
 Full integration guide: [SANDBOX_INTEGRATION.md](../SANDBOX_INTEGRATION.md).
-**New interfaces and exact handoff to Terra:** [SANDBOX_V2_HANDOFF.md](../SANDBOX_V2_HANDOFF.md).
 **Cross-session accumulation with multiple slicing fields, extra grain, and opt-in v3:**
 [SANDBOX_V3_ACCUMULATION.md](../SANDBOX_V3_ACCUMULATION.md).
-**Current UI, unified management, pie charts, and correction of inappropriate warnings:**
-[SANDBOX_UI_RECOVERY.md](../SANDBOX_UI_RECOVERY.md).
+Historical (archived): [v2 interfaces and handoff](../../archive/en-US/SANDBOX_V2_HANDOFF.md),
+[12 November UI correction](../../archive/en-US/SANDBOX_UI_RECOVERY.md) and the
+[package validation log](../../archive/en-US/packages/VALIDATION.md).
 Dependency and CSP review: [SECURITY.md](SECURITY.md).
 
 V2/v3 models accept `saveFilters` and `saveDataSelection`, optional booleans the store must preserve. Absence means `true` for older documents. The primary selection field is `multiSelection.fieldId` or, if absent, `presentation.primaryFilterFieldId`: its filter is saved/restored according to `saveDataSelection`; other filters follow `saveFilters`. With `saveDataSelection: false`, `binding.partitionIds` is saved empty and the current selection is retained when opening a model for the same dataset.
+
+## Presets, series styles and chart presentation
+
+Additions used by the redesigned Analyses screen. All are optional and backwards compatible;
+stored documents are unchanged.
+
+- **Contracts.** `MetricDescriptor.preferredDirection?: 'higher' | 'lower'` is a presentation
+  hint (`'lower'` for positions: charts may invert the axis). `AnalysisPreset` (`id`,
+  localized `title`/`description`, optional `icon`, `visualization`, optional
+  `calculationProfileId` and `filters`) describes a ready-made analysis; it is validated
+  against the descriptor when applied. `SeriesStyleHint` (`color` as `#rgb`/`#rrggbb`,
+  `variant` 0 solid, 1 dashed, 2 dotted, 3 dash-dot) is a host colour hint.
+  `SandboxHostServices.presets` shows a ready-made gallery; `SandboxHostServices.seriesStyle`
+  maps a series' grouped dimension values to a hint (e.g. team colours). Both are presentation
+  only.
+- **React props.** `presetRequest?: { preset, nonce }` asks the Sandbox to open a preset from
+  another screen (change `nonce` to repeat; unsaved changes are confirmed first).
+  `initialPresetId` picks a preset from `host.presets` for the first, untouched view; if it
+  first query fails (for example, missing chronology), the Sandbox silently falls back to the dataset default.
+- **Core helpers.** `applyVisualizationPatch(descriptor, current, patch)` applies one edit and
+  repairs dependent settings, returning the new spec (with `adjustedToTable`/`pieGrouped`
+  flags) or a `VisualizationIssue`. `applyPreset(descriptor, preset, currentFilters)` builds a
+  preset's configuration, keeping the selection filter (e.g. seasons), or returns `null`.
+  `styleSeries(model, style)` applies validated colour hints and gives series that share a
+  colour distinct variants. `describeFilters(descriptor, filters, locale)` returns a one-line
+  filter summary (used in exported images). `coreText(locale)` returns the core's localized
+  strings.
+- **ChartModel.** `xOrdered` (false when the category axis has no natural order: bars become a
+  ranking), `yInverse` (smaller is better: value axis inverted), `xInverse` (scatter X measure),
+  and per-series `color`/`variant`.
+- **ECharts adapter.** Exports `CHART_PALETTE` (12 validated colours; beyond that, line styles
+  cycle), `CHART_THEMES` (`dark`/`light`), `seriesVisual`, `shade`, `seriesRank` and
+  `orderedLegend` (legend ordered best first). `EChartsRenderer` accepts `theme` and
+  `labels`; on screen it updates one chart instance in place, uses an axis tooltip listing all
+  series best first, end labels for line charts with up to 12 series, and zoom for axes with
+  more than 30 categories. `toEChartsOption(model, { theme, locale, interactive })` keeps
+  interaction off by default.
+- **Image export.** `exportChartImage`/`ImageExportOptions` (and `ChartExportOptions` in
+  `sandbox-react`) accept `background` (`'light'` default, `'dark'`, `'transparent'`),
+  `subtitle` (e.g. filter summary) and `footer` (e.g. attribution and licence). The image adds
+  an escaped header, a four-column legend grid and the footer around the ECharts SVG.
 
 ## Implemented features
 
@@ -80,11 +123,11 @@ V2/v3 models accept `saveFilters` and `saveDataSelection`, optional booleans the
 - Explicit **v3** models and `AnalysisStore.modelsV3` for extra profiles/dimensions; this store reads v2/v3 without reinterpreting versions. Without it, new fields are not saved to the old store. V1/v2 queries, documents, and constants remain compatible.
 - Generic searchable multiselection through `capabilities.multiSelection`, preserving selected year/dimension in group identity. Not limited to two seasons.
 - Keyboard-selectable/reorderable columns and exact decimal sorting before pagination. `table.version: 1` configuration persists in v2/v3 models, never v1.
-- The UI exports tables as a single UTF-8 CSV; charts can be exported as SVG or PNG through the injected service. Core manifest-generating functions remain available to existing consumers.
+- The UI exports tables as a UTF-8 CSV (plus an optional JSON details manifest when `host.supportsExportManifest` is set); charts can be exported as PNG or SVG with a light, dark or transparent background through the injected service.
 - PT-BR and en-US; translatable metadata, exact decimal formatting, dates without time-zone shifts, and native keyboard controls. Switching language does not clear the analysis.
-- Three 20/60/20 panels in containers ≥1100px; two at ≥750px; stacked below that. The host widens the Sandbox canvas without changing other screens.
-- Primary selection and actual presets through `presentation`, direct dimension filters, configuration only on the right, and collapsible preview.
-- Five chart-type buttons at the top without a duplicate type selector. Persisted default/user models share one manager; missing defaults are restored only through an explicit action/host capability, with an updated list.
+- Chart-first layout: header with editable title, unsaved badge and Saved analyses / Save / Export / Settings actions; optional ready-made gallery; filter chips that open as popovers plus a More filters dialog. The settings panel (What to show, Calculation, Comparison, Appearance) sits beside the result in containers ≥900px and below it otherwise; Settings toggles it. There are no separate View/Edit modes.
+- Primary selection and dataset views through `presentation`; while a new query runs, the previous result stays visible, dimmed. Errors are plain-language messages with at most one fixing action.
+- Five chart-type buttons above the result without a duplicate type selector. Persisted default/user models share one manager; missing defaults are restored only through an explicit action/host capability, with an updated list.
 - Calculated measures use `RunningSumProfile.measureLabel` in the same metric selector without exposing a technical profile editor or reinterpreting old documents.
 - Unsaved-change warning and modal confirmation when replacing edits/deleting models; `host.onDirtyChange` remains available to the shell.
 - Entity names through `labelField`; codes translated through `valueLabels`; identities remain stable in filters and queries.

@@ -100,7 +100,7 @@ também são preservados no gráfico e na exportação. Consultas vazias ou com 
 mantêm a legenda utilizável sem exibir pontos antigos. Uma referência
 indisponível mantém o espaço reservado para séries ainda desconhecidas.
 
-Em **Explorar eventos**, o contorno vermelho e o rótulo **Pendente** identificam
+Em **Eventos**, o contorno vermelho e o rótulo **Pendente** identificam
 eventos futuros ou sem qualquer resultado local de corrida/sprint. Quando há
 horário com fuso explícito, a comparação usa o instante completo; sem ele, usa
 a data civil. O marcador não altera nem sincroniza dados.

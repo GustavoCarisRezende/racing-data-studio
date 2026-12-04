@@ -15,8 +15,17 @@
 
 ## Repository map
 
-- `app/src/main.tsx` and onboarding files: shell, navigation, locale and tutorial.
-- `app/src/categories/f1/`: F1 screens, analysis adapter, store and export services.
+- `app/src/main.tsx` and onboarding files: shell, hash routing (`#/f1/<section>`),
+  remembered locale and the 14-step tutorial (`TUTORIAL_VERSION = 2`).
+- `app/src/categories/f1/index.tsx`: F1 screen with four sections (`home`, `analysis`,
+  `events`, `data`); the Analyses panel stays mounted when switching sections.
+- `app/src/categories/f1/home-view.tsx`, `data-view.tsx`, `explore.tsx`: Home summary
+  (never official standings), Data (import, seasons, versions, backup, source) and Events.
+- `app/src/categories/f1/use-f1-seasons.ts`: shared local seasons, catalog and sync state.
+- `app/src/categories/f1/presets.ts`, `team-colors.ts`: ready-made analyses and approximate
+  team colours (`seriesStyle`); `analysis-*.ts*`: provider, store and Analyses screen.
+- `app/src/dev/`: browser demo mode (`?demo`, `?demo=empty`), simulated IPC and synthetic
+  data; development-only, excluded from production builds.
 - `app/src-tauri/src/f1/commands.rs`: F1 IPC boundary.
 - `app/src-tauri/src/f1/repository.rs`, `jolpica.rs`, `event_archive.rs`:
   persistence, remote client and event copies.
@@ -24,8 +33,14 @@
 - `app/src-tauri/src/{main,desktop,reset}.rs`: command registration and desktop operations.
 - `packages/sandbox-{contracts,core,react,echarts}/`: category-independent contracts,
   transformations, React UI and chart renderer. The F1 host injects services.
+  `sandbox-react/src/` is split into `index.tsx` (state and layout), `config-panel.tsx`,
+  `presets.tsx`, `dialogs.tsx`, `errors.ts` (plain-language issues with one fixing action),
+  `result-table.tsx`, `quick-filters.tsx` and smaller parts; `messages.ts` holds all strings.
+- UI vocabulary differs from code: "version" = snapshot, "in use" = active,
+  "saved analysis" = model. Keep the plain wording in user-facing text.
 - `packages/tests/`, `app/tests/` and Rust module tests cover different boundaries.
-- `docs/images/` contains shared screenshots made with synthetic data.
+- `docs/images/` contains shared screenshots made with synthetic data (they still show the
+  previous UI). `docs/archive/` holds dated reviews and handoffs; they are historical.
 
 ## Data and protocol invariants
 

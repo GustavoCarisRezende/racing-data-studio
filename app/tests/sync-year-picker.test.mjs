@@ -251,14 +251,13 @@ test('Tab closes without selecting; disabling while open prevents stale option s
   }
 });
 
-test('synchronization metadata stays collapsed while progress and errors remain outside the details element', async () => {
+test('import progress is announced in plain words and errors stay visible with details', async () => {
   const { readFile } = await import('node:fs/promises');
-  const screen = await readFile(new URL('../src/categories/f1/index.tsx', import.meta.url), 'utf8');
-  const syncInfo = screen.indexOf('<details className="sync-info"');
-  const progress = screen.indexOf('{(progress || working) &&');
-  const error = screen.indexOf('{error && <div className="sync-error"');
-  assert.ok(syncInfo > progress && error > syncInfo);
-  assert.doesNotMatch(screen.slice(syncInfo, screen.indexOf('</details>', syncInfo)), /<details[^>]*\bopen\b/);
-  assert.match(screen.slice(progress, syncInfo), /aria-live="polite"/);
-  assert.match(screen.slice(error, screen.indexOf('</div>', error)), /role="alert"/);
+  const data = await readFile(new URL('../src/categories/f1/data-view.tsx', import.meta.url), 'utf8');
+  const home = await readFile(new URL('../src/categories/f1/home-view.tsx', import.meta.url), 'utf8');
+  for (const screen of [data, home]) {
+    assert.match(screen, /className="f1-progress" aria-live="polite"/);
+    assert.match(screen, /seasons\.syncError && <div className="sync-error" role="alert"><strong>\{t\('syncError'\)\}<\/strong><details>/);
+    assert.doesNotMatch(screen, /t\('offset'\)/, 'record offsets are not shown to users');
+  }
 });

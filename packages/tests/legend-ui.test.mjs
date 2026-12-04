@@ -20,12 +20,13 @@ for (const kind of ['line', 'pie']) test(`${kind} legend isolates and restores w
     await act(async () => root.render(createElement(EChartsRenderer, { model: base, locale: 'en-US', onVisibleModelChange: changed }))); await settle();
     const legend = () => [...document.querySelectorAll('.rds-sb-legend button')];
     assert.equal(legend().length, 2); assert.ok(document.querySelector('.rds-sb-chart-surface svg'));
-    await act(async () => legend()[0].click()); await settle();
-    assert.equal(legend()[0].getAttribute('aria-pressed'), 'true');
+    assert.deepEqual(legend().map(b => b.lastChild.textContent), ['B', 'A'], 'legend is ordered by value, best first');
+    await act(async () => legend()[1].click()); await settle();
+    assert.equal(legend()[1].getAttribute('aria-pressed'), 'true');
     assert.deepEqual(visible.series.map(s => s.id), ['a']);
     if (kind === 'pie') assert.deepEqual(visible.slices.map(s => [s.id, s.value]), [['a', 2]]);
-    await act(async () => legend()[0].click()); await settle(); assert.equal(visible.series.length, 2);
-    await act(async () => legend()[1].click()); await settle(); assert.deepEqual(visible.series.map(s => s.id), ['b']);
+    await act(async () => legend()[1].click()); await settle(); assert.equal(visible.series.length, 2);
+    await act(async () => legend()[0].click()); await settle(); assert.deepEqual(visible.series.map(s => s.id), ['b']);
     const next = { ...base, series: [{ id: 'c', label: 'C', values: [5] }], ...(kind === 'pie' ? { slices: [{ id: 'c', label: 'C', value: 5 }] } : {}) };
     await act(async () => root.render(createElement(EChartsRenderer, { model: next, locale: 'en-US', onVisibleModelChange: changed }))); await settle();
     assert.deepEqual(visible.series.map(s => s.id), ['c']); assert.equal(legend()[0].getAttribute('aria-pressed'), 'false');
@@ -47,7 +48,7 @@ test('sandbox exports the isolated chart, not hidden series', async () => {
   const click = async text => { const b = [...document.querySelectorAll('button')].find(node => node.textContent === text); assert.ok(b, text); await act(async () => b.click()); await settle(); };
   try {
     await act(async () => root.render(createElement(Sandbox, { provider, store, ChartRenderer: EChartsRenderer, host: { exportImage: async () => {} }, chartExporter: async (model, options) => { exported = { model, options }; return { format: options.format, bytes: new Uint8Array([1]) }; } }))); await settle();
-    const group = [...document.querySelectorAll('label')].find(l => l.firstChild?.textContent === 'Group by').querySelector('select');
+    const group = [...document.querySelectorAll('label')].find(l => l.firstChild?.textContent === 'One series per').querySelector('select');
     await act(async () => { group.value = 'plot'; group.dispatchEvent(new dom.window.Event('change', { bubbles: true })); }); await settle();
     const legend = [...document.querySelectorAll('.rds-sb-legend button')]; assert.ok(legend.length > 1);
     const chosen = legend[0].lastChild.textContent;
@@ -55,7 +56,9 @@ test('sandbox exports the isolated chart, not hidden series', async () => {
     await click('Export');
     await act(async () => [...document.querySelectorAll('[role=dialog] button')].find(b => b.textContent === 'Export').click()); await settle();
     assert.equal(exported.model.series.length, 1); assert.equal(exported.model.series[0].label, chosen);
-    assert.equal(exported.options.format, 'svg');
+    assert.equal(exported.options.format, 'png');
+    assert.equal(exported.options.background, 'light');
+    assert.match(exported.options.footer, /^Source: /);
   } finally { await act(async () => root.unmount()); dom.window.close(); for (const [key, value] of old) { if (value) Object.defineProperty(globalThis, key, value); else delete globalThis[key]; } }
 });
 
@@ -71,18 +74,18 @@ test('separate series remain sorted and select driver IDs; unified swatches desc
   try {
     await act(async () => root.render(createElement(EChartsRenderer, { model, locale: 'pt-BR', legendSelection: selection })));
     let buttons = [...document.querySelectorAll('.rds-sb-legend button')];
-    assert.deepEqual(buttons.map(b => b.lastChild.textContent), ['Ana', 'Émile']);
-    assert.deepEqual([...buttons[1].querySelectorAll('g title')].map(t => t.textContent), ['Émile · 2025', 'Émile · 2024']);
-    assert.equal(buttons[1].querySelectorAll('g rect').length, 2);
+    assert.deepEqual(buttons.map(b => b.lastChild.textContent), ['Émile', 'Ana'], 'ordered by the best value of each item');
+    assert.deepEqual([...buttons[0].querySelectorAll('g title')].map(t => t.textContent), ['Émile · 2025', 'Émile · 2024']);
+    assert.equal(buttons[0].querySelectorAll('g rect').length, 2);
     await act(async () => root.render(createElement(EChartsRenderer, { model, locale: 'pt-BR', legendSelection: selection, unifyLegends: false })));
     buttons = [...document.querySelectorAll('.rds-sb-legend button')];
-    assert.deepEqual(buttons.map(b => b.lastChild.textContent), ['Ana · 2025', 'Émile · 2024', 'Émile · 2025']);
-    assert.deepEqual(buttons.map(b => b.getAttribute('aria-pressed')), ['false', 'true', 'true']);
-    assert.match(buttons[1].getAttribute('aria-label'), /filtra todas/);
-    await act(async () => buttons[1].click()); assert.equal(toggled, 'e');
+    assert.deepEqual(buttons.map(b => b.lastChild.textContent), ['Émile · 2024', 'Ana · 2025', 'Émile · 2025']);
+    assert.deepEqual(buttons.map(b => b.getAttribute('aria-pressed')), ['true', 'false', 'true']);
+    assert.match(buttons[0].getAttribute('aria-label'), /filtra todas/);
+    await act(async () => buttons[0].click()); assert.equal(toggled, 'e');
     const { toEChartsOption, renderExportSvg } = await import('@rds/sandbox-echarts');
     assert.deepEqual(toEChartsOption(model).series.map(s => s.name), series.map(s => s.label));
     const svg = renderExportSvg(model, { showLegend: true, showLabels: true, locale: 'pt-BR' }).svg;
-    assert.ok(svg.lastIndexOf('Ana · 2025') < svg.lastIndexOf('Émile · 2024'));
+    assert.ok(svg.lastIndexOf('Émile · 2024') < svg.lastIndexOf('Ana · 2025'), 'exported legend uses the same order');
   } finally { await act(async () => root.unmount()); dom.window.close(); for (const [key, value] of old) { if (value) Object.defineProperty(globalThis, key, value); else delete globalThis[key]; } }
 });

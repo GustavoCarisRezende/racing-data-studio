@@ -2,7 +2,7 @@
 
 ## Comportamento atual
 
-Pizza, CSV e SVG/PNG estão disponíveis quando compatíveis. O host atual exporta um CSV ou uma imagem, sem manifesto e sem JPEG; as seções históricas abaixo descrevem um fluxo anterior.
+Pizza, CSV e SVG/PNG estão disponíveis quando compatíveis. O host atual exporta um CSV (com arquivo de detalhes JSON opcional) ou uma imagem PNG/SVG, sem JPEG. Imagens usam PNG com fundo claro por padrão (escuro e transparente também são oferecidos) e incluem título, resumo dos filtros, grade de legenda e rodapé com fonte e licença. As seções históricas abaixo descrevem um fluxo anterior.
 
 As opções da pizza são opt-in em `visualization.pie.version: 1`. Sem esse campo,
 ordem e apresentação de modelos anteriores permanecem iguais. A edição permite

@@ -24,7 +24,7 @@ Adapter tests used synthetic fixtures only. At this stage, there had been no Tau
 
 The library then provided query v3 with provider-defined `runningSumProfiles`: round/driver/season/session grain, driver/season-only partitioning, and declared post-calculation slicing fields (round **and** session). No F1 rule or chronological assumption was introduced into the core. V1/v2 preserve their behavior. The library test looking for a season dropdown was updated to checkbox facets; the synthetic capture scenario was also adapted.
 
-The host provides `AnalysisStore.modelsV3`; migration 7 fully preserves existing models and snapshots without reinstalling deleted defaults. Missing defaults in older databases can be added through explicit restoration. The old v2 collection neither lists nor modifies v3 models. Upgrading a v2 model to v3 happens only through explicit editing and saving. Interfaces, pipeline, and limits: [SANDBOX_V3_ACCUMULATION.md](SANDBOX_V3_ACCUMULATION.md).
+The host provides `AnalysisStore.modelsV3`; migration 7 fully preserves existing models and snapshots without reinstalling deleted defaults. Missing defaults in older databases can be added through explicit restoration. The old v2 collection neither lists nor modifies v3 models. Upgrading a v2 model to v3 happens only through explicit editing and saving. Interfaces, pipeline, and limits: [SANDBOX_V3_ACCUMULATION.md](../../en-US/SANDBOX_V3_ACCUMULATION.md).
 
 ### Integrated management/UI — November 12, 2026
 

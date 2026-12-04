@@ -2,7 +2,7 @@
 
 ## Current behavior
 
-Pie charts, CSV and SVG/PNG are available when compatible. The current host exports one CSV or image, without a manifest or JPEG; the historical sections below describe an earlier flow.
+Pie charts, CSV and SVG/PNG are available when compatible. The current host exports a CSV (with an optional JSON details file) or a PNG/SVG image, without JPEG. Images default to PNG on a light background (dark and transparent are also offered) and include the title, a filter summary, a legend grid and a source/licence footer. The historical sections below describe an earlier flow.
 
 Pie options are opt-in in `visualization.pie.version: 1`. Without this field, ordering and presentation of earlier templates remain unchanged. Editing allows ascending or descending value sorting, showing/hiding legend and labels, and grouping values **strictly below** a non-negative decimal threshold. The threshold uses a decimal point. The user applies it by leaving the field or pressing Enter; invalid input is rejected and the previous configuration retained.
 

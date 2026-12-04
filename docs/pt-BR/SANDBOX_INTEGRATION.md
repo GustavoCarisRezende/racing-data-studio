@@ -5,7 +5,7 @@
 O contrato v1 continua relevante para análises fixas, mas não descreve todas as extensões. O host F1 usa também v2/v3, `latest` resolve o snapshot ativo e a exportação atual não produz manifesto.
 
 > Extensões atuais (queries v2, modelos latest, pizza/dispersão, tabela e handoff
-> para Terra): [SANDBOX_V2_HANDOFF.md](SANDBOX_V2_HANDOFF.md). Este documento mantém
+> para Terra): [SANDBOX_V2_HANDOFF.md](../archive/pt-BR/SANDBOX_V2_HANDOFF.md). Este documento mantém
 > o contrato legado; análises fixas v1 não são convertidas em modelos.
 
 > Acumulado entre sessões com filtros múltiplos pós-cálculo: contrato opt-in
@@ -15,7 +15,7 @@ Biblioteca independente em [`packages/`](packages/README.md), integrada pela
 camada `app/src/categories/f1/analysis-*`. A revisão visual de 08/11/2026 ajustou
 também a composição React e o adapter F1, sem modificar SQLite, migrations,
 sincronização ou permissões. Testes visuais usam snapshots inventados, não o banco
-do usuário. Consulte [SANDBOX_UI.md](SANDBOX_UI.md) para a organização dos painéis,
+do usuário. Consulte [SANDBOX_UI.md](../archive/pt-BR/SANDBOX_UI.md) para a organização dos painéis,
 metadados opcionais de apresentação e reprodução dos testes visuais.
 
 ## 1. Responsabilidades e entry points

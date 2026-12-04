@@ -4,11 +4,11 @@
 
 The v1 contract remains relevant for pinned analyses, but does not describe all extensions. The F1 host also uses v2/v3, `latest` resolves the active snapshot and current export does not produce a manifest.
 
-> Current extensions (v2 queries, latest models, pie/scatter, table and handoff to Terra): [SANDBOX_V2_HANDOFF.md](SANDBOX_V2_HANDOFF.md). This document retains the legacy contract; pinned v1 analyses are not converted into models.
+> Current extensions (v2 queries, latest models, pie/scatter, table and handoff to Terra): [SANDBOX_V2_HANDOFF.md](../archive/en-US/SANDBOX_V2_HANDOFF.md). This document retains the legacy contract; pinned v1 analyses are not converted into models.
 
 > Cross-session accumulation with multiple post-calculation filters: opt-in contract [SANDBOX_V3_ACCUMULATION.md](SANDBOX_V3_ACCUMULATION.md). It does not change v2 semantics.
 
-Independent library in [`packages/`](../../packages/README.md), integrated by the `app/src/categories/f1/analysis-*` layer. The visual review of 8 November 2026 also adjusted React composition and the F1 adapter, without modifying SQLite, migrations, synchronization or permissions. Visual tests use invented snapshots, not the user's database. See [SANDBOX_UI.md](SANDBOX_UI.md) for panel organization, optional presentation metadata and visual test reproduction.
+Independent library in [`packages/`](../../packages/README.md), integrated by the `app/src/categories/f1/analysis-*` layer. The visual review of 8 November 2026 also adjusted React composition and the F1 adapter, without modifying SQLite, migrations, synchronization or permissions. Visual tests use invented snapshots, not the user's database. See [SANDBOX_UI.md](../archive/en-US/SANDBOX_UI.md) for panel organization, optional presentation metadata and visual test reproduction.
 
 ## 1. Responsibilities and entry points
 

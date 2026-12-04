@@ -152,7 +152,6 @@ button:focus-visible, select:focus-visible, dialog button:focus-visible { outlin
 .content:has(.f1-screen) .module-screen { padding-top:16px; }
 .f1-screen { max-width:none; }
 .f1-screen>h1 { margin:0 0 4px; font-size:24px; line-height:1.2; }
-.f1-analysis-description { height:20px; margin:0 0 8px; font-size:13px; line-height:20px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .content:has(.f1-screen) .back { margin-bottom:8px; padding:4px 0; font-size:12px; }
 .f1-screen .f1-tab-scroll { margin:10px 0 14px; }
 .f1-screen .f1-nav button { font-size:13px; padding:8px 12px; }
@@ -179,20 +178,13 @@ button:focus-visible, select:focus-visible, dialog button:focus-visible { outlin
     position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden;
     clip-path:inset(50%); white-space:nowrap; border:0;
   }
-  .app-shell--compact .f1-analysis-description { display:none; }
   .app-shell--compact .content:has(.f1-screen) .module-screen { padding-top:8px; }
   .app-shell--compact .content:has(.f1-screen) .back { margin-bottom:4px; }
   .app-shell--compact .f1-screen .f1-tab-scroll { margin:4px 0 8px; }
   .app-shell--compact .f1-screen { padding-bottom:16px; }
   .app-shell--compact .footer { height:auto; flex-basis:auto; min-height:48px; padding:8px 24px; }
   .app-shell--compact .tutorial-skip-fixed { top:74px; }
-  .app-shell--compact .f1-sandbox .rds-sb-panel { padding:12px; }
-  .app-shell--compact .f1-sandbox .rds-sb-result { display:grid; grid-template-columns:minmax(0,1fr) auto; align-content:start; gap:8px; }
-  .app-shell--compact .f1-sandbox .rds-sb-result>h2 { grid-column:1; align-self:center; margin:0; }
-  .app-shell--compact .f1-sandbox .rds-sb-result>.rds-sb-mode { grid-column:2; margin:0; }
-  .app-shell--compact .f1-sandbox .rds-sb-result>:not(h2):not(.rds-sb-mode) { grid-column:1 / -1; }
-  .app-shell--compact .f1-sandbox .rds-sb-toolbar { margin:0; }
-  .app-shell--compact .f1-sandbox .rds-sb-chart-surface { height:clamp(220px,calc(100dvh - 420px),310px); }
+  .app-shell--compact .f1-sandbox .rds-sb-chart-surface { height:clamp(260px,calc(100dvh - 380px),560px); }
 }
 @media (min-width:900px) and (max-width:1100px) {
   .app-shell--compact .brand-text,.app-shell--compact .brand-separator { display:none; }
@@ -313,3 +305,66 @@ button:focus-visible, select:focus-visible, dialog button:focus-visible { outlin
 .update-actions button:disabled { opacity: .55; cursor: not-allowed; }
 .update-actions button:focus-visible, .update-notice:focus-visible { outline: 2px solid #ff8295; outline-offset: 3px; }
 .update-notice { position: fixed; right: 20px; bottom: 24px; z-index: 50; max-width: calc(100vw - 40px); }
+
+/* F1 sections: Home, Data, Events. Cards share one visual language. */
+.f1-screen .f1-nav button { min-width:96px; }
+.f1-card { min-width:0; border:1px solid #333c4a; border-radius:13px; background:linear-gradient(150deg,rgba(20,26,35,.97),rgba(13,18,25,.97)); padding:18px 20px; }
+.f1-card h2 { margin:0 0 10px; font-size:17px; line-height:1.3; }
+.f1-card p { margin:8px 0; }
+.f1-muted { color:#aab4c3; font-size:13px; }
+.f1-card .f1-muted { color:#aab4c3; }
+.f1-actions { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-top:14px; }
+.f1-primary, .f1-card button.f1-primary { font:inherit; font-weight:650; color:#fff; background:#d61f44; border:1px solid #d61f44; border-radius:9px; padding:11px 18px; cursor:pointer; }
+.f1-primary:hover:not(:disabled) { background:#ee2a51; }
+.f1-primary:disabled { opacity:.55; cursor:not-allowed; }
+.f1-link-button { font:inherit; color:#ff9dae; background:none; border:0; padding:6px 0; cursor:pointer; }
+.f1-link-button:hover { text-decoration:underline; }
+.f1-progress { display:flex; align-items:center; gap:9px; color:#d5dce8; }
+.f1-progress::before { content:''; width:12px; height:12px; flex:none; border:2px solid #5a6679; border-top-color:#ff5470; border-radius:50%; animation:f1-spin .8s linear infinite; }
+@keyframes f1-spin { to { transform:rotate(360deg); } }
+.f1-success { color:#8fe0b4; }
+.f1-welcome { max-width:720px; margin:12px 0; padding:28px; }
+.f1-welcome h2 { font-size:24px; }
+.f1-home-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; align-items:stretch; }
+@media (max-width:1100px) { .f1-home-grid { grid-template-columns:minmax(0,1fr); } }
+.f1-home-analyses { grid-column:1 / -1; }
+.f1-season-chips { list-style:none; margin:0 0 6px; padding:0; display:grid; gap:6px; }
+.f1-season-chips li { display:flex; align-items:baseline; justify-content:space-between; gap:10px; padding:8px 10px; border:1px solid #2c3542; border-radius:8px; background:#111720; }
+.f1-season-chips strong { font-size:16px; }
+.f1-season-chips span { color:#aab4c3; font-size:12px; }
+.f1-home-event { display:flex; align-items:center; gap:8px; font-size:16px; }
+.f1-leaders { list-style:none; margin:0; padding:0; display:grid; gap:4px; }
+.f1-leaders li { display:grid; grid-template-columns:28px minmax(0,1fr) auto; align-items:center; gap:10px; padding:6px 8px; border-radius:8px; background:#111720; }
+.f1-rank { display:grid; place-items:center; width:24px; height:24px; border-radius:6px; background:#2b3442; font-weight:700; font-size:12px; }
+.f1-leaders li:first-child .f1-rank { background:#a3203c; }
+.f1-leader-name { display:flex; flex-direction:column; min-width:0; }
+.f1-leader-name small { color:#aab4c3; }
+.f1-points { font-variant-numeric:tabular-nums; font-weight:700; }
+.f1-preset-links { display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:10px; }
+.f1-preset-links button { display:flex; flex-direction:column; gap:4px; text-align:left; font:inherit; color:#f6f7f9; padding:12px 14px; border:1px solid #2f3a49; border-radius:10px; background:#141b25; cursor:pointer; }
+.f1-preset-links button:hover { border-color:#ff5470; background:#1b2330; }
+.f1-preset-links small { color:#aab4c3; font-size:12.5px; line-height:1.4; }
+.f1-data-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; align-items:start; }
+.f1-data-versions { grid-row:span 2; }
+@media (max-width:1100px) { .f1-data-grid { grid-template-columns:minmax(0,1fr); } .f1-data-versions { grid-row:auto; } }
+.f1-season-table { width:100%; border-collapse:collapse; font-size:14px; }
+.f1-season-table th, .f1-season-table td { text-align:left; padding:8px 6px; border-bottom:1px solid #2a3240; }
+.f1-season-table th { color:#aab4c3; font-weight:600; font-size:12px; }
+.f1-season-table tr[aria-current="true"] td { background:#1a2230; }
+.f1-row-actions { display:flex; justify-content:flex-end; gap:6px; }
+.f1-row-actions button, .f1-data .snapshot-actions button, .f1-analyze-event { font:inherit; font-size:13px; color:#f6f7f9; background:#1d2532; border:1px solid #475365; border-radius:8px; padding:6px 11px; cursor:pointer; }
+.f1-row-actions button[aria-pressed="true"] { border-color:#ff5470; background:#3c1b29; }
+.f1-data .snapshot-actions .snapshot-primary { background:#c91e3c; border-color:#c91e3c; }
+.snapshot-list li.is-active { border-color:#3e7a5a; background:#112018; }
+.snapshot-info .snapshot-active { padding:1px 8px; border-radius:10px; background:#1c3a2b; color:#9fe0bc; font-size:12px; font-weight:700; }
+.snapshot-more { position:relative; }
+.snapshot-more>summary { list-style:none; cursor:pointer; font-size:13px; padding:6px 11px; border:1px solid #475365; border-radius:8px; background:#1d2532; }
+.snapshot-more>summary::-webkit-details-marker { display:none; }
+.snapshot-more-menu { position:absolute; right:0; top:calc(100% + 4px); z-index:5; display:flex; flex-direction:column; gap:4px; min-width:220px; padding:6px; border:1px solid #536071; border-radius:8px; background:#1b1f28; box-shadow:0 8px 24px #0009; }
+.f1-data .snapshot-more-menu button { width:100%; text-align:left; border-color:transparent; background:transparent; }
+.f1-data .snapshot-more-menu button:hover:not(:disabled) { background:#30394a; }
+.f1-data-source a { color:#ff9dae; }
+.f1-analyze-event { align-self:flex-start; margin:0 0 12px; border-color:#ff5470; }
+.f1-analyze-event:hover { background:#3c1b29; }
+.f1-empty { max-width:560px; }
+.f1-sandbox { margin-top:2px; }
