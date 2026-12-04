@@ -191,7 +191,10 @@ export interface ChartModel {
   description: string;
   xLabel: string;
   yLabel: string;
-  categories: { key: string; label: string }[];
+  /** `value` is the raw X value; colour hints apply to ranking bars (unordered X). */
+  categories: { key: string; label: string; value?: Scalar; color?: string; variant?: number; paletteIndex?: number }[];
+  /** Field shown on the X axis (lets a legend filter ranking categories). */
+  xFieldId?: string;
   series: { id: string; label: string; values: (number | null)[]; paletteIndex?: number; dimensions?: Record<string, Scalar>; valueLabels?: string[]; points?: { id: string; label: string; value: [number, number] }[];
     /** Host colour hint (validated #rgb/#rrggbb) and style variant for series sharing a colour. */
     color?: string; variant?: number }[];
@@ -210,20 +213,38 @@ const HEX_COLOR = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
 /** Applies host colour hints. Series that share a colour receive distinct style variants. Never throws. */
 export function styleSeries(model: ChartModel, style?: (dimensions: Record<string, Scalar>) => SeriesStyleHint | undefined): ChartModel {
   if (!style) return model;
-  const taken = new Map<string, Set<number>>();
-  let changed = false;
-  const series = model.series.map(s => {
+  const hintFor = (dimensions: Record<string, Scalar>, taken: Map<string, Set<number>>) => {
     let hint: SeriesStyleHint | undefined;
-    try { hint = s.dimensions ? style(s.dimensions) : undefined; } catch { hint = undefined; }
+    try { hint = style(dimensions); } catch { hint = undefined; }
     const color = typeof hint?.color === 'string' && HEX_COLOR.test(hint.color) ? hint.color.toLowerCase() : undefined;
-    if (!color) return s;
+    if (!color) return undefined;
     const used = taken.get(color) ?? new Set<number>();
     let variant = Number.isSafeInteger(hint!.variant) && hint!.variant! >= 0 && hint!.variant! < 8 ? hint!.variant! : 0;
     while (used.has(variant)) variant++;
-    used.add(variant); taken.set(color, used); changed = true;
-    return { ...s, color, variant };
+    used.add(variant); taken.set(color, used);
+    return { color, variant };
+  };
+  let changed = false;
+  const seriesTaken = new Map<string, Set<number>>();
+  const series = model.series.map(s => {
+    const visual = s.dimensions ? hintFor(s.dimensions, seriesTaken) : undefined;
+    if (!visual) return s;
+    changed = true;
+    return { ...s, ...visual };
   });
-  return changed ? { ...model, series } : model;
+  // Rankings (bars over an unordered axis): each bar is an item such as a driver or a team.
+  let categories = model.categories;
+  if (model.kind === 'bar' && model.xOrdered === false && model.xFieldId) {
+    const shared = model.series.length === 1 ? model.series[0]!.dimensions ?? {} : {};
+    const categoryTaken = new Map<string, Set<number>>();
+    categories = model.categories.map(category => {
+      const visual = category.value !== undefined && category.value !== null ? hintFor({ ...shared, [model.xFieldId!]: category.value }, categoryTaken) : undefined;
+      if (!visual) return category;
+      changed = true;
+      return { ...category, ...visual };
+    });
+  }
+  return changed ? { ...model, series, categories } : model;
 }
 
 export type VisualizationIssue = 'lineNeedsOrderedAxis' | 'pieUnavailable' | 'scatterUnavailable' | 'invalid';
@@ -408,7 +429,7 @@ export function buildChartModel(d: DatasetDescriptor, q: QueryRequest, r: QueryR
     const categoryKey = JSON.stringify(row.values[x.id]);
     if (!categoryIndices.has(categoryKey)) {
       categoryIndices.set(categoryKey, categories.length);
-      categories.push({ key: categoryKey, label: x.ordered && (x.type === 'integer' || x.type === 'decimal') ? format(row.values[x.id]!, x.type) : axisLabels.get(categoryKey)!.size === 1 ? displayDimension(x.id, row.values) : format(row.values[x.id]!, x.type) });
+      categories.push({ key: categoryKey, value: row.values[x.id]!, label: x.ordered && (x.type === 'integer' || x.type === 'decimal') ? format(row.values[x.id]!, x.type) : axisLabels.get(categoryKey)!.size === 1 ? displayDimension(x.id, row.values) : format(row.values[x.id]!, x.type) });
     }
     const seriesKey = JSON.stringify(groups.map(key => row.values[key]));
     let group = series.get(seriesKey);
@@ -427,7 +448,7 @@ export function buildChartModel(d: DatasetDescriptor, q: QueryRequest, r: QueryR
   const yLabel = calculationProfile ? localize(calculationProfile.measureLabel ?? calculationProfile.label, locale) + (metric.unit ? ` (${metric.unit})` : '')
     : localize(metric.label, locale) + (metric.unit ? ` (${metric.unit})` : '') + ` · ${aggregateLabels[q.metrics[0]!.aggregation]}` + (q.window ? ` · ${q.window.scope === 'beforeDisplayFilter' ? text.runningBefore : text.runningFiltered}` : '');
   const yInverse = metric.preferredDirection === 'lower' && !q.window && !['count', 'countDistinct', 'sum'].includes(q.metrics[0]!.aggregation);
-  return { kind, title, description: `${title}. ${xLabel}; ${yLabel}. ${r.rows.length} ${text.rowsExact}.`, xLabel, yLabel, categories, xOrdered: x.ordered, ...(yInverse ? { yInverse: true } : {}),
+  return { kind, title, description: `${title}. ${xLabel}; ${yLabel}. ${r.rows.length} ${text.rowsExact}.`, xLabel, yLabel, categories, xFieldId: x.id, xOrdered: x.ordered, ...(yInverse ? { yInverse: true } : {}),
     series: [...series.values()].map(s => ({ id: s.id, label: [...series.values()].some(other => other.id !== s.id && other.label === s.label) ? `${s.label} (${s.id})` : s.label, dimensions: s.dimensions, values: categories.map(c => s.cells.get(c.key) ?? null), valueLabels: categories.map(c => s.labels.get(c.key) ?? c.label) })) };
 }
 

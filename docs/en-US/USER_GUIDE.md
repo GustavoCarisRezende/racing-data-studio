@@ -167,7 +167,9 @@ total** or **Start a new analysis**.
 - Lines and bars use approximate team colours (teammates are told apart by dashed or dotted
   lines); other series use a fixed palette.
 - Hovering a line chart lists every series at that round, best first. The legend is also
-  ordered by value; clicking legend items filters series.
+  ordered by value; clicking legend items filters series (in rankings, the legend lists the
+  ranked drivers or teams). The active items are highlighted, and legend clicks alone do not
+  count as unsaved changes.
 - Position measures (starting or finish position) are drawn with P1 at the top.
 - Bars over drivers or teams become a sorted horizontal ranking with value labels.
 - Long axes (more than 30 categories) can be zoomed on screen.

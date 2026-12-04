@@ -54,7 +54,7 @@ test('positions invert the value axis; unordered bars become a sorted horizontal
   assert.deepEqual(option.yAxis.data, ['Y', 'X', 'Z'], 'best first, missing last');
   assert.equal(option.yAxis.inverse, true);
   assert.deepEqual(option.series[0].data.map(d => d?.value ?? null), [20, 5, null]);
-  assert.equal(option.tooltip.formatter([{ dataIndex: 0 }]), 'Y\n{s0|●} S: 20');
+  assert.equal(option.tooltip.formatter([{ dataIndex: 0 }]), 'Y\n● S: 20');
   const lowerBetter = toEChartsOption({ ...ranking, yInverse: true });
   assert.deepEqual(lowerBetter.yAxis.data, ['X', 'Y', 'Z']);
 });

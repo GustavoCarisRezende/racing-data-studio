@@ -172,7 +172,9 @@ simples e normalmente oferece um botão para corrigir: remover o filtro incompat
 - Linhas e barras usam cores aproximadas das equipes (companheiros de equipe se distinguem por
   linhas tracejadas ou pontilhadas); as demais séries usam uma paleta fixa.
 - Ao passar o mouse sobre um gráfico de linha, todas as séries daquela rodada aparecem, da
-  melhor para a pior. A legenda também é ordenada por valor; clicar nos itens filtra as séries.
+  melhor para a pior. A legenda também é ordenada por valor; clicar nos itens filtra as séries (nos rankings, a
+  legenda lista os pilotos ou equipes do ranking). Os itens ativos ficam destacados, e cliques
+  só na legenda não contam como alteração não salva.
 - Medidas de posição (largada ou chegada) são desenhadas com P1 no topo.
 - Barras de pilotos ou equipes viram um ranking horizontal ordenado, com rótulos de valor.
 - Eixos longos (mais de 30 categorias) podem receber zoom na tela.

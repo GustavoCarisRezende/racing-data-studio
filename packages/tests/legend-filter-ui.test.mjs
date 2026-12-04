@@ -75,7 +75,8 @@ test('legend and facet share identity selections after filtered queries', async 
     gate = { promise: new Promise(resolve => { release = resolve; }) };
     await act(async () => { legend()[0].click(); await delay(140); });
     assert.deepEqual(snapshot(), before, 'legend remains mounted and unchanged while the query is pending');
-    assert.ok(legend().every(button => button.disabled));
+    assert.ok(legend().every(button => !button.disabled), 'the legend stays steady and usable (no flicker) while the query is pending');
+    assert.equal(legend()[0].getAttribute('aria-pressed'), 'true', 'the chosen item is highlighted immediately');
     gate = undefined;
     await act(async () => { release(); await delay(120); });
     await settle();
