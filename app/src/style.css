@@ -368,3 +368,7 @@ button:focus-visible, select:focus-visible, dialog button:focus-visible { outlin
 .f1-analyze-event:hover { background:#3c1b29; }
 .f1-empty { max-width:560px; }
 .f1-sandbox { margin-top:2px; }
+/* Events: a compact season selector with breathing room above the calendar. */
+#f1-panel-events .season-controls { gap:10px; margin:0 0 14px; }
+#f1-panel-events .season-controls select { height:34px; padding:0 10px; font-size:14px; }
+#f1-panel-events .season-controls label { color:#c9ced9; font-size:14px; }
