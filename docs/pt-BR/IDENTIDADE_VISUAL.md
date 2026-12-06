@@ -38,3 +38,16 @@ Paleta inicial de referência (o exemplo também utiliza tonalidades adicionais)
 | Azul opcional | `#3A86FF` |
 
 Manter contraste legível, foco visível e rótulos acessíveis. A busca permanece visível e deve funcionar por teclado, com estado vazio claro; a grade deve se adaptar a diferentes larguras sem inventar categorias. Os cartões usam ícones próprios, descrição honesta e destaque discreto no hover.
+
+### Botões e avisos
+
+Todo diálogo usa o mesmo par de botões, alinhado à direita:
+
+| Botão | Aparência | Classe no app | Classe no sandbox |
+|---|---|---|---|
+| Cancelar ou fechar (primeiro) | Contorno discreto, fundo transparente | `dialog-cancel` | `rds-sb-cancel` |
+| Confirmar (último) | Vermelho sólido, texto branco | `dialog-confirm` | `rds-sb-primary` |
+
+Os botões ficam dentro de `dialog-actions` (app) ou `rds-sb-dialog-actions` (sandbox). Em ações
+destrutivas, o foco inicial fica em Cancelar. O resultado de uma operação iniciada em Dados usa
+`OutcomeDialog`: borda e ícone verdes para sucesso, vermelhos para falha, sempre com texto.

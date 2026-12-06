@@ -162,12 +162,12 @@ test('menu renders reset option; opening/canceling never invokes a mutating IPC 
     await openResetDialog(ui);
     assert.equal(ui.calls.length, 0);
     assert.deepEqual(ui.readOnlyCalls, [['update_status', {}, undefined]]);
-    assert.equal(document.activeElement, ui.mount.querySelector('.reset-dialog-actions button:last-child'));
-    const buttons = [...ui.mount.querySelectorAll('.reset-dialog-actions button')];
-    assert.deepEqual(buttons.map((button) => button.textContent), ['Confirm reset', 'Cancel']);
+    assert.ok(document.activeElement === ui.mount.querySelector('.reset-dialog .dialog-cancel'), 'the safe choice starts focused');
+    const buttons = [...ui.mount.querySelectorAll('.reset-dialog .dialog-actions button')];
+    assert.deepEqual(buttons.map((button) => button.textContent), ['Cancel', 'Confirm reset']);
     assert.equal(localStorage.getItem(TUTORIAL_STORAGE_KEY), tutorialStatus);
 
-    await ui.click('.reset-dialog-actions button:last-child');
+    await ui.click('.reset-dialog .dialog-cancel');
     assert.equal(ui.mount.querySelector('.reset-dialog').open, false);
     assert.equal(ui.calls.length, 0);
     assert.equal(localStorage.getItem(TUTORIAL_STORAGE_KEY), tutorialStatus);
@@ -182,15 +182,15 @@ test('explicit confirmation invokes the reset command exactly once and keeps bot
   const ui = await mountApp({ invoke: () => pendingReset });
   try {
     await openResetDialog(ui);
-    const confirm = ui.mount.querySelector('.reset-dialog-actions button:first-child');
-    await ui.click('.reset-dialog-actions button:first-child');
+    const confirm = ui.mount.querySelector('.reset-dialog .dialog-confirm');
+    await ui.click('.reset-dialog .dialog-confirm');
     assert.deepEqual(ui.calls, [['reset_application', {}, undefined]]);
     assert.equal(confirm.disabled, true);
-    assert.equal(ui.mount.querySelector('.reset-dialog-actions button:last-child').disabled, true);
+    assert.equal(ui.mount.querySelector('.reset-dialog .dialog-cancel').disabled, true);
     assert.match(ui.mount.querySelector('.reset-dialog [role="status"]').textContent, /Resetting and restarting/);
 
     // Even a direct duplicate click cannot start a second IPC request.
-    await ui.click('.reset-dialog-actions button:first-child');
+    await ui.click('.reset-dialog .dialog-confirm');
     assert.equal(ui.calls.length, 1);
     resolveReset();
     await act(async () => { await pendingReset; await Promise.resolve(); });
@@ -212,17 +212,17 @@ test('IPC rejection leaves the tutorial marker intact, displays a recoverable er
   });
   try {
     await openResetDialog(ui);
-    await ui.click('.reset-dialog-actions button:first-child');
+    await ui.click('.reset-dialog .dialog-confirm');
     assert.deepEqual(ui.calls, [['reset_application', {}, undefined]]);
     assert.equal(ui.mount.querySelector('.reset-dialog').open, true);
     assert.match(ui.mount.querySelector('[role="alert"]').textContent, /No data was changed/);
-    assert.equal(ui.mount.querySelector('.reset-dialog-actions button:first-child').disabled, false);
-    assert.equal(ui.mount.querySelector('.reset-dialog-actions button:last-child').disabled, false);
+    assert.equal(ui.mount.querySelector('.reset-dialog .dialog-confirm').disabled, false);
+    assert.equal(ui.mount.querySelector('.reset-dialog .dialog-cancel').disabled, false);
     assert.equal(localStorage.getItem(TUTORIAL_STORAGE_KEY), tutorialStatus);
 
-    await ui.click('.reset-dialog-actions button:first-child');
+    await ui.click('.reset-dialog .dialog-confirm');
     assert.deepEqual(ui.calls, [['reset_application', {}, undefined], ['reset_application', {}, undefined]]);
-    assert.equal(ui.mount.querySelector('.reset-dialog-actions button:first-child').disabled, true);
+    assert.equal(ui.mount.querySelector('.reset-dialog .dialog-confirm').disabled, true);
     assert.equal(localStorage.getItem(TUTORIAL_STORAGE_KEY), tutorialStatus);
   } finally {
     ui.cleanup();
@@ -274,7 +274,7 @@ test('unsaved analysis survives switching F1 sections; leaving the category asks
     assert.equal(dom.window.location.hash, '#/f1/analysis');
     // This fixture has no session times: the cumulative starting point quietly falls back to the default view.
     await waitFor(() => ui.mount.querySelector('.rds-sb-title input')?.value === 'Event results' && !ui.mount.querySelector('.rds-sb-busy'));
-    assert.equal(ui.mount.querySelector('.rds-sb-issue'), null);
+    assert.ok(!ui.mount.querySelector('.rds-sb-issue'));
     const table = await waitFor(() => button('.rds-sb-chart-types button', 'Table'));
     await act(async () => table.click());
     await waitFor(() => ui.mount.textContent.includes('Changes not yet saved'));
@@ -303,8 +303,8 @@ test('unsaved analysis survives switching F1 sections; leaving the category asks
 
     await ui.click('button.back');
     assert.equal(ui.mount.querySelector('.restart-dialog').open, true);
-    await ui.click('.restart-dialog button:first-child');
-    assert.equal(ui.mount.querySelector('#f1-tab-analysis'), null);
+    await ui.click('.restart-dialog .dialog-confirm');
+    assert.ok(!ui.mount.querySelector('#f1-tab-analysis'));
     assert.equal(dom.window.location.hash, '#/');
   } finally {
     ui.cleanup();
@@ -332,10 +332,10 @@ test('snapshot deletion waits for confirmation of the current dependent analyses
     await act(async () => remove.click());
     await waitFor(() => ui.mount.querySelector('#snapshot-confirm-title')?.parentElement.querySelector('li')?.textContent === 'Legacy championship');
     assert.equal(ui.calls.some(([command]) => command === 'f1_snapshot_delete'), false);
-    await ui.click('#snapshot-confirm-title ~ div button:first-child');
+    await ui.click('#snapshot-confirm-title ~ div .dialog-confirm');
     await waitFor(() => ui.mount.querySelector('#snapshot-confirm-title')?.parentElement.querySelector('li')?.textContent === 'Updated championship');
     assert.match(ui.mount.querySelector('#snapshot-confirm-title').parentElement.textContent, /Review the updated list/);
-    await ui.click('#snapshot-confirm-title ~ div button:first-child');
+    await ui.click('#snapshot-confirm-title ~ div .dialog-confirm');
     const deletions = ui.calls.filter(([command]) => command === 'f1_snapshot_delete');
     assert.deepEqual(deletions.map(([, args]) => args.confirmed[0].revision), ['1', '2']);
     assert.equal(ui.mount.querySelector('#snapshot-confirm-title').parentElement.open, false);

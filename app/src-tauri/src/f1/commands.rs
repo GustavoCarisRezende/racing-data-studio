@@ -66,8 +66,15 @@ pub async fn f1_export_text(app: tauri::AppHandle, kind: String, content: String
         }
     }
     let bytes = if binary { decode_export_image(&kind, &content)? } else { content.into_bytes() };
+    let directory = app.path().download_dir().ok().filter(|path| path.is_dir())
+        .or_else(|| app.path().home_dir().ok().filter(|path| path.is_dir()));
     tauri::async_runtime::spawn_blocking(move || {
-        let selected = app.dialog().file().set_file_name(name).add_filter(filter, &[extension]).blocking_save_file();
+        let dialog = app.dialog().file();
+        let dialog = match directory {
+            Some(directory) => dialog.set_directory(directory),
+            None => dialog,
+        };
+        let selected = dialog.set_file_name(name).add_filter(filter, &[extension]).blocking_save_file();
         match selected {
             None => Ok(false),
             Some(selected) => {

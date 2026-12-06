@@ -57,7 +57,23 @@ body { color: #f6f7f9; background: #0b0e13; }
 .footer-about svg {width:18px;height:18px;stroke:currentColor;stroke-width:1.7;fill:none;stroke-linecap:round;stroke-linejoin:round;}
 dialog { width:min(420px, calc(100vw - 32px)); background:#171d28;color:#f3f5fa;border:1px solid #455063;border-radius:15px;padding:26px;box-shadow:0 15px 70px #0009; }
 dialog::backdrop {background:#0009;}
-dialog h2 {font-size:22px;margin:0 0 14px;} dialog p {line-height:1.6;color:#c7cfde;} dialog button {font:inherit;background:#f11b3e;border:0;color:white;padding:10px 16px;border-radius:8px;cursor:pointer;}
+dialog h2 {font-size:22px;margin:0 0 14px;} dialog p {line-height:1.6;color:#c7cfde;}
+/* Standard dialog buttons everywhere: quiet "cancel" first, solid "confirm" last, aligned to the right. */
+.dialog-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:10px; margin-top:22px; }
+button.dialog-confirm, button.dialog-cancel { font:inherit; font-weight:650; padding:9px 18px; border:1px solid; border-radius:8px; cursor:pointer; }
+button.dialog-confirm { color:#fff; background:#d61f44; border-color:#d61f44; }
+button.dialog-confirm:hover:not(:disabled) { background:#ee2a51; border-color:#ee2a51; }
+button.dialog-cancel { color:#d0d7e3; background:transparent; border-color:#536071; }
+button.dialog-cancel:hover:not(:disabled) { color:#fff; background:#252d3a; border-color:#7d8ba1; }
+button.dialog-confirm:disabled, button.dialog-cancel:disabled { opacity:.55; cursor:not-allowed; }
+.outcome-dialog { border-top:3px solid #d7445f; }
+.outcome-dialog.is-ok { border-top-color:#3f9d6c; }
+.outcome-dialog header { display:flex; align-items:center; gap:12px; }
+.outcome-dialog h2 { margin:0; }
+.outcome-dialog header svg { width:30px; height:30px; flex:none; fill:#3a1522; stroke:#ff8295; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
+.outcome-dialog.is-ok header svg { fill:#12291d; stroke:#75dfa0; }
+.outcome-dialog pre { white-space:pre-wrap; overflow-wrap:anywhere; font:inherit; font-size:13px; color:#aab4c3; }
+.outcome-dialog summary { cursor:pointer; color:#aab4c3; font-size:13px; }
 @media (max-width:1180px) { .search-box {position:relative;top:auto;right:auto;margin-top:30px;max-width:495px;width:100%;} .category-list {margin-top:26px;} }
 @media (max-width:760px) { .masthead {padding:0 18px;height:76px;flex-basis:76px;} .brand-image{width:100px;height:50px;} .brand-separator{margin-left:12px;} .brand-text{font-size:14px;margin-left:15px;} .locale-control label {display:none;} .select-wrap select{max-width:122px;min-width:0;font-size:12px;padding-left:8px;} .content {width:calc(100% - 40px);} .intro {padding-top:36px;} .intro-mark {width:53px;height:40px;margin-left:0;} .intro-copy {margin-left:6px;} .intro h1{font-size:clamp(26px,5.9vw,43px);letter-spacing:-1px;} .intro p{font-size:15px;margin-top:12px;} .category-list{width:100%;} .category-card {min-height:106px;height:auto;padding:15px 12px 15px 0;} .car-icon{width:70px;flex-basis:70px;margin-left:15px;} .card-divider{margin-left:4px;margin-right:16px;} .card-copy strong{font-size:20px;} .card-copy span{font-size:12px;white-space:normal;} .card-chevron{margin-right:4px;width:18px;} .footer{height:auto;flex-basis:auto;min-height:92px;padding:20px;gap:12px;flex-wrap:wrap;font-size:11px;} .footer-disclaimer{position:static;transform:none;order:3;flex:0 0 100%;} }
 @media (max-width:450px) { .brand-separator,.brand-text {display:none;} .footer-about span {display:none;} .category-card{gap:0;} .card-divider{margin-right:12px;} }
@@ -101,7 +117,7 @@ button:focus-visible, select:focus-visible, dialog button:focus-visible { outlin
 .f1-nav button:focus-visible { outline-offset:-3px; }
 .session-toggle button,.f1-notice button,.snapshot-actions button { font:inherit; color:inherit; background:#222a38; border:1px solid #536071; border-radius:8px; padding:8px 12px; cursor:pointer; }
 .session-toggle button[aria-pressed="true"] { border-color:#ff5470; background:#3c1b29; }
-.event-layout { display:grid; grid-template-columns:minmax(0, 35fr) minmax(0, 65fr); gap:20px; height:clamp(400px, calc(100vh - 310px), 740px); align-items:stretch; }
+.event-layout { display:grid; grid-template-columns:minmax(0, 35fr) minmax(0, 65fr); gap:20px; grid-template-rows:minmax(0,1fr); flex:1 1 400px; min-height:400px; align-items:stretch; }
 .event-calendar,.event-preview { min-width:0; min-height:0; display:flex; flex-direction:column; border:1px solid #39414e; border-radius:13px; background:linear-gradient(145deg,rgba(19,24,32,.97),rgba(12,17,24,.97)); padding:16px; }
 .event-calendar h2 { display:flex; align-items:center; gap:10px; margin:0 0 14px; font-size:20px; }
 .event-calendar-icon { width:22px; height:22px; fill:none; stroke:#ff3152; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; flex:none; }
@@ -144,13 +160,18 @@ button:focus-visible, select:focus-visible, dialog button:focus-visible { outlin
 .snapshot-help summary:focus-visible { outline:2px solid #ff5470; outline-offset:4px; }
 .table-wrap tbody tr:hover,.table-wrap tbody tr:focus-visible { background:#344154; color:#fff; }
 .table-wrap tbody tr:focus-visible { outline:2px solid #ff9dae; outline-offset:-2px; }
-@media (max-width:950px) { .event-layout { grid-template-columns:1fr; height:auto; } .event-calendar { height:min(45vh, 340px); min-height:230px; } .event-preview { overflow:visible; } .event-preview .table-wrap { flex:none; max-height:min(50vh, 420px); } }
+@media (max-width:950px) { .event-layout { grid-template-columns:1fr; grid-template-rows:none; flex:none; } .event-calendar { height:min(45vh, 340px); min-height:230px; } .event-preview { overflow:visible; } .event-preview .table-wrap { flex:none; max-height:min(50vh, 420px); } }
 @media (max-width:430px) { .event-calendar,.event-preview { padding:12px; } .event-card { gap:6px; padding:7px; } .event-date { font-size:11px; } }
 
 /* Use one shared wide canvas for every F1 screen; other category screens keep their own layout. */
 .content:has(.f1-screen) { width:calc(100% - 64px); max-width:1800px; }
 .content:has(.f1-screen) .module-screen { padding-top:16px; }
-.f1-screen { max-width:none; }
+.f1-screen { max-width:none; padding-bottom:20px; }
+/* Home and Events use the full window height: the chain below passes it down to the panel. */
+.main:has(.f1-screen), .content:has(.f1-screen), .content:has(.f1-screen) .module-screen, .f1-screen, #f1-panel-home, #f1-panel-events, .f1-home { display:flex; flex-direction:column; }
+.content:has(.f1-screen), .content:has(.f1-screen) .module-screen, .f1-screen, #f1-panel-home, #f1-panel-events, .f1-home, .f1-home-grid { flex:1 0 auto; }
+.content:has(.f1-screen) .module-screen, .f1-screen, #f1-panel-home, #f1-panel-events { width:100%; min-width:0; }
+.content:has(.f1-screen) .back { align-self:flex-start; }
 .f1-screen>h1 { margin:0 0 4px; font-size:24px; line-height:1.2; }
 .content:has(.f1-screen) .back { margin-bottom:8px; padding:4px 0; font-size:12px; }
 .f1-screen .f1-tab-scroll { margin:10px 0 14px; }
@@ -207,8 +228,9 @@ button:focus-visible, select:focus-visible, dialog button:focus-visible { outlin
 .sync-info { flex-basis:100%; margin:16px 0; color:#d4dce8; }
 .sync-info summary { width:max-content; cursor:pointer; color:#f6f7f9; }
 .sync-info summary:focus-visible { outline:2px solid #ff5470; outline-offset:4px; }
-.snapshot-list .snapshot-delete-icon { width:32px; height:32px; display:grid; place-items:center; padding:5px; color:#ff9dae; background:transparent; border-color:transparent; }
-.snapshot-list .snapshot-delete-icon:hover:not(:disabled) { background:#3c1b29; border-color:#7d3444; }
+/* Fixed square without padding: the icon stays centred whatever the generic button padding is. */
+.f1-data .snapshot-actions>.snapshot-delete-icon { flex:none; width:32px; height:32px; display:grid; place-items:center; padding:0; color:#ff9dae; background:transparent; border-color:transparent; }
+.f1-data .snapshot-actions>.snapshot-delete-icon:hover:not(:disabled) { background:#3c1b29; border-color:#7d3444; }
 .snapshot-delete-icon svg { width:19px; height:19px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
 .snapshot-info { min-width:0; display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 10px; }
 .snapshot-info strong { overflow-wrap:anywhere; }
@@ -221,8 +243,6 @@ button:focus-visible, select:focus-visible, dialog button:focus-visible { outlin
 .confirm-dialog h2 { margin-top:0; }
 .snapshot-inline-error { flex-basis:100%; margin:0; padding:9px 11px; border-left:3px solid #ff5470; border-radius:4px; background:#2b1820; color:#ffd6dd; line-height:1.45; }
 .snapshot-actions input[aria-invalid="true"] { border-color:#ff5470; }
-.confirm-dialog>div { display:flex; justify-content:flex-end; gap:10px; }
-.confirm-dialog .danger { background:#c91e3c; }
 .shell-error { position:fixed; z-index:5; right:16px; bottom:90px; max-width:min(420px,calc(100vw - 32px)); padding:12px; border:1px solid #ff5470; border-radius:8px; background:#2b1820; color:white; }
 .tutorial-menu { flex:none; color:#f6f7f9; background:transparent; border:1px solid #536071; border-radius:8px; padding:0; font:inherit; font-size:13px; cursor:pointer; }
 .tutorial-menu:hover { background:#252c38; }
@@ -251,10 +271,6 @@ button:focus-visible, select:focus-visible, dialog button:focus-visible { outlin
 .reset-dialog h2 { color:#ff8295; }
 .reset-dialog .reset-error { color:#ff9aac; }
 .reset-dialog .reset-status { color:#d0d7e3; }
-.reset-dialog-actions { display:flex; justify-content:space-between; gap:12px; margin-top:22px; }
-.reset-dialog-actions button { font:inherit; border:1px solid #536071; border-radius:8px; padding:10px 16px; background:transparent; color:#f3f5fa; cursor:pointer; }
-.reset-dialog-actions .danger { border-color:#c91e3c; background:#c91e3c; }
-.reset-dialog-actions button:disabled { opacity:.55; cursor:not-allowed; }
 .tutorial-layer { position:fixed; inset:0; z-index:1000; pointer-events:none; }
 .tutorial-dimmer { position:fixed; inset:0; width:100%; height:100%; z-index:1000; pointer-events:none; }
 .tutorial-shield { position:fixed; z-index:1000; background:transparent; pointer-events:auto; }
@@ -273,7 +289,6 @@ button:focus-visible, select:focus-visible, dialog button:focus-visible { outlin
 .tutorial-actions .tutorial-secondary { background:transparent; border-color:#536071; }
 .tutorial-actions button:disabled { opacity:.45; cursor:not-allowed; }
 .tutorial-skip-fixed { position:fixed; z-index:1003; top:104px; right:18px; pointer-events:auto; box-shadow:0 4px 16px #0008; }
-.restart-dialog>div { display:flex; justify-content:space-between; gap:12px; }
 @media (max-width:760px) {
   .masthead { gap:4px; padding:0 10px; }
   .brand-image { width:78px; }
@@ -297,13 +312,8 @@ button:focus-visible, select:focus-visible, dialog button:focus-visible { outlin
 .update-dialog h2 { margin-top: 0; }
 .update-dialog progress { width: 100%; }
 .update-notes { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 240px; overflow: auto; font: inherit; }
-.update-preference, .update-actions { display: flex; align-items: center; gap: 12px; }
+.update-preference { display: flex; align-items: center; gap: 12px; }
 .update-preference { margin: 16px 0; }
-.update-actions { justify-content: flex-end; margin-top: 20px; flex-wrap: wrap; }
-.update-actions button, .update-notice { font: inherit; border: 1px solid #536071; border-radius: 8px; padding: 10px 16px; background: #1a1f29; color: #f3f5fa; cursor: pointer; }
-.update-actions button:first-child { background: #c91e3c; border-color: #c91e3c; }
-.update-actions button:disabled { opacity: .55; cursor: not-allowed; }
-.update-actions button:focus-visible, .update-notice:focus-visible { outline: 2px solid #ff8295; outline-offset: 3px; }
 .update-notice { position: fixed; right: 20px; bottom: 24px; z-index: 50; max-width: calc(100vw - 40px); }
 
 /* F1 sections: Home, Data, Events. Cards share one visual language. */
@@ -335,10 +345,10 @@ button:focus-visible, select:focus-visible, dialog button:focus-visible { outlin
 .f1-segmented button { font:inherit; font-size:13px; color:#c5cbd7; background:#141b25; border:0; padding:6px 11px; cursor:pointer; }
 .f1-segmented button[aria-pressed=true] { color:#fff; background:#a3203c; font-weight:650; }
 .f1-segmented button:focus-visible { outline-offset:-3px; }
-.f1-card .f1-standings-note { margin:8px 4px; }
-.f1-standings>.f1-link-button { align-self:flex-start; margin:-6px 4px 4px; font-size:13px; }
+.f1-standings-note { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:0 12px; margin:6px 4px; font-size:13px; }
+.f1-card .f1-standings-note p { margin:2px 0; }
 /* Modern grids fit whole; the 1950s had over 100 drivers, so those scroll. */
-.f1-standings-scroll { flex:1 0 auto; display:grid; max-height:1000px; overflow:auto; scrollbar-width:thin; scrollbar-color:#59677a #111923; }
+.f1-standings-scroll { flex:1 0 auto; display:grid; max-height:max(1000px,calc(100vh - 340px)); overflow:auto; scrollbar-width:thin; scrollbar-color:#59677a #111923; }
 .f1-standings table { width:100%; border-collapse:collapse; table-layout:fixed; font-size:13.5px; }
 .f1-standings thead th { position:sticky; top:0; background:#121821; color:#aab4c3; font-size:12px; font-weight:600; }
 .f1-standings abbr { text-decoration:none; }
@@ -397,8 +407,6 @@ button:focus-visible, select:focus-visible, dialog button:focus-visible { outlin
 .f1-round-grid span, .f1-round-grid small { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .f1-round-grid small { color:#c5cedb; font-size:12px; font-weight:400; }
 .f1-round-grid button[data-pending] { color:#aab4c3; font-weight:400; background:none; border-style:dashed; }
-.f1-home-status { display:flex; flex-wrap:wrap; align-items:center; gap:8px 16px; padding:0 4px; }
-.f1-home-status p { margin:0 auto 0 0; }
 .f1-home-update { font:inherit; font-size:13px; color:#f6f7f9; background:#1a212c; border:1px solid #465060; border-radius:8px; padding:6px 12px; cursor:pointer; }
 .f1-home-update:hover:not(:disabled) { border-color:#ff5470; }
 .f1-home-update:disabled { opacity:.55; cursor:not-allowed; }
@@ -407,17 +415,23 @@ button:focus-visible, select:focus-visible, dialog button:focus-visible { outlin
 @media (min-width:1001px) and (max-width:1280px) { .f1-standings tr>:nth-child(3):nth-last-child(3) { display:none; } }
 @media (max-width:1000px) { .f1-home-grid { grid-template-columns:minmax(0,1fr); } }
 @media (max-width:620px) { .f1-preset-tiles { grid-template-columns:repeat(2,minmax(0,1fr)); } .f1-home-pair { grid-template-columns:minmax(0,1fr); } }
-.f1-data-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; align-items:start; }
-.f1-data-versions { grid-row:span 2; }
-@media (max-width:1100px) { .f1-data-grid { grid-template-columns:minmax(0,1fr); } .f1-data-versions { grid-row:auto; } }
-.f1-season-table { width:100%; border-collapse:collapse; font-size:14px; }
-.f1-season-table th, .f1-season-table td { text-align:left; padding:8px 6px; border-bottom:1px solid #2a3240; }
-.f1-season-table th { color:#aab4c3; font-weight:600; font-size:12px; }
-.f1-season-table tr[aria-current="true"] td { background:#1a2230; }
-.f1-row-actions { display:flex; justify-content:flex-end; gap:6px; }
-.f1-row-actions button, .f1-data .snapshot-actions button, .f1-analyze-event { font:inherit; font-size:13px; color:#f6f7f9; background:#1d2532; border:1px solid #475365; border-radius:8px; padding:6px 11px; cursor:pointer; }
-.f1-row-actions button[aria-pressed="true"] { border-color:#ff5470; background:#3c1b29; }
-.f1-data .snapshot-actions .snapshot-primary { background:#c91e3c; border-color:#c91e3c; }
+.f1-data-grid { display:grid; grid-template-columns:minmax(300px,3fr) minmax(0,7fr); gap:16px; }
+.f1-data h3 { margin:18px 0 4px; font-size:14px; }
+.f1-season-list { list-style:none; margin:0; padding:0; display:grid; gap:6px; max-height:380px; overflow:auto; scrollbar-width:thin; scrollbar-color:#59677a #111923; }
+.f1-season-list button { display:flex; align-items:baseline; justify-content:space-between; gap:12px; width:100%; padding:10px 12px; font:inherit; text-align:left; color:#f6f7f9; background:#141b25; border:1px solid #2f3a49; border-radius:8px; cursor:pointer; }
+.f1-season-list button:hover { background:#1f2836; }
+.f1-season-list button[aria-pressed=true] { border-color:#ff5470; background:#2b1a25; }
+.f1-season-list strong { font-size:16px; }
+.f1-season-list small { color:#aab4c3; font-size:12px; }
+.f1-data-import { margin-top:18px; border-top:1px solid #2a3240; }
+.f1-data-import .season-controls { margin:10px 0; }
+.f1-data-head { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.f1-data-head h2 { margin:0; font-size:20px; }
+.f1-data .snapshot-list { margin:12px 0 0; }
+/* Backup and source are occasional: two equal cards under the main area. */
+.f1-data-backup .snapshot-actions { justify-content:flex-start; }
+@media (max-width:1000px) { .f1-data-grid { grid-template-columns:minmax(0,1fr); } }
+.f1-data .snapshot-actions>button, .f1-data .snapshot-more-menu button, .f1-data-backup button, .f1-analyze-event { font:inherit; font-size:13px; color:#f6f7f9; background:#1d2532; border:1px solid #475365; border-radius:8px; padding:6px 11px; cursor:pointer; }
 .snapshot-list li.is-active { border-color:#3e7a5a; background:#112018; }
 .snapshot-info .snapshot-active { padding:1px 8px; border-radius:10px; background:#1c3a2b; color:#9fe0bc; font-size:12px; font-weight:700; }
 .snapshot-more { position:relative; }

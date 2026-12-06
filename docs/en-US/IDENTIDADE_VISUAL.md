@@ -38,3 +38,16 @@ Initial reference palette (the example also uses additional shades):
 | Optional blue | `#3A86FF` |
 
 Maintain readable contrast, visible focus and accessible labels. Search remains visible and must work with the keyboard, with a clear empty state; the grid should adapt to different widths without inventing categories. Cards use their own icons, honest descriptions and subtle hover highlighting.
+
+### Buttons and results
+
+Every dialog uses the same pair of buttons, aligned to the right:
+
+| Button | Look | App class | Sandbox class |
+|---|---|---|---|
+| Cancel or close (first) | Quiet outline, transparent background | `dialog-cancel` | `rds-sb-cancel` |
+| Confirm (last) | Solid red, white text | `dialog-confirm` | `rds-sb-primary` |
+
+They sit inside `dialog-actions` (app) or `rds-sb-dialog-actions` (sandbox). For destructive
+actions the initial focus is on Cancel. Operations started in Data report through `OutcomeDialog`:
+green border and icon for success, red for failure, always with text.

@@ -61,18 +61,18 @@ After you import, Home shows one season at a time:
   the weekend schedule in your computer's time. Once the season is over, the second card shows
   the titles and highlights: most wins, podiums and starts from 1st.
 - **Race by race winners**: click a round to open that event in **Events**.
-- At the bottom, the last update and, for the current season, the **Update season** button.
+- For the current season, **Update**, above the table, fetches new results.
 
 ## Data: import seasons and manage versions
 
 ### Import or update a season
 
-1. Open **Data** and choose a year in the searchable list. Tick **Only seasons not imported
-   yet** to hide years you already have.
-2. Click **Import** (or **Update** for a season you already have). The app downloads the
-   calendar and race and sprint results from Jolpica F1. Progress is shown by stage
-   (calendar, race results, sprint results, saving); wait for it to finish.
-3. The **Seasons on this device** list has **Update** and **Versions** buttons for each season.
+1. Open **Data**. Your seasons are on the left; the chosen one appears on the right, with
+   **Update season** and its saved versions.
+2. To add another, use **Import another season**: choose a year in the searchable list (tick
+   **Only seasons not imported yet** to hide years you already have) and click **Import**. The
+   app downloads the calendar, race and sprint results and the official standings from Jolpica
+   F1. Progress is shown by stage; wait for it to finish.
 
 Internet access is needed only to import or update; everything else works offline. If the
 online season list cannot be reached, the app shows a local list of years, which does not
@@ -84,19 +84,21 @@ rejected, even if the source made a legitimate correction.
 ### Versions of a season
 
 Each successful import or update saves a new **version** of the season and starts using it,
-even when nothing changed. Older versions are kept so you can go back. **Versions of <year>**
-lists them, newest first; the one marked **In use** feeds Events, Home and new analyses.
+even when nothing changed. Older versions are kept so you can go back. **Saved versions**
+lists those of the chosen season, newest first; the one marked **In use** feeds Events, Home and new analyses.
 
 | Action | What it does |
 |---|---|
 | **Use this version** | Switches to that version without copying anything. |
-| **Rename** | Changes only the displayed name (up to 80 characters, unique within the season, case-insensitive). Automatic names such as “Version #3” are reserved. |
+| **More → Rename** | Changes only the displayed name (up to 80 characters, unique within the season, case-insensitive). Automatic names such as “Version #3” are reserved. |
 | **More → Restore as a new copy** | Checks the older version, copies it as a new version and puts it in use. All versions are kept. |
 | **More → Save per-event copies (Linux)** | Only on Linux: writes extra per-event files under `categories/f1/events/<year>-<round>/`. They are not a backup and cannot be restored by the app. |
 | **Delete** (bin icon) | After confirmation, permanently removes a version. The version in use cannot be deleted. If older saved analyses depend on that version, the confirmation lists them and they are deleted too; if the list changes, the app asks again. |
 
 The local save time and the source date (shown in UTC) mean different things. Event dates
 and times are shown as provided, without time-zone conversion.
+
+After each operation in **Data**, a dialog says whether it worked (green) or not (red).
 
 ### Backup and data source
 
@@ -126,8 +128,8 @@ when something differs from the saved version.
 
 ### Start from a ready-made analysis
 
-The **Ready-made and saved analyses** gallery (you can collapse it) offers: Championship battle, Driver ranking,
-Team ranking, Points per round, Grid vs finish, Positions gained, Share of points, Points
+The **Analyses** gallery (you can collapse it) offers: Championship battle, Driver ranking,
+Team ranking, Points per round, Grid vs gains, Positions gained, Share of points, Points
 table, Points by driver and team, and Cumulative in bars. They are fixed: you can adjust one and
 save your own copy, but not change or delete the originals. Choosing one keeps the selected seasons and resets the other filters; if you have
 unsaved changes, the app asks first. On your first visit, **Championship battle** opens
@@ -177,6 +179,11 @@ total** or **Start a new analysis**.
   ordered by value; clicking legend items filters series (in rankings, the legend lists the
   ranked drivers or teams). The active items are highlighted, and legend clicks alone do not
   count as unsaved changes.
+- In rankings with more than one season, each driver or team keeps its colour: the most recent
+  season is shown in full colour and the others in lighter tones.
+- **Grid vs gains** shows each driver by name: further right means a better start; above the zero
+  line they gain places until the finish, below it they lose them.
+- The **?** button, at the top right of the chart, holds notes about the data.
 - Above the chart, tags say what each axis and the colours represent (for example
   **X axis: Round · Y axis: Points · Colours: Driver**); the legend has a heading and the
   exported image repeats this information in its header.
@@ -217,7 +224,7 @@ characters), and whether to **Remember filters** and **Remember selected seasons
 analysis stores settings, not data: it opens with the season versions currently in use. If
 another change conflicts, the app reports it instead of overwriting.
 
-**Export**:
+**Export** (the save dialog opens in your Downloads folder):
 
 - **Charts** — PNG (default) or SVG, with a **Light** (default, for documents and slides),
   **Dark** or **Transparent** background. The image includes the title, a line summarising the

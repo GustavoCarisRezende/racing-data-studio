@@ -70,7 +70,8 @@ V2/v3 models accept `saveFilters` and `saveDataSelection`, optional booleans the
 Additions used by the redesigned Analyses screen. All are optional and backwards compatible;
 stored documents are unchanged.
 
-- **Contracts.** `MetricDescriptor.preferredDirection?: 'higher' | 'lower'` is a presentation
+- **Contracts.** `MetricDescriptor.zeroLabels?: { positive, negative }` names what lies above and
+  below zero in a scatter chart (gains and losses). `MetricDescriptor.preferredDirection?: 'higher' | 'lower'` is a presentation
   hint (`'lower'` for positions: charts may invert the axis). `AnalysisPreset` (`id`,
   localized `title`/`description`, optional `icon`, `visualization`, optional
   `calculationProfileId` and `filters`) describes a ready-made analysis; it is validated

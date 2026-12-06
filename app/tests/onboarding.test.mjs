@@ -74,7 +74,7 @@ test('app wiring: tour targets exist in the real screens and every step has PT/E
   assert.match(home, /registerTarget\?\.\('f1-home', element\)/);
   assert.match(home, /data-tutorial-target="f1-home-import"/);
   assert.match(picker, /data-tutorial-target="f1-sync-run"/);
-  assert.match(data, /tutorial\?\.step === 'data-content'/);
+  assert.match(data, /tutorial\.step === 'data-content'/);
   assert.match(analysis, /tutorialTargets=\{onTutorialTarget\}/);
   assert.match(analysis, /onDirtyChange: tutorial\?\.onDirtyChange/);
   const steps = ['welcome', 'category', 'home', 'data-tab', 'data-content', 'events-tab', 'events-content', 'analysis-tab', 'presets', 'filters', 'chart-types', 'config-toggle', 'save', 'finish'];

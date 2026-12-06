@@ -18,13 +18,13 @@ test('version actions: one primary action, rare actions under More, icon-only de
     const html = renderToStaticMarkup(React.createElement(SnapshotActions, props));
     const buttons = [...html.matchAll(/<button\b([^>]*)>(.*?)<\/button>/g)].map(([, attributes, content]) => ({ attributes, content }));
     assert.match(html, /<details class="snapshot-more"><summary aria-label="moreActions: Race weekend">moreActions<\/summary>/);
-    assert.deepEqual(buttons.map(({ content }) => content), ['activateSnapshot', 'renameSnapshot', 'restore', 'copyEvents', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m3 4v5m4-5v5"></path></svg>']);
+    assert.deepEqual(buttons.map(({ content }) => content), ['activateSnapshot', 'renameSnapshot', 'restore', 'copyEvents', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5"></path></svg>']);
     assert.match(buttons[4].attributes, /aria-label="deleteSnapshot: Race weekend"/);
     assert.equal(buttons[4].content.includes('deleteSnapshot'), false);
 
     const editing = renderToStaticMarkup(React.createElement(SnapshotActions, { ...props, renaming: true, snapshotName: 'Race weekend' }));
     const editButtons = [...editing.matchAll(/<button\b[^>]*>(.*?)<\/button>/g)].map(([, content]) => content);
-    assert.deepEqual(editButtons, ['activateSnapshot', 'save', 'cancel', 'restore', 'copyEvents', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m3 4v5m4-5v5"></path></svg>']);
+    assert.deepEqual(editButtons, ['cancel', 'save', 'renameSnapshot', 'restore', 'copyEvents', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5"></path></svg>']);
 
     const active = renderToStaticMarkup(React.createElement(SnapshotActions, {
       ...props, snapshot: { ...props.snapshot, isActive: true },

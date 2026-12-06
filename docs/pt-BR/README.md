@@ -14,7 +14,7 @@ Aplicativo desktop gratuito, open source e **local-first** para explorar dados d
 
 - Importar temporadas da Jolpica com um clique e ver no **Início** um resumo: a classificação oficial de pilotos e equipes publicada pela fonte, a última e a próxima corrida e todos os vencedores da temporada.
 - Navegar pelos **Eventos** de cada temporada, com resultados de corrida e sprint, e abrir qualquer evento em uma análise.
-- Em **Análises**, começar por análises prontas (evolução do campeonato, rankings de pilotos e equipes, largada × chegada e outras), filtrar por temporada, piloto, equipe, rodada e sessão, e alternar entre linha, barras, tabela, pizza e dispersão, com cores aproximadas das equipes.
+- Em **Análises**, começar por análises prontas (evolução do campeonato, rankings de pilotos e equipes, largada × ganhos e outras), filtrar por temporada, piloto, equipe, rodada e sessão, e alternar entre linha, barras, tabela, pizza e dispersão, com cores aproximadas das equipes.
 - Salvar análises, exportar gráficos em PNG/SVG (com título, filtros e fonte) ou tabelas em CSV.
 - Em **Dados**, manter versões de cada temporada para voltar a dados anteriores e criar ou restaurar um backup.
 - Usar a interface em português ou inglês (a escolha é lembrada) e acompanhar o tutorial opcional de primeiro acesso.

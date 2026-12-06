@@ -62,19 +62,18 @@ Depois de importar, o Início mostra uma temporada por vez:
   termina, o segundo cartão mostra os títulos e os destaques: quem mais venceu, subiu ao pódio
   e largou em 1º.
 - **Vencedores corrida a corrida**: clique em uma rodada para abrir o evento em **Eventos**.
-- No rodapé, a última atualização e, na temporada atual, o botão **Atualizar temporada**.
+- Na temporada atual, **Atualizar**, acima da tabela, busca novos resultados.
 
 ## Dados: importar temporadas e gerenciar versões
 
 ### Importar ou atualizar uma temporada
 
-1. Abra **Dados** e escolha um ano na lista pesquisável. Marque **Só temporadas ainda não
-   importadas** para esconder os anos que você já tem.
-2. Clique em **Importar** (ou **Atualizar**, para uma temporada que você já tem). O app baixa
-   o calendário e os resultados de corrida e sprint da Jolpica F1. O progresso aparece por
-   etapa (calendário, resultados de corrida, resultados de sprint, salvamento); aguarde o fim.
-3. A lista **Temporadas neste dispositivo** tem os botões **Atualizar** e **Versões** para cada
-   temporada.
+1. Abra **Dados**. À esquerda ficam as suas temporadas; a escolhida aparece à direita, com
+   **Atualizar temporada** e as versões salvas.
+2. Para trazer mais uma, use **Importar outra temporada**: escolha um ano na lista pesquisável
+   (marque **Só temporadas ainda não importadas** para esconder os que você já tem) e clique em
+   **Importar**. O app baixa calendário, resultados de corrida e sprint e a classificação
+   oficial da Jolpica F1. O progresso aparece por etapa; aguarde o fim.
 
 A internet só é necessária para importar ou atualizar; todo o resto funciona offline. Se a
 lista online de temporadas não responder, o app mostra uma lista local de anos, que não
@@ -87,19 +86,21 @@ anteriores pode ser recusada, mesmo que a fonte tenha feito uma correção legí
 
 Cada importação ou atualização bem-sucedida salva uma nova **versão** da temporada e passa a
 usá-la, mesmo quando nada mudou. As versões anteriores são mantidas para você poder voltar.
-**Versões de <ano>** lista as versões, da mais nova para a mais antiga; a marcada como
+**Versões salvas** lista as da temporada escolhida, da mais nova para a mais antiga; a marcada como
 **Em uso** alimenta Eventos, Início e novas análises.
 
 | Ação | O que faz |
 |---|---|
 | **Usar esta versão** | Passa a usar essa versão, sem copiar nada. |
-| **Renomear** | Muda só o nome exibido (até 80 caracteres, único na temporada, sem diferenciar maiúsculas). Nomes automáticos como “Versão #3” são reservados. |
+| **Mais → Renomear** | Muda só o nome exibido (até 80 caracteres, único na temporada, sem diferenciar maiúsculas). Nomes automáticos como “Versão #3” são reservados. |
 | **Mais → Restaurar como nova cópia** | Verifica a versão anterior, copia-a como nova versão e a coloca em uso. Todas as versões são mantidas. |
 | **Mais → Salvar cópias por evento (Linux)** | Só no Linux: grava arquivos extras por evento em `categories/f1/events/<ano>-<rodada>/`. Não são backup e o app não os usa para restaurar. |
 | **Excluir** (ícone de lixeira) | Após confirmação, remove a versão permanentemente. A versão em uso não pode ser excluída. Se análises salvas antigas dependerem dessa versão, a confirmação as lista e elas também são excluídas; se a lista mudar, o app pergunta de novo. |
 
 O horário do salvamento local e a data na fonte (em UTC) têm significados diferentes. Datas e
 horários dos eventos aparecem como informados, sem conversão de fuso.
+
+Ao fim de cada operação em **Dados**, uma janela diz se deu certo (verde) ou não (vermelho).
 
 ### Backup e fonte dos dados
 
@@ -131,8 +132,8 @@ aparece quando algo difere da versão salva.
 
 ### Comece por uma análise pronta
 
-A galeria **Análises prontas e salvas** (você pode recolhê-la) oferece: Evolução do campeonato, Ranking de pilotos,
-Ranking de equipes, Pontos por rodada, Largada × chegada, Posições ganhas, Divisão dos
+A galeria **Análises** (você pode recolhê-la) oferece: Evolução do campeonato, Ranking de pilotos,
+Ranking de equipes, Pontos por rodada, Largada × ganhos, Posições ganhas, Divisão dos
 pontos, Tabela de pontos, Pontos por piloto e equipe e Acumulado em barras. Elas são fixas: você
 pode ajustar e salvar uma cópia sua, mas não alterar nem excluir as originais. Escolher uma mantém as temporadas selecionadas e redefine os outros filtros;
 se houver alterações não salvas, o app pergunta antes. Na primeira visita, **Evolução do
@@ -184,6 +185,11 @@ simples e normalmente oferece um botão para corrigir: remover o filtro incompat
   melhor para a pior. A legenda também é ordenada por valor; clicar nos itens filtra as séries (nos rankings, a
   legenda lista os pilotos ou equipes do ranking). Os itens ativos ficam destacados, e cliques
   só na legenda não contam como alteração não salva.
+- Nos rankings com mais de uma temporada, cada piloto ou equipe mantém sua cor: a temporada mais
+  recente aparece na cor cheia e as outras em tons mais claros.
+- **Largada × ganhos** mostra cada piloto pelo nome: quanto mais à direita, melhor ele larga; acima
+  da linha do zero, ganha posições até a chegada; abaixo, perde.
+- O botão **?**, no canto superior direito do gráfico, guarda observações sobre os dados.
 - Acima do gráfico, etiquetas dizem o que cada eixo e as cores representam (por exemplo
   **Eixo X: Rodada · Eixo Y: Pontos · Cores: Piloto**); a legenda tem um título e a imagem
   exportada repete essas informações no cabeçalho.
@@ -224,7 +230,7 @@ atualiza a lista.
 salva guarda configurações, não dados: ela abre com as versões das temporadas em uso no momento.
 Se outra alteração entrar em conflito, o app avisa em vez de sobrescrever.
 
-**Exportar**:
+**Exportar** (a janela de salvar abre na pasta Downloads):
 
 - **Gráficos** — PNG (padrão) ou SVG, com fundo **Claro** (padrão, para documentos e slides),
   **Escuro** ou **Transparente**. A imagem inclui o título, uma linha resumindo os filtros, a

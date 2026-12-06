@@ -14,7 +14,7 @@ A free, open-source, **local-first** desktop application for exploring motorspor
 
 - Import seasons from Jolpica with one click and get a **Home** summary: the source's official driver and team standings, the latest and next races, and every winner of the season.
 - Browse each season's **Events**, with race and sprint results, and open any event in an analysis.
-- In **Analyses**, start from ready-made analyses (championship battle, driver and team rankings, grid vs finish and more), filter by season, driver, team, round and session, and switch between line, bar, table, pie and scatter charts with approximate team colours.
+- In **Analyses**, start from ready-made analyses (championship battle, driver and team rankings, grid vs gains and more), filter by season, driver, team, round and session, and switch between line, bar, table, pie and scatter charts with approximate team colours.
 - Save your analyses and export charts as PNG/SVG (with title, filters and source) or tables as CSV.
 - In **Data**, keep versions of each season to go back to earlier data, and create or restore a backup.
 - Use the interface in Portuguese or English (your choice is remembered) and follow the optional first-run tutorial.

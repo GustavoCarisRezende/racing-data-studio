@@ -4,7 +4,7 @@ import type { AnalysisPreset } from '@rds/sandbox-contracts';
 import { Icon } from '@rds/sandbox-react/icons';
 import type { Locale, Translate } from '../../i18n/messages';
 import type { Details, Race, ResultRow, WeekendSession } from './explore';
-import { formatDate, formatTimestamp } from './dates';
+import { formatDate, formatMinute } from './dates';
 import { f1Presets } from './presets';
 import { teamColor } from './team-colors';
 import { phaseKey } from './use-f1-seasons';
@@ -168,8 +168,11 @@ export function HomeView({ t, locale, seasons, year: requestedYear, onYearChange
           {hasTeams && <div className="f1-segmented" role="group" aria-label={t('homeStandings')}>{(['drivers', 'teams'] as const).map(item => <button key={item} type="button" aria-pressed={kind === item} onClick={() => setView(item)}>{t(item === 'drivers' ? 'homeDrivers' : 'homeTeams')}</button>)}</div>}
         </header>
         {!summary ? <p role="status" className="f1-muted">{placeholder}</p> : rows.length === 0 ? <p className="f1-muted">{t('homeNoResults')}</p> : <>
-          <p className="f1-muted f1-standings-note">{official ? `${t('homeOfficial')} ${t('homeAfterRound')} R${official.round}` : t('homeLeadersNote')}</p>
-          {!official && <button type="button" className="f1-link-button" disabled={seasons.busy} onClick={() => void seasons.sync(year)}>{t('homeGetOfficial')}</button>}
+          <div className="f1-standings-note">
+            {progressText ? <p className="f1-progress" aria-live="polite">{progressText}</p> : <p className="f1-muted">{official ? `${t('homeOfficial')} ${t('homeAfterRound')} R${official.round}` : t('homeLeadersNote')}</p>}
+            {!official ? <button type="button" className="f1-link-button" disabled={seasons.busy} onClick={() => void seasons.sync(year)}>{t('homeGetOfficial')}</button>
+              : year === current && <button type="button" className="f1-link-button" disabled={seasons.busy} title={`${t('lastImport')}: ${formatMinute(season.importedAt, locale)}`} onClick={() => void seasons.sync(year)}>{t('updateSeason')}</button>}
+          </div>
           <div className="f1-standings-scroll" tabIndex={0} role="region" aria-labelledby="f1-standings-title">
             <table>
               <thead><tr><th scope="col"><abbr title={t('position')}>#</abbr></th><th scope="col">{t(kind === 'drivers' ? 'driver' : 'constructor')}</th>{kind === 'drivers' && <th scope="col">{t('constructor')}</th>}<th scope="col"><abbr title={t('homeWins')}>{t('homeWinsShort')}</abbr></th><th scope="col"><abbr title={t('points')}>{t('homePointsShort')}</abbr></th></tr></thead>
@@ -233,11 +236,6 @@ export function HomeView({ t, locale, seasons, year: requestedYear, onYearChange
             return <li key={event.round}><button type="button" data-pending={!winner || undefined} style={{ borderLeftColor: winner ? teamColor(winner.Constructor?.constructorId ?? '') ?? '#5a6679' : undefined }} title={`${event.raceName}${winner ? ` · ${t('homeWinner')}: ${driverName(winner.Driver)}` : ''}`} onClick={() => onOpenEvent(year, event.round)}><small>R{event.round} · {stageName(event.raceName)}</small><span>{label}</span></button></li>;
           })}</ol>}
         </article>
-        <div className="f1-home-status">
-          {progressText ? <p className="f1-progress" aria-live="polite">{progressText}</p> : seasons.lastSynced !== null ? <p className="f1-success" role="status">{t('syncDone')} {seasons.lastSynced}</p> : <p className="f1-muted">{year === current && summary && summary.missing > 0 ? t('homeOutdated') : `${t('lastImport')}: ${formatTimestamp(season.importedAt, locale).replace(/:\d{2}(\.\d+)?$/, '')}`}</p>}
-          {year === current && <button type="button" className="f1-home-update" disabled={seasons.busy} onClick={() => void seasons.sync(year)}>{t('homeUpdateNow')} {year}</button>}
-          <button type="button" className="f1-link-button" onClick={() => onNavigate('data')}>{t('homeManageData')} →</button>
-        </div>
         {syncError}
       </div>
     </div>

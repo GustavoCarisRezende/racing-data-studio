@@ -96,7 +96,8 @@ seleção corrente é mantida ao abrir um modelo do mesmo dataset.
 Acréscimos usados pela tela de Análises redesenhada. Todos são opcionais e retrocompatíveis;
 documentos salvos não mudam.
 
-- **Contratos.** `MetricDescriptor.preferredDirection?: 'higher' | 'lower'` é uma dica de
+- **Contratos.** `MetricDescriptor.zeroLabels?: { positive, negative }` nomeia o que fica acima e
+  abaixo de zero em uma dispersão (ganhos e perdas). `MetricDescriptor.preferredDirection?: 'higher' | 'lower'` é uma dica de
   apresentação (`'lower'` para posições: gráficos podem inverter o eixo). `AnalysisPreset`
   (`id`, `title`/`description` localizados, `icon` opcional, `visualization`,
   `calculationProfileId` e `filters` opcionais) descreve uma análise pronta; é validado contra o

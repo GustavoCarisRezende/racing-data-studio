@@ -270,7 +270,7 @@ export function App() {
     </footer>
     {shellError && <p className="shell-error" role="alert">{shellError}</p>}
     <OnboardingTour state={tutorial} locale={locale} dispatch={dispatchTutorial} targetElement={tutorialTarget} hasLocalSnapshots={hasLocalSnapshots} onMissingTarget={continueWithoutTarget} onBack={backTutorial} />
-    <dialog ref={dialogRef} aria-labelledby="about-title"><h2 id="about-title">{t('title')}</h2><h3>{t('aboutPurpose')}</h3><p>{t('aboutPurposeText')}</p><h3>{t('aboutStart')}</h3><p>{t('aboutStartText')}</p><h3>{t('aboutData')}</h3><p>{t('aboutDataText')}</p><h3>{t('aboutContribute')}</h3><p>{t('aboutContributeText')}</p><h3>{t('aboutLicenses')}</h3><p>{t('aboutLicensesText')}</p><button type="button" onClick={() => dialogRef.current?.close()}>{t('close')}</button></dialog>
+    <dialog ref={dialogRef} aria-labelledby="about-title"><h2 id="about-title">{t('title')}</h2><h3>{t('aboutPurpose')}</h3><p>{t('aboutPurposeText')}</p><h3>{t('aboutStart')}</h3><p>{t('aboutStartText')}</p><h3>{t('aboutData')}</h3><p>{t('aboutDataText')}</p><h3>{t('aboutContribute')}</h3><p>{t('aboutContributeText')}</p><h3>{t('aboutLicenses')}</h3><p>{t('aboutLicensesText')}</p><div className="dialog-actions"><button type="button" className="dialog-cancel" onClick={() => dialogRef.current?.close()}>{t('close')}</button></div></dialog>
     <RestartConfirmation open={confirmRestart || pendingNavigation !== null} locale={locale} navigation={pendingNavigation !== null}
       onCancel={() => { setPendingNavigation(null); setConfirmRestart(false); }}
       onConfirm={() => {
@@ -282,9 +282,9 @@ export function App() {
       <p id="reset-description">{t('resetWarning')}</p>
       {resetBusy && <p className="reset-status" role="status">{t('resetPending')}</p>}
       {resetError && <p className="reset-error" role="alert">{t('resetError')}</p>}
-      <div className="reset-dialog-actions">
-        <button className="danger" type="button" disabled={resetBusy} onClick={() => void resetApplication()}>{resetBusy ? t('resetPending') : t('resetConfirm')}</button>
-        <button ref={resetCancelRef} type="button" disabled={resetBusy} onClick={cancelReset}>{t('cancel')}</button>
+      <div className="dialog-actions">
+        <button ref={resetCancelRef} className="dialog-cancel" type="button" disabled={resetBusy} onClick={cancelReset}>{t('cancel')}</button>
+        <button className="dialog-confirm" type="button" disabled={resetBusy} onClick={() => void resetApplication()}>{resetBusy ? t('resetPending') : t('resetConfirm')}</button>
       </div>
     </dialog>
   </div>;

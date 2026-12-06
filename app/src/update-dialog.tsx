@@ -129,13 +129,13 @@ export function UpdateDialog({ locale, open, onClose, onOpen, dirty, blocked }: 
       {(localError || phase === 'error') && <p role="alert">{operationBlocked || status?.error === 'UPDATE_SYNC_BUSY' ? t.protected : status?.error === 'UPDATE_SIGNATURE_INVALID' ? t.signature : status?.error === 'UPDATE_TOO_LARGE' ? t.tooLarge : t.error}</p>}
       {(dirty || blocked) && <p>{t.protected}</p>}
       {confirm && <p role="alert">{t.confirm}</p>}
-      <div className="update-actions">
+      <div className="dialog-actions">
+        <button type="button" className="dialog-cancel" ref={cancel} disabled={phase === 'installing'} onClick={close}>{confirm ? t.later : t.close}</button>
         {phase === 'ready'
-          ? <button type="button" disabled={!canInstallUpdate(status, dirty, blocked)} onClick={() => void install()}>{t.install}</button>
+          ? <button type="button" className="dialog-confirm" disabled={!canInstallUpdate(status, dirty, blocked)} onClick={() => void install()}>{t.install}</button>
           : phase === 'available' || (phase === 'error' && status?.version)
-            ? <button type="button" disabled={busy} onClick={() => void manualDownload()}>{t.download}</button>
-            : <button type="button" disabled={!status?.enabled || busy} onClick={() => void check()}>{t.check}</button>}
-        <button type="button" ref={cancel} disabled={phase === 'installing'} onClick={close}>{confirm ? t.later : t.close}</button>
+            ? <button type="button" className="dialog-confirm" disabled={busy} onClick={() => void manualDownload()}>{t.download}</button>
+            : <button type="button" className="dialog-confirm" disabled={!status?.enabled || busy} onClick={() => void check()}>{t.check}</button>}
       </div>
     </dialog>
   </>;

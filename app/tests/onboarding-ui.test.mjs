@@ -343,12 +343,12 @@ test('restart confirmation exposes Restart before Cancel in DOM and invokes the 
   act(() => root.render(React.createElement(Harness)));
   try {
     const buttons = [...mount.querySelectorAll('.restart-dialog button')];
-    assert.deepEqual(buttons.map((button) => button.textContent), ['Reiniciar tour', 'Cancelar']);
-    act(() => buttons[1].dispatchEvent(new MouseEvent('click', { bubbles: true })));
+    assert.deepEqual(buttons.map((button) => button.textContent), ['Cancelar', 'Reiniciar tour']);
+    act(() => buttons[0].dispatchEvent(new MouseEvent('click', { bubbles: true })));
     assert.deepEqual(calls, ['cancel']);
     assert.equal(mount.querySelector('.restart-dialog').open, false);
     act(() => mount.querySelector('#reopen').dispatchEvent(new MouseEvent('click', { bubbles: true })));
-    const restart = [...mount.querySelectorAll('.restart-dialog button')][0];
+    const restart = [...mount.querySelectorAll('.restart-dialog button')][1];
     act(() => restart.dispatchEvent(new MouseEvent('click', { bubbles: true })));
     assert.deepEqual(calls, ['cancel', 'restart']);
   } finally { act(() => root.unmount()); }

@@ -22,9 +22,9 @@ export function RestartConfirmation({ open, locale, navigation = false, onCancel
   return <dialog ref={ref} className="restart-dialog" aria-labelledby="restart-title" onCancel={(event) => { event.preventDefault(); onCancel(); }}>
     <h2 id="restart-title">{copy.title}</h2>
     <p>{navigation ? copy.navigation : copy.restart}</p>
-    <div>
-      <button type="button" onClick={() => { ref.current?.close(); onConfirm(); }}>{navigation ? copy.proceed : copy.restartTour}</button>
-      <button ref={cancelRef} type="button" onClick={onCancel}>{copy.cancel}</button>
+    <div className="dialog-actions">
+      <button ref={cancelRef} className="dialog-cancel" type="button" onClick={onCancel}>{copy.cancel}</button>
+      <button className="dialog-confirm" type="button" onClick={() => { ref.current?.close(); onConfirm(); }}>{navigation ? copy.proceed : copy.restartTour}</button>
     </div>
   </dialog>;
 }
