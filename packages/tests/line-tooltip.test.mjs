@@ -46,9 +46,9 @@ test('tooltips reuse the coloured markers ECharts provides and never trust other
   assert.equal(lines[2], '● Driver A · 2024: 5', 'unexpected marker text falls back to a plain dot');
 });
 
-test('hover highlights one line without dimming the others (no sticky blur after a drag)', () => {
+test('hover never restyles lines: the axis tooltip highlights every series at once', () => {
   const option = toEChartsOption(model, { interactive: true });
-  for (const series of option.series) { assert.equal(series.emphasis.focus, 'none'); assert.equal(series.blur, undefined); }
+  for (const series of option.series) { assert.equal(series.emphasis.disabled, true); assert.equal(series.emphasis.lineStyle.width, series.lineStyle.width); assert.equal(series.blur, undefined); }
 });
 
 test('large tooltips are capped and formatted for the locale', () => {

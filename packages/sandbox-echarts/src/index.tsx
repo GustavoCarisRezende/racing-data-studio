@@ -5,10 +5,10 @@ import { BarChart, LineChart, PieChart, ScatterChart } from 'echarts/charts.js';
 import type { BarSeriesOption, LineSeriesOption, PieSeriesOption, ScatterSeriesOption } from 'echarts/charts.js';
 import { AriaComponent, DataZoomComponent, GridComponent, LegendComponent, TooltipComponent } from 'echarts/components.js';
 import type { AriaComponentOption, DataZoomComponentOption, GridComponentOption, LegendComponentOption, TooltipComponentOption } from 'echarts/components.js';
-import { SVGRenderer } from 'echarts/renderers.js';
+import { CanvasRenderer, SVGRenderer } from 'echarts/renderers.js';
 import type { ChartModel } from '@rds/sandbox-core';
 // No dataset transforms, eval, WASM, Workers, maps, remote loaders or HTML toolbox.
-echarts.use([BarChart, LineChart, PieChart, ScatterChart, GridComponent, LegendComponent, TooltipComponent, AriaComponent, DataZoomComponent, SVGRenderer]);
+echarts.use([BarChart, LineChart, PieChart, ScatterChart, GridComponent, LegendComponent, TooltipComponent, AriaComponent, DataZoomComponent, CanvasRenderer, SVGRenderer]);
 export type SandboxChartOption = echarts.ComposeOption<BarSeriesOption | LineSeriesOption | PieSeriesOption | ScatterSeriesOption | AriaComponentOption | DataZoomComponentOption | GridComponentOption | LegendComponentOption | TooltipComponentOption>;
 
 /** Categorical palette tuned to stay distinguishable on both dark and light backgrounds.
@@ -285,8 +285,8 @@ export function toEChartsOption(model: ChartModel, settings: ChartOptionSettings
     // No draw-in animation for lines: WebKit can leave the reveal clip stuck when options change mid-animation.
     if (model.kind === 'line') return { id: s.id, name: s.label, type: 'line', data, animation: false, clip: Boolean(settings.interactive), connectNulls: false, smooth: false, showSymbol: categories.length <= 40, symbol: SYMBOLS[variant], symbolSize: 6,
       itemStyle: { color }, lineStyle: { width: 2.2, type: LINE_TYPES[variant] },
-      // Hover only thickens the line: dimming every other series could get stuck after a drag (lines vanished in WebKit).
-      emphasis: { focus: 'none', lineStyle: { width: 3.4 } },
+      // Hover never restyles lines: the axis tooltip "highlights" every series at once, so any emphasis would bold them all.
+      emphasis: { disabled: true, lineStyle: { width: 2.2 } },
       ...(endLabels ? { endLabel: { show: true, color, fontSize: 11, formatter: () => tooltipText(truncate(s.label, 22)) }, labelLayout: { moveOverlap: 'shiftY' as const } } : {}) } as LineSeriesOption;
     return { id: s.id, name: s.label, type: 'bar', data, clip: Boolean(settings.interactive), barMaxWidth: 26, itemStyle: { color: shade(color, variant), borderRadius: horizontal ? [0, 3, 3, 0] : [3, 3, 0, 0] },
       ...(horizontal && model.series.length === 1 ? { label: { show: true, position: 'right' as const, color: theme.muted, formatter: (p: { value?: unknown }) => typeof p.value === 'number' ? number.format(p.value) : '' } } : {}) } as BarSeriesOption;
@@ -303,6 +303,9 @@ export function toEChartsOption(model: ChartModel, settings: ChartOptionSettings
   };
 }
 
+function canvasAvailable(): boolean {
+  try { return typeof document.createElement('canvas').getContext('2d')?.fillRect === 'function'; } catch { return false; }
+}
 export interface LegendSelection { fieldId: string; referenceModel?: ChartModel; options: { value: string | number | boolean; label: string }[]; selected: (string | number | boolean)[]; disabled: boolean; onToggle: (value: string | number | boolean) => void }
 export function EChartsRenderer({ model, locale, unifyLegends = true, onVisibleModelChange, legendSelection, theme = 'dark', labels }: { model: ChartModel; locale: string; unifyLegends?: boolean; onVisibleModelChange?: (model: ChartModel) => void; legendSelection?: LegendSelection; theme?: ChartTheme; labels?: Partial<RendererLabels> }) {
   const text = { ...rendererText(locale), ...labels };
@@ -312,6 +315,7 @@ export function EChartsRenderer({ model, locale, unifyLegends = true, onVisibleM
     categories: model.categories.map((c, index) => { const found = baseline.categories.findIndex(item => item.key === c.key); return { ...c, paletteIndex: found < 0 ? index : found, ...(found >= 0 && baseline.categories[found]!.color ? { color: baseline.categories[found]!.color, variant: baseline.categories[found]!.variant } : {}) }; }) }), [model, baseline]);
   const container = useRef<HTMLDivElement>(null);
   const chartRef = useRef<echarts.ECharts | null>(null);
+  const drawn = useRef<{ chart: echarts.ECharts; signature: string } | null>(null);
   const [failed, setFailed] = useState(false);
   const [selected, setSelected] = useState<string[]>([]);
   useEffect(() => { setSelected([]); }, [model]);
@@ -327,7 +331,9 @@ export function EChartsRenderer({ model, locale, unifyLegends = true, onVisibleM
       try { chartRef.current?.resize({ width: node.clientWidth, height: node.clientHeight }); } catch { setFailed(true); }
     };
     try {
-      chartRef.current = echarts.init(node, undefined, { renderer: 'svg', locale: locale.toLowerCase().startsWith('pt') ? 'PT-br' : 'EN', width: node.clientWidth || 640, height: node.clientHeight || 340 });
+      // Canvas on screen: WebKitGTK can lose SVG lines when it repaints parts of the chart. The extra
+      // resolution keeps it sharp under app zoom. SVG remains for exports and where canvas is missing.
+      chartRef.current = echarts.init(node, undefined, { ...(canvasAvailable() ? { renderer: 'canvas' as const, devicePixelRatio: Math.max(2, window.devicePixelRatio || 1) } : { renderer: 'svg' as const }), locale: locale.toLowerCase().startsWith('pt') ? 'PT-br' : 'EN', width: node.clientWidth || 640, height: node.clientHeight || 340 });
       // Never leave a series highlighted after the pointer is released or leaves the chart.
       const chart = chartRef.current;
       const reset = () => { try { chart.dispatchAction({ type: 'downplay' }); } catch { /* chart disposed */ } };
@@ -343,8 +349,12 @@ export function EChartsRenderer({ model, locale, unifyLegends = true, onVisibleM
     if (!chart) return;
     try {
       setFailed(false);
-      if (!displayModel.series.length) { chart.clear(); return; }
+      if (!displayModel.series.length) { drawn.current = null; chart.clear(); return; }
+      // Equal data arrives as new objects (legend facets, titles): redrawing it would only flash the chart.
+      const signature = JSON.stringify([{ ...displayModel, title: '', description: '' }, theme]);
+      if (drawn.current?.chart === chart && drawn.current.signature === signature) return;
       chart.setOption(toEChartsOption(displayModel, { theme, locale, interactive: true }), { notMerge: true });
+      drawn.current = { chart, signature };
     } catch { setFailed(true); }
   }, [displayModel, theme, locale]);
   const swatch = (series: Series, index: number, width = 24) => {
