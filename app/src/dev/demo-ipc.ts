@@ -18,7 +18,7 @@ type Revision = { partitionId: string; revisionId: string; sourceDataAt?: string
 type Dependent = { id: string; revision: string; title: string };
 
 const BUSY = 'Another synchronization is already running';
-const APP_VERSION = '0.0.1-beta.1';
+const APP_VERSION = '0.0.2-beta.1';
 
 /** Same folding rules as repository.rs `casefold`. */
 function casefold(value: string) {
