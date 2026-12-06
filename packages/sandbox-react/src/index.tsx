@@ -68,8 +68,10 @@ function legendFieldFor(d: DatasetDescriptor | undefined, v: VisualizationSpec |
   const ranking = v.kind === 'bar' && xField !== undefined && !xField.ordered;
   return d.presentation?.filters?.map(item => d.fields.find(field => field.id === item.fieldId)).find(field => field && visualizationDimensions(v).includes(field.id) && (v.kind === 'pie' || ranking || field.id !== v.x) && field.filters.includes('in'));
 }
-class ChartBoundary extends Component<{ children: ReactNode; fallback: string }, { failed: boolean }> {
+class ChartBoundary extends Component<{ children: ReactNode; fallback: string; resetKey: string }, { failed: boolean }> {
   state = { failed: false };
+  // Retry after a failure when the analysis changes, without recreating a healthy chart.
+  componentDidUpdate(previous: { resetKey: string }) { if (this.state.failed && previous.resetKey !== this.props.resetKey) this.setState({ failed: false }); }
   static getDerivedStateFromError() { return { failed: true }; }
   render() { return this.state.failed ? <p role="alert">{this.props.fallback}</p> : this.props.children; }
 }
@@ -167,7 +169,9 @@ export function Sandbox({ provider, store, host, locale: requestedLocale = 'en-U
     if (!load) return;
     const prior = sessionRef.current;
     const controller = new AbortController();
-    setLoading(true); setSession(null); setResult(null); setIssue(null); setNotice('');
+    // Opening another analysis of the same dataset keeps the current one on screen (inert) until it is ready.
+    const keep = prior?.descriptor.id === load.datasetId;
+    setLoading(true); if (!keep) { setSession(null); setResult(null); } setIssue(null); setNotice('');
     void (async () => {
       const descriptor = await provider.describeDataset({ datasetId: load.datasetId, locale }, controller.signal);
       assertDataset(descriptor);
@@ -200,8 +204,8 @@ export function Sandbox({ provider, store, host, locale: requestedLocale = 'en-U
         setActiveView(document || model ? matchingView(descriptor, visualization, filters)?.id ?? '' : descriptor.presentation?.views?.[0]?.id ?? descriptor.id);
         setExpandedFilter(null); setActivePreset('');
         setTitle(nextTitle);
-        if (model) { setModelId(model.id); setNotice('modelLoaded'); setGalleryOpen(false); }
-        else if (document) { setNotice('loaded'); setGalleryOpen(false); }
+        if (model) { setModelId(model.id); setNotice('modelLoaded'); }
+        else if (document) setNotice('loaded');
       }
     })().catch(e => { if (!controller.signal.aborted) setIssue(describeError(tRef.current, e)); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
@@ -234,8 +238,13 @@ export function Sandbox({ provider, store, host, locale: requestedLocale = 'en-U
     return () => { clearTimeout(timer); controller.abort(); };
   }, [session, provider]);
 
+  // Refreshing after a save keeps the current lists on screen; only another store clears them.
+  const listedStore = useRef<AnalysisStore | undefined>(undefined);
   useEffect(() => {
-    const controller = new AbortController(); setSavedList([]); setSavedId('');
+    if (listedStore.current !== store) { listedStore.current = store; setSavedList([]); setModelList([]); }
+  }, [store]);
+  useEffect(() => {
+    const controller = new AbortController(); setSavedId('');
     if (store) void store.list(controller.signal).then(items => {
       assertAnalysisList(items);
       if (!controller.signal.aborted) { setSavedList(items); setSavedId(items[0]?.id ?? ''); }
@@ -243,7 +252,7 @@ export function Sandbox({ provider, store, host, locale: requestedLocale = 'en-U
     return () => controller.abort();
   }, [store, storeRevision]);
   useEffect(() => {
-    const controller = new AbortController(); setModelList([]); setModelId(''); setModelListError(''); setModelsLoading(Boolean(modelStore));
+    const controller = new AbortController(); setModelId(''); setModelListError(''); setModelsLoading(Boolean(modelStore));
     if (modelStore) void modelStore.list(controller.signal).then(items => {
       assertAnalysisList(items); if (!controller.signal.aborted) { setModelList(items); setModelId(items.find(m => m.id === sessionRef.current?.model?.id)?.id ?? ''); }
     }).catch(e => { if (!controller.signal.aborted) setModelListError(describeError(tRef.current, e).message); })
@@ -258,10 +267,14 @@ export function Sandbox({ provider, store, host, locale: requestedLocale = 'en-U
 
   // The newest result for the current configuration, or (while a new query runs) the previous one, dimmed.
   const current = result?.session === session ? result : null;
+  // It also stays while another saved analysis of the same dataset and provider is being opened.
   const lastShown = useRef<ResultState | null>(null);
+  const lastShownProvider = useRef(provider);
   if (current) lastShown.current = current;
-  if (lastShown.current && (!session || lastShown.current.session.descriptor.id !== session.descriptor.id)) lastShown.current = null;
-  const stale = !current && (querying || loading) && !issue ? lastShown.current : null;
+  if (lastShown.current && (lastShownProvider.current !== provider || (session ?? load) && lastShown.current.session.descriptor.id !== (session?.descriptor.id ?? load?.datasetId))) lastShown.current = null;
+  lastShownProvider.current = provider;
+  // A configured session without a result always has a query pending, even before the query effect has started.
+  const stale = !current && !issue ? lastShown.current : null;
   const shown = current ?? stale;
   const shownKind = shown?.session.visualization.kind;
   const complete = current?.result.complete === true;
@@ -417,7 +430,7 @@ export function Sandbox({ provider, store, host, locale: requestedLocale = 'en-U
     markClean(editableKey(base.descriptor.id, nextTitle, next.visualization, next.filters), next.filters);
     setTitle(nextTitle); setModelId(''); setActivePreset(preset.id); setActiveView(matchingView(base.descriptor, next.visualization, next.filters)?.id ?? '');
     setIssue(null);
-    if (!quiet) { setNotice('presetApplied'); setGalleryOpen(false); }
+    if (!quiet) setNotice('presetApplied');
   }
   // The very first untouched view of a dataset can start from a host preset.
   const initialApplied = useRef(false);
@@ -463,7 +476,7 @@ export function Sandbox({ provider, store, host, locale: requestedLocale = 'en-U
       const response = canStoreV3 ? await store.modelsV3!.save(document, document.revision, controller.signal) : document.documentVersion === 2 ? await store.models!.save(document, document.revision, controller.signal) : undefined;
       const saved = parseSavedModelDocument(response, session.descriptor);
       if (saved.revision === null || saved.revision === document.revision || JSON.stringify({ ...saved, revision: document.revision }) !== JSON.stringify(document)) throw new Error('Store changed model content');
-      if (!controller.signal.aborted && sessionRef.current === original) { setSession({ ...original, model: saved, saved: undefined }); markClean(editableKey(original.descriptor.id, saved.title, original.visualization, original.filters), original.filters); setTitle(saved.title); setNotice('modelSaved'); setStoreRevision(n => n + 1); }
+      if (!controller.signal.aborted && sessionRef.current === original) { setSession({ ...original, model: saved, saved: undefined }); markClean(editableKey(original.descriptor.id, saved.title, original.visualization, original.filters), original.filters); setTitle(saved.title); setActivePreset(''); setNotice('modelSaved'); setStoreRevision(n => n + 1); }
     } catch (e) { if (!controller.signal.aborted) fail(e); }
     finally { if (operation.current === controller) { setWorking(false); operation.current = null; } }
   }
@@ -513,6 +526,8 @@ export function Sandbox({ provider, store, host, locale: requestedLocale = 'en-U
   }
   const openSave = () => setSaveDialog({ asNew: !session?.model, name: title, saveFilters: session?.model?.saveFilters ?? true, saveDataSelection: session?.model?.saveDataSelection ?? true });
   const presets = host?.presets ?? [];
+  // The user's own analyses sit next to the ready-made ones; built-in defaults stay in the manager.
+  const galleryItems = [...modelList.filter(item => !host?.defaultModelIds?.includes(item.id)), ...savedList.map(item => ({ ...item, id: `legacy:${item.id}` }))].sort((a, b) => a.title.localeCompare(b.title, locale, { numeric: true }) || (a.id < b.id ? -1 : 1));
   const busy = loading || querying || working;
   const advancedCount = session ? session.filters.filter(f => !(d?.presentation?.filters ?? []).some(item => item.fieldId === f.fieldId) && f.fieldId !== d?.capabilities.multiSelection?.fieldId && f.fieldId !== primaryField?.id).length : 0;
   const userFilterCount = session ? session.filters.filter(f => f.fieldId !== primaryField?.id && f.fieldId !== d?.capabilities.multiSelection?.fieldId).length : 0;
@@ -520,11 +535,11 @@ export function Sandbox({ provider, store, host, locale: requestedLocale = 'en-U
   return <section className="rds-sandbox" aria-label={t('sandbox')} aria-busy={busy} lang={locale}>
     {confirmation && <ConfirmDialog t={t} kind={confirmation.kind} detail={confirmation.title} onAnswer={ok => { confirmation.resolve(ok); setConfirmation(null); }} />}
     {saveDialog && <SaveDialog t={t} uid={uid} currentTitle={session?.model?.title} value={saveDialog} onChange={setSaveDialog} onCancel={() => setSaveDialog(null)} onConfirm={() => { const choice = saveDialog; setSaveDialog(null); void saveModel(choice.asNew, choice.asNew ? choice.name : title, choice.saveFilters, choice.saveDataSelection); }} />}
-    {modelsDialog && <Modal label={t('models')} onClose={() => setModelsDialog(false)}><ModelManager t={t} items={[...modelList, ...savedList.map(item => ({ ...item, id: `legacy:${item.id}` }))]} onOpen={id => { setModelsDialog(false); void restore(!id.startsWith('legacy:'), id.startsWith('legacy:') ? id.slice(7) : id); }} onDelete={id => { setModelsDialog(false); void deleteModel(id); }} onRefresh={() => setStoreRevision(n => n + 1)} onRestoreDefaults={host?.restoreDefaultModels ? () => void restoreDefaults() : undefined} onNew={() => { setModelsDialog(false); void (async () => { if (!d) { setModelsDialog(true); return; } if (dirty && !await confirmAction('discardChanges', title)) { setModelsDialog(true); return; } setLoad({ datasetId: d.id }); })(); }} canDeleteLegacy={Boolean(store?.delete)} disabled={working || loading} loading={modelsLoading} error={modelListError} activeTitle={session?.model?.title} /><button type="button" onClick={() => setModelsDialog(false)}>{t('close')}</button></Modal>}
+    {modelsDialog && <Modal variant="models" label={t('models')} onClose={() => setModelsDialog(false)}><ModelManager t={t} locale={locale} defaultModelIds={host?.defaultModelIds} onClose={() => setModelsDialog(false)} items={[...modelList, ...savedList.map(item => ({ ...item, id: `legacy:${item.id}` }))]} onOpen={id => { setModelsDialog(false); void restore(!id.startsWith('legacy:'), id.startsWith('legacy:') ? id.slice(7) : id); }} onDelete={id => { setModelsDialog(false); void deleteModel(id); }} onRefresh={() => setStoreRevision(n => n + 1)} onRestoreDefaults={host?.restoreDefaultModels ? () => void restoreDefaults() : undefined} onNew={() => { setModelsDialog(false); void (async () => { if (!d) { setModelsDialog(true); return; } if (dirty && !await confirmAction('discardChanges', title)) { setModelsDialog(true); return; } setLoad({ datasetId: d.id }); })(); }} canDeleteLegacy={Boolean(store?.delete)} disabled={working || loading} loading={modelsLoading} error={modelListError} activeId={session?.model?.id ?? (session?.saved ? `legacy:${session.saved.id}` : undefined)} /></Modal>}
     {filtersDialog && session && <Modal label={t('advancedFilters')} variant="filters" onClose={() => setFiltersDialog(false)}><FilterEditor key={session.descriptor.id} descriptor={session.descriptor} selection={session.selection} provider={provider} filters={session.filters} onChange={applyFilters} locale={locale} t={t} /><div className="rds-sb-dialog-actions"><button type="button" onClick={() => setFiltersDialog(false)}>{t('close')}</button></div></Modal>}
     {exportDialog && <ImageExportDialog t={t} pie={v?.kind === 'pie'} value={imageChoices} onChange={setImageChoices} disabled={working} onCancel={() => setExportDialog(false)} onExport={() => { setExportDialog(false); void exportImage(); }} />}
     {tableExportDialog && <TableExportDialog t={t} manifest={includeManifest} onManifest={setIncludeManifest} onCancel={() => setTableExportDialog(false)} onExport={() => { setTableExportDialog(false); void exportCsv(includeManifest); }} />}
-    <div className={`rds-sb-layout${configOpen ? '' : ' rds-sb-config-closed'}`} inert={Boolean(confirmation || saveDialog || modelsDialog || exportDialog || tableExportDialog || filtersDialog)}>
+    <div className={`rds-sb-layout${configOpen ? '' : ' rds-sb-config-closed'}`} inert={Boolean(loading && session || confirmation || saveDialog || modelsDialog || exportDialog || tableExportDialog || filtersDialog)}>
       <h2 className="rds-sb-sr">{t('builder')}</h2>
       <header className="rds-sb-header">
         <div ref={targets.title} className="rds-sb-title-row">
@@ -542,7 +557,7 @@ export function Sandbox({ provider, store, host, locale: requestedLocale = 'en-U
           <button ref={targets.configToggle} className="rds-sb-config-toggle" type="button" aria-pressed={configOpen} aria-controls={`${uid}-config`} onClick={() => setConfigOpen(open => !open)}><Icon name="settings" />{t('configure')}</button>
         </div>
       </header>
-      {presets.length > 0 && session && <PresetGallery presets={presets} locale={locale} t={t} open={galleryOpen} onToggle={setGalleryOpen} onApply={preset => void startPreset(preset)} activeId={activePreset} disabled={working || loading} targetRef={targets.presets} />}
+      {presets.length > 0 && Boolean(catalog?.length) && <PresetGallery presets={presets} saved={galleryItems} onOpenSaved={id => void restore(!id.startsWith('legacy:'), id.startsWith('legacy:') ? id.slice(7) : id)} activeSavedId={session?.model?.id ?? (session?.saved ? `legacy:${session.saved.id}` : undefined)} locale={locale} t={t} open={galleryOpen} onToggle={setGalleryOpen} onApply={preset => void startPreset(preset)} activeId={activePreset} disabled={working || loading} targetRef={targets.presets} />}
       <div ref={targets.filters} className="rds-sb-filterbar" role="group" aria-label={t('filters')}>
         {catalog === null ? <p role="status">{t('loading')}</p> : catalog.length === 0 ? <p className="rds-sb-empty">{t('empty')}</p> : catalog.length > 1 ? <label className="rds-sb-inline-select">{t('dataset')}<select disabled={working || loading} value={load?.datasetId ?? ''} onChange={e => void requestLoad({ datasetId: e.target.value })}>{catalog.map(item => <option key={item.id} value={item.id}>{localize(item.label, locale)}</option>)}</select></label> : null}
         {primaryField && provider.facet && !d?.capabilities.multiSelection && <div ref={targets.seasons} className="rds-sb-scope"><label className="rds-sb-inline-select">{localize(primaryField.label, locale)}<select disabled={working || scopes.loading || !scopeOptions.length} value={primaryValues.length ? JSON.stringify(primaryValues[0]) : ''} onChange={e => changeScope(e.target.value)}>{!primaryValues.length && <option value="">{t(primaryFilter ? 'advancedFilters' : 'all')}</option>}{primaryValues.length > 0 && !scopeOptions.some(item => item.value === primaryValues[0]) && <option value={JSON.stringify(primaryValues[0])}>{fieldValueLabel(primaryField, primaryValues[0]!, locale)}</option>}{scopeOptions.map(item => <option key={JSON.stringify(item.value)} value={JSON.stringify(item.value)}>{fieldValueLabel(primaryField, item.value, locale, item.label)}</option>)}</select></label>{scopes.page?.nextCursor && <button type="button" disabled={scopes.loading || scopeOptions.length >= 1000} onClick={scopes.more}>{t('more')}</button>}{scopes.error && <p role="alert">{t('error')}</p>}</div>}
@@ -570,7 +585,7 @@ export function Sandbox({ provider, store, host, locale: requestedLocale = 'en-U
             {shown?.result.rows.length === 0 && shownKind !== 'table' && <p role="status">{t('noRows')}</p>}
             {chart && 'model' in chart && chart.model.series.length > 12 && <p className="rds-sb-muted" role="note">{t('manySeries')}</p>}
             {chart && 'model' in chart && Boolean(chart.model.omitted) && <p className="rds-sb-muted" role="status">{t('omitted')}: {chart.model.omitted}</p>}
-            {displayedChart && shownKind !== 'table' && ('error' in displayedChart ? <div className="rds-sb-issue" role="alert"><span>{displayedChart.error.message}</span>{displayedChart.error.action && <button type="button" onClick={() => runIssueAction(displayedChart.error.action!)}>{displayedChart.error.action.label}</button>}</div> : ChartRenderer ? <figure className="rds-sb-chart"><ChartBoundary key={`${legendContext}-${locale}`} fallback={t('error')}><ChartRenderer model={displayedChart.model} locale={locale} unifyLegends={v?.unifyLegends} onVisibleModelChange={visible => { visibleChart.current = { source: displayedChart.model, visible }; }} legendSelection={legendField && session && legendFacets.page ? { fieldId: legendField.id, referenceModel, options: legendFacets.page.values.map(item => ({ value: item.value, label: fieldValueLabel(legendField, item.value, locale, item.label) })), selected: legendValues, disabled: working, onToggle: value => {
+            {displayedChart && shownKind !== 'table' && ('error' in displayedChart ? <div className="rds-sb-issue" role="alert"><span>{displayedChart.error.message}</span>{displayedChart.error.action && <button type="button" onClick={() => runIssueAction(displayedChart.error.action!)}>{displayedChart.error.action.label}</button>}</div> : ChartRenderer ? <figure className="rds-sb-chart"><ChartBoundary resetKey={`${legendContext}-${locale}`} fallback={t('error')}><ChartRenderer model={displayedChart.model} locale={locale} unifyLegends={v?.unifyLegends} onVisibleModelChange={visible => { visibleChart.current = { source: displayedChart.model, visible }; }} legendSelection={legendField && session && legendFacets.page ? { fieldId: legendField.id, referenceModel, options: legendFacets.page.values.map(item => ({ value: item.value, label: fieldValueLabel(legendField, item.value, locale, item.label) })), selected: legendValues, disabled: working, onToggle: value => {
               if (working || !legendFacets.page?.values.some(item => item.value === value)) return;
               const selected = legendFilter?.op === 'in' ? legendFilter.values : [];
               const values = selected.includes(value) ? selected.filter(item => item !== value) : [...selected, value];
@@ -578,7 +593,7 @@ export function Sandbox({ provider, store, host, locale: requestedLocale = 'en-U
               if (values.length > maximum) { setIssue({ message: t('selectionLimit') }); return; }
               applyFilters([...session.filters.filter(f => f.fieldId !== legendField.id), ...(values.length ? [{ fieldId: legendField.id, op: 'in' as const, values }] : [])], true);
             } } : undefined} /></ChartBoundary><figcaption className="rds-sb-sr">{t('chartHelp')}</figcaption></figure> : null)}
-            {shownKind === 'table' && shown && <ResultTable descriptor={shown.session.descriptor} visualization={shown.session.visualization} unifiedEvents={Boolean(shown.query.unifyEvents)} result={shown.result} configuration={v?.table} onConfiguration={table => update({ table })} editable={!stale} page={page} setPage={setPage} locale={locale} t={t} uid={`${uid}-main`} />}
+            {shownKind === 'table' && shown && <ResultTable descriptor={shown.session.descriptor} visualization={shown.session.visualization} unifiedEvents={Boolean(shown.query.unifyEvents)} result={shown.result} configuration={(stale ? shown.session.visualization : v)?.table} onConfiguration={table => update({ table })} editable={!stale} page={page} setPage={setPage} locale={locale} t={t} uid={`${uid}-main`} />}
             {!shown && !displayedChart && !issue && <div className="rds-sb-chart-placeholder">{busy ? t('loading') : t('chooseDataset')}</div>}
           </div>
           {d && session && <details className="rds-sb-provenance"><summary>{t('provenance')}</summary><ul>{d.sources.map((source, i) => <li key={i}>{source.name} — {source.attribution} — {source.license}</li>)}</ul><p>{t('pinned')}</p><ul>{session.selection.revisions.map(r => <li key={r.partitionId}>{r.partitionId}: #{r.revisionId}{r.sourceDataAt ? ` · ${r.sourceDataAt}` : ''}</li>)}</ul>{d.limitations.length > 0 && <><h3>{t('limitations')}</h3><ul>{d.limitations.map((limitation, i) => <li key={i}>{localize(limitation, locale)}</li>)}</ul></>}</details>}

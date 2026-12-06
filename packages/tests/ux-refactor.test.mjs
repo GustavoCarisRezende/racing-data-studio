@@ -114,9 +114,11 @@ test('sandbox UI: initial preset, gallery, chip popovers and an actionable error
   assert.equal(queries.at(-1).window.profileId, 'driver-all-sessions-v1');
   assert.ok(!document.body.textContent.includes('Changes not yet saved'), 'the initial preset is a clean starting point');
   assert.equal(document.querySelectorAll('.rds-sb-preset').length, f1Presets.length);
-  const ranking = [...document.querySelectorAll('.rds-sb-preset')].find(b => b.textContent.startsWith('Driver ranking'));
+  const ranking = [...document.querySelectorAll('.rds-sb-preset')].find(b => b.textContent === 'Driver ranking');
+  assert.ok(ranking, 'items show only the icon and the title');
+  assert.equal(ranking.title, 'Total points per driver in the selected seasons.', 'the description stays available as a tooltip');
   await act(async () => ranking.click()); await settle();
-  assert.equal(document.querySelector('.rds-sb-presets').open, false, 'gallery collapses after choosing');
+  assert.equal(document.querySelector('.rds-sb-presets').open, true, 'choosing an analysis never collapses the gallery');
   assert.equal(queries.at(-1).dimensions[0], 'driver');
   assert.equal(model.xOrdered, false);
   // Chips open as popovers and close when clicking elsewhere.
@@ -233,3 +235,55 @@ test('the Y axis name stays above the plot even when smaller values are drawn on
   assert.equal(toEChartsOption(base).yAxis.nameLocation, 'end');
   assert.equal(toEChartsOption({ ...base, yInverse: true }).yAxis.nameLocation, 'start', 'an inverted axis starts at the top');
 });
+
+test('sandbox UI: saved analyses sit in the gallery, open with one click and keep the screen steady', async () => withDom(async ({ root, settle }) => {
+  const { createMemoryStore, createMemoryModelStore } = await import('../examples/memory-provider.mjs');
+  const { restoreSyntheticModels } = await import('../examples/synthetic-models.mjs');
+  const { provider, d } = await f1Session();
+  const store = { ...createMemoryStore(d), modelsV3: createMemoryModelStore(d, 3) };
+  await restoreSyntheticModels(d, store, 'en-US');
+  const defaultModelIds = (await store.modelsV3.list()).map(item => item.id);
+  let hold;
+  const resolve = provider.resolveSelection.bind(provider);
+  provider.resolveSelection = async (...args) => { if (hold) await hold; return resolve(...args); };
+  const Renderer = () => createElement('div', { className: 'chart' });
+  await act(async () => root.render(createElement(Sandbox, { provider, store, host: { presets: f1Presets, defaultModelIds }, ChartRenderer: Renderer, initialPresetId: 'f1-driver-ranking', locale: 'en-US' }))); await settle();
+  const items = () => [...document.querySelectorAll('.rds-sb-preset')];
+  const item = text => items().find(b => b.textContent === text);
+  const button = text => [...document.querySelectorAll('button')].find(b => b.textContent === text);
+  assert.equal(items().length, f1Presets.length, 'built-in defaults do not duplicate the ready-made analyses');
+  await act(async () => button('Save').click()); await settle();
+  const name = document.querySelector('.rds-sb-save-name input');
+  await act(async () => { Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set.call(name, 'My ranking'); name.dispatchEvent(new window.Event('input', { bubbles: true })); });
+  await act(async () => button('Confirm').click()); await settle();
+  assert.equal(item('My ranking').getAttribute('aria-pressed'), 'true', 'a new analysis appears at once, already selected');
+  assert.equal(items().filter(b => b.getAttribute('aria-pressed') === 'true').length, 1);
+  await act(async () => item('Points table').click()); await settle();
+  assert.equal(item('My ranking').getAttribute('aria-pressed'), 'false');
+  let release; hold = new Promise(done => { release = done; });
+  await act(async () => item('My ranking').click()); await settle();
+  assert.ok(item('My ranking') && document.querySelector('tbody tr') && document.querySelector('.rds-sb-config') && document.querySelector('.rds-sb-quick-filter'), 'nothing disappears while it opens');
+  assert.ok(document.querySelector('.rds-sb-layout').inert !== false, 'the outgoing analysis cannot be edited meanwhile');
+  hold = undefined; release(); await settle();
+  assert.equal(document.querySelector('.rds-sb-title input').value, 'My ranking');
+  assert.equal(item('My ranking').getAttribute('aria-pressed'), 'true');
+  assert.ok(document.querySelector('.chart') && !document.querySelector('.rds-sb-stale'));
+  assert.equal(document.querySelector('.rds-sb-presets').open, true);
+}));
+
+test('renderer redraws only when the drawing changes, not for equal data in new objects', async () => withDom(async ({ dom, root }) => {
+  const { EChartsRenderer } = await import('@rds/sandbox-echarts');
+  const echarts = await import('echarts/core.js');
+  Object.defineProperty(dom.window.HTMLElement.prototype, 'clientWidth', { configurable: true, get: () => 640 });
+  Object.defineProperty(dom.window.HTMLElement.prototype, 'clientHeight', { configurable: true, get: () => 300 });
+  dom.window.HTMLCanvasElement.prototype.getContext = () => ({ measureText: text => ({ width: String(text).length * 7 }) });
+  const model = { kind: 'line', title: 'A', description: 'A', xLabel: 'X', yLabel: 'Y', categories: [{ key: '1', label: '1' }], series: [{ id: 'a', label: 'A', values: [1] }] };
+  const render = next => act(async () => root.render(createElement(EChartsRenderer, { model: next, locale: 'en-US' })));
+  await render(model);
+  const chart = echarts.getInstanceByDom(document.querySelector('.rds-sb-chart-surface'));
+  let draws = 0; const setOption = chart.setOption.bind(chart); chart.setOption = (...args) => { draws++; return setOption(...args); };
+  await render({ ...structuredClone(model), title: 'Renamed', description: 'Renamed' });
+  assert.equal(draws, 0);
+  await render({ ...model, series: [{ id: 'a', label: 'A', values: [2] }] });
+  assert.equal(draws, 1);
+}));

@@ -2,7 +2,7 @@
 const en = {
   // Layout and navigation
   sandbox: 'Data sandbox', configuration: 'Settings', configure: 'Settings', result: 'Result', loading: 'Loading…', updating: 'Updating…',
-  presetsTitle: 'Ready-made analyses', presetsHint: 'Start from a question, then adjust filters and settings.', presetApplied: 'Analysis ready. Adjust the filters or settings as you like.', presetUnavailable: 'This analysis is not available for the imported data.',
+  presetsTitle: 'Ready-made and saved analyses', presetsHint: 'Start from a ready-made one or open one you saved (★).', savedByYou: 'Saved by you', presetApplied: 'Analysis ready. Adjust the filters or settings as you like.', presetUnavailable: 'This analysis is not available for the imported data.',
   datasets: 'Datasets', dataset: 'Dataset', empty: 'No imported data yet. Import a season to start analysing.', noFields: 'No compatible measures are available.', chooseDataset: 'Choose an available dataset to begin.',
   visualizationType: 'Chart type', fields: 'What to show', sectionCalculation: 'Calculation', sectionAppearance: 'Appearance', comparisonSection: 'Comparison',
   // Fields
@@ -27,9 +27,9 @@ const en = {
   decimalHint: 'Use a dot as the decimal separator (for example 1.25).', datetimeHint: 'Use an ISO timestamp with a timezone (for example 2026-01-01T00:00:00Z).',
   // Models
   models: 'Saved analyses', saveModel: 'Save', saveChoice: 'Save analysis', updateSelected: 'Update', newModel: 'Save as a new analysis', newName: 'Name', saveFiltersOption: 'Remember filters', saveDataSelectionOption: 'Remember selected seasons',
-  modelSaved: 'Analysis saved.', modelDeleted: 'Analysis deleted.', modelLoaded: 'Analysis opened with the latest imported data.', deleteModel: 'Delete analysis', editModel: 'Open analysis', viewModel: 'Open analysis', editingModel: 'Open', noModels: 'No saved analyses yet.',
+  modelSaved: 'Analysis saved.', modelDeleted: 'Analysis deleted.', modelLoaded: 'Analysis opened with the latest imported data.', deleteModel: 'Delete analysis', editModel: 'Open analysis', viewModel: 'Open analysis', editingModel: 'Open', noModels: 'No saved analyses yet. Build a chart and choose Save to keep it here.', ownAnalyses: 'Saved by you', includedAnalyses: 'Included with the app', includedHint: 'Comes with the app', savedOn: 'Saved on',
   createVisualization: 'New blank analysis', rename: 'Rename', manageModels: 'More options', refreshModels: 'Refresh list', restoreDefaults: 'Restore the default analyses', defaultsRestored: 'Default analyses restored. Your analyses were kept.',
-  modelManagementHelp: 'Rename an analysis by editing its title, then Save. Restoring defaults only adds the missing ones.', defaultModel: 'Default analysis', legacyDeleteUnavailable: 'Older analyses cannot be deleted here.',
+  modelManagementHelp: 'Rename an analysis by editing its title, then Save.', restoreDefaultsHelp: 'Restoring defaults only adds the missing ones.', defaultModel: 'Default analysis', legacyDeleteUnavailable: 'Older analyses cannot be deleted here.',
   titleLimit: 'Names can have at most 30 characters. Existing longer names are kept unchanged.', chooseModel: 'Choose an analysis to open', datasetViews: 'Views',
   latest: 'Opens with the most recent imported data.', discardChanges: 'Discard unsaved changes?', confirm: 'Confirm', cancel: 'Cancel', close: 'Close', unsaved: 'Changes not yet saved',
   modelUnavailable: 'Saving analyses is not available here.', legacySaveUnavailable: 'This configuration cannot be saved here.', modelV3Unavailable: 'This analysis uses features that this version cannot save.',
@@ -69,7 +69,7 @@ const en = {
 type Key = keyof typeof en;
 const pt: Record<Key, string> = {
   sandbox: 'Sandbox de dados', configuration: 'Configurações', configure: 'Configurar', result: 'Resultado', loading: 'Carregando…', updating: 'Atualizando…',
-  presetsTitle: 'Análises prontas', presetsHint: 'Comece por uma pergunta e depois ajuste filtros e configurações.', presetApplied: 'Análise pronta. Ajuste os filtros ou configurações como quiser.', presetUnavailable: 'Esta análise não está disponível para os dados importados.',
+  presetsTitle: 'Análises prontas e salvas', presetsHint: 'Comece por uma pronta ou abra uma que você salvou (★).', savedByYou: 'Salva por você', presetApplied: 'Análise pronta. Ajuste os filtros ou configurações como quiser.', presetUnavailable: 'Esta análise não está disponível para os dados importados.',
   datasets: 'Conjuntos de dados', dataset: 'Conjunto de dados', empty: 'Ainda não há dados importados. Importe uma temporada para começar a analisar.', noFields: 'Não há medidas compatíveis disponíveis.', chooseDataset: 'Escolha um conjunto de dados disponível para começar.',
   visualizationType: 'Tipo de gráfico', fields: 'O que mostrar', sectionCalculation: 'Cálculo', sectionAppearance: 'Aparência', comparisonSection: 'Comparação',
   x: 'Eixo X', metric: 'Medida', aggregation: 'Cálculo', aggregationFunction: 'Como combinar os valores', series: 'Uma série por', comparison: 'Comparar por', none: 'Nenhum',
@@ -89,9 +89,9 @@ const pt: Record<Key, string> = {
   facetLimit: 'Refine a busca: até 1000 valores são exibidos e 200 podem ser selecionados.', invalidFilter: 'Informe um valor válido para este campo.',
   decimalHint: 'Use ponto como separador decimal (por exemplo 1.25).', datetimeHint: 'Use um instante ISO com fuso (por exemplo 2026-01-01T00:00:00Z).',
   models: 'Análises salvas', saveModel: 'Salvar', saveChoice: 'Salvar análise', updateSelected: 'Atualizar', newModel: 'Salvar como nova análise', newName: 'Nome', saveFiltersOption: 'Lembrar filtros', saveDataSelectionOption: 'Lembrar temporadas selecionadas',
-  modelSaved: 'Análise salva.', modelDeleted: 'Análise excluída.', modelLoaded: 'Análise aberta com os dados importados mais recentes.', deleteModel: 'Excluir análise', editModel: 'Abrir análise', viewModel: 'Abrir análise', editingModel: 'Aberta', noModels: 'Nenhuma análise salva ainda.',
+  modelSaved: 'Análise salva.', modelDeleted: 'Análise excluída.', modelLoaded: 'Análise aberta com os dados importados mais recentes.', deleteModel: 'Excluir análise', editModel: 'Abrir análise', viewModel: 'Abrir análise', editingModel: 'Aberta', noModels: 'Nenhuma análise salva ainda. Monte um gráfico e clique em Salvar para guardá-lo aqui.', ownAnalyses: 'Salvas por você', includedAnalyses: 'Incluídas no app', includedHint: 'Vem com o app', savedOn: 'Salva em',
   createVisualization: 'Nova análise em branco', rename: 'Renomear', manageModels: 'Mais opções', refreshModels: 'Atualizar lista', restoreDefaults: 'Restaurar as análises padrão', defaultsRestored: 'Análises padrão restauradas. Suas análises foram mantidas.',
-  modelManagementHelp: 'Para renomear, edite o título da análise e clique em Salvar. Restaurar padrões só adiciona as que estiverem faltando.', defaultModel: 'Análise padrão', legacyDeleteUnavailable: 'Análises antigas não podem ser excluídas aqui.',
+  modelManagementHelp: 'Para renomear, edite o título da análise e clique em Salvar.', restoreDefaultsHelp: 'Restaurar padrões só adiciona as que estiverem faltando.', defaultModel: 'Análise padrão', legacyDeleteUnavailable: 'Análises antigas não podem ser excluídas aqui.',
   titleLimit: 'Nomes podem ter até 30 caracteres. Nomes maiores já existentes são mantidos.', chooseModel: 'Escolha uma análise para abrir', datasetViews: 'Visões',
   latest: 'Abre com os dados importados mais recentes.', discardChanges: 'Descartar alterações não salvas?', confirm: 'Confirmar', cancel: 'Cancelar', close: 'Fechar', unsaved: 'Alterações ainda não salvas',
   modelUnavailable: 'Não é possível salvar análises aqui.', legacySaveUnavailable: 'Esta configuração não pode ser salva aqui.', modelV3Unavailable: 'Esta análise usa recursos que esta versão não consegue salvar.',
