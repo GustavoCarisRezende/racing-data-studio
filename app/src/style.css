@@ -401,11 +401,18 @@ button:focus-visible, select:focus-visible, dialog button:focus-visible { outlin
 .f1-home-highlight .f1-team-mark { height:20px; }
 .f1-home-rounds { flex:1; display:flex; flex-direction:column; }
 .f1-home-rounds h2 small { margin-left:6px; color:#aab4c3; font-size:13px; font-weight:400; }
-.f1-round-grid { flex:1; list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(auto-fill,minmax(126px,1fr)); grid-auto-rows:minmax(48px,auto); gap:8px; }
+.f1-round-grid { flex:1; list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); grid-auto-rows:minmax(48px,auto); gap:8px; }
 .f1-round-grid button { display:flex; flex-direction:column; justify-content:center; gap:2px; width:100%; height:100%; padding:6px 8px; font:inherit; font-size:13px; font-weight:600; text-align:left; color:#f6f7f9; background:#141b25; border:1px solid #2f3a49; border-left:4px solid #39434f; border-radius:8px; cursor:pointer; }
 .f1-round-grid button:hover { background:#222c3a; }
 .f1-round-grid span, .f1-round-grid small { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .f1-round-grid small { color:#c5cedb; font-size:12px; font-weight:400; }
+.f1-round-stage { display:flex; justify-content:space-between; gap:8px; width:100%; }
+.f1-round-stage small:last-child { flex:none; color:#8f9db0; }
+.f1-round-grid .f1-round-team { display:none; color:#aab4c3; }
+.f1-home-rounds { container-type:inline-size; }
+/* Wide screens: always four rows, so each card is long enough for the full name. Tall ones also show the team. */
+@container (min-width:900px) { .f1-round-grid { grid-template-columns:repeat(var(--round-columns),minmax(0,1fr)); } .f1-round-grid button { padding:6px 12px; font-size:14px; } }
+@media (min-height:1260px) { .f1-round-grid .f1-round-team { display:block; } }
 .f1-round-grid button[data-pending] { color:#aab4c3; font-weight:400; background:none; border-style:dashed; }
 .f1-home-update { font:inherit; font-size:13px; color:#f6f7f9; background:#1a212c; border:1px solid #465060; border-radius:8px; padding:6px 12px; cursor:pointer; }
 .f1-home-update:hover:not(:disabled) { border-color:#ff5470; }

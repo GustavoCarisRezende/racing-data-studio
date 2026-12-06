@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import type { CSSProperties } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import type { AnalysisPreset } from '@rds/sandbox-contracts';
 import { Icon } from '@rds/sandbox-react/icons';
@@ -231,9 +232,13 @@ export function HomeView({ t, locale, seasons, year: requestedYear, onYearChange
         </div>
         <article className="f1-card f1-home-rounds">
           <h2>{t('homeRoundsTitle')} {summary && <small>{summary.eventsWithResults}/{summary.events}</small>}</h2>
-          {!summary ? <p className="f1-muted">{placeholder}</p> : <ol className="f1-round-grid">{summary.rounds.map(({ event, winner }) => {
-            const label = winner ? winner.Driver?.familyName ?? driverName(winner.Driver) : formatDate(raceDay(event), locale).replace(/^\d{4}\/|\/\d{4}$/, '');
-            return <li key={event.round}><button type="button" data-pending={!winner || undefined} style={{ borderLeftColor: winner ? teamColor(winner.Constructor?.constructorId ?? '') ?? '#5a6679' : undefined }} title={`${event.raceName}${winner ? ` · ${t('homeWinner')}: ${driverName(winner.Driver)}` : ''}`} onClick={() => onOpenEvent(year, event.round)}><small>R{event.round} · {stageName(event.raceName)}</small><span>{label}</span></button></li>;
+          {!summary ? <p className="f1-muted">{placeholder}</p> : <ol className="f1-round-grid" style={{ '--round-columns': Math.max(4, Math.ceil(summary.rounds.length / 4)) } as CSSProperties}>{summary.rounds.map(({ event, winner }) => {
+            const day = formatDate(raceDay(event), locale).replace(/^\d{4}\/|\/\d{4}$/, '');
+            return <li key={event.round}><button type="button" data-pending={!winner || undefined} style={{ borderLeftColor: winner ? teamColor(winner.Constructor?.constructorId ?? '') ?? '#5a6679' : undefined }} title={`${event.raceName}${winner ? ` · ${t('homeWinner')}: ${driverName(winner.Driver)}` : ''}`} onClick={() => onOpenEvent(year, event.round)}>
+              <span className="f1-round-stage"><small>R{event.round} · {stageName(event.raceName)}</small><small>{day}</small></span>
+              <span>{winner ? driverName(winner.Driver) : '—'}</span>
+              {winner && <small className="f1-round-team">{winner.Constructor?.name}</small>}
+            </button></li>;
           })}</ol>}
         </article>
         {syncError}
