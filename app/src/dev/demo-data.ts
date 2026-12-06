@@ -65,6 +65,17 @@ const SWAPS: Record<number, { fromRound: number; a: string; b: string }> = {
   2025: { fromRound: 13, a: 'paula_mendes', b: 'rafael_costa' },
 };
 
+/** English versions of the fictional names, so documentation screenshots match their language. */
+const ENGLISH_TEAMS: Record<string, string> = { red_bull: 'Bull Racing Team', ferrari: 'Rossa Racing', mclaren: 'Papaya Racing', mercedes: 'Silver Arrow', aston_martin: 'British Green', alpine: 'Alpine Blue', williams: 'Grove Racing', rb: 'Faenza Racing', sauber: 'Hinwil Motorsport', haas: 'Kannapolis Racing' };
+const ENGLISH_EVENTS: readonly [name: string, circuit: string][] = [
+  ['Aurora', 'Aurora Park Circuit'], ['Golden Desert', 'Dunes Speedway'], ['Cherry Blossom', 'Sakura Hills Circuit'], ['China Sea', 'Lotus International Circuit'], ['Miramar', 'Miramar Speedway'], ['Emilia', 'Santerno Circuit'],
+  ['Principality', 'Harbour Circuit'], ['Catalonia', 'Montserrat Circuit'], ['Rio Grande', 'Île Verte Circuit'], ['Alpine', 'Mountain Ring'], ['Avalon', 'Silverwood Circuit'], ['Ardennes', 'Black Forest Circuit'],
+  ['Danube', 'Danubioring'], ['Low Dunes', 'North Coast Circuit'], ['Royal Park', 'Royal Park Speedway'], ['Caspian', 'Old Town Circuit'], ['Night Bay', 'Marina Night Circuit'], ['Central Texas', 'Hills Circuit'],
+  ['Highlands', 'Brothers Circuit'], ['New Interlagos', 'Serra Circuit'], ['Lights', 'Boulevard Circuit'], ['Peninsula', 'South Lusail Circuit'], ['Red Sea', 'Corniche Circuit'], ['Oasis', 'Island Circuit'],
+];
+let english = false;
+export function setDemoEnglish(value: boolean) { if (english !== value) { english = value; cache.clear(); } }
+
 type EventSeed = { name: string; circuit: string; circuitId: string; locality: string; country: string; lat: number; long: number; laps: number; time: string };
 const EVENTS: readonly EventSeed[] = [
   { name: 'Grande Prêmio de Aurora', circuit: 'Circuito Aurora Park', circuitId: 'aurora_park', locality: 'Aurora', country: 'Australia', lat: -37.84, long: 144.97, laps: 58, time: '05:00:00Z' },
@@ -126,7 +137,7 @@ function driver(seed: DriverSeed): JolpicaDriver {
 }
 function constructor(id: string): JolpicaConstructor {
   const team = DEMO_TEAMS.find(t => t.id === id)!;
-  return { constructorId: team.id, url: `https://example.invalid/teams/${team.id}`, name: team.name, nationality: team.nationality };
+  return { constructorId: team.id, url: `https://example.invalid/teams/${team.id}`, name: english ? ENGLISH_TEAMS[team.id]! : team.name, nationality: team.nationality };
 }
 function teamOf(year: number, round: number, seed: DriverSeed) {
   const swap = SWAPS[year];
@@ -154,8 +165,8 @@ export function demoCalendar(year: number): JolpicaRace[] {
     const event = EVENTS[round - 1];
     const race: JolpicaRace = {
       season: String(year), round: String(round), url: `https://example.invalid/${year}/${event.circuitId}`,
-      raceName: event.name,
-      Circuit: { circuitId: event.circuitId, url: `https://example.invalid/circuits/${event.circuitId}`, circuitName: event.circuit, Location: { lat: String(event.lat), long: String(event.long), locality: event.locality, country: event.country } },
+      raceName: english ? `${ENGLISH_EVENTS[round - 1]![0]} Grand Prix` : event.name,
+      Circuit: { circuitId: event.circuitId, url: `https://example.invalid/circuits/${event.circuitId}`, circuitName: english ? ENGLISH_EVENTS[round - 1]![1] : event.circuit, Location: { lat: String(event.lat), long: String(event.long), locality: event.locality, country: event.country } },
       date: isoDate(date), time: event.time,
     };
     if (hasSprints(year) && SPRINT_ROUNDS.has(round)) {

@@ -40,8 +40,9 @@
 - O vocabulário da UI difere do código: "versão" = snapshot, "em uso" = ativo,
   "análise salva" = modelo. Mantenha a linguagem simples nos textos para o usuário.
 - `packages/tests/`, `app/tests/` e testes dos módulos Rust cobrem limites diferentes.
-- `docs/images/` contém capturas compartilhadas com dados sintéticos (ainda mostram a
-  UI anterior). `docs/archive/` guarda revisões e handoffs datados; são históricos.
+- `docs/images/<idioma>/` tem as mesmas capturas de 1920×1080 em cada idioma, geradas por
+  `scripts/screenshots.py` com dados sintéticos. `docs/archive/` guarda revisões e handoffs
+  datados; são históricos.
 
 ## Invariantes de dados e protocolo
 
@@ -59,7 +60,7 @@
   os gates de compatibilidade; as migrations SQLite chegam ao schema 11 e rejeitam
   versões futuras. Não reinterprete documentos antigos silenciosamente.
 - Preserve a semântica das datas e horas de eventos da fonte: não as converta como
-  horários locais de metadados. Confira formatadores e testes pertinentes.
+  horários locais de metadados (só Próxima corrida, no Início, mostra horário local). Confira formatadores e testes pertinentes.
 - Reset e exclusão são irreversíveis. Execute-os somente com autorização explícita;
   use diretórios XDG isolados e dados descartáveis em testes, nunca banco pessoal.
 - Permissões IPC ficam em `app/src-tauri/capabilities/f1-main.json`; examine também
@@ -69,9 +70,8 @@
 ## UI e validação
 
 - Mantenha o comportamento da UI em português e inglês alinhado, inclusive variantes
-  e diálogos. Confirmações normalmente têm confirmar à esquerda e cancelar à direita;
-  o diálogo de opções de exportação é exceção explícita: Cancelar à esquerda, Exportar
-  à direita. Seletores nativos de arquivos são serviços da plataforma; teste seus limites.
+  e diálogos. Todo diálogo tem Cancelar discreto primeiro e Confirmar sólido por último
+  (veja a [identidade visual](IDENTIDADE_VISUAL.md)). Seletores nativos de arquivos são serviços da plataforma; teste seus limites.
 - Prefira fixtures sintéticas e evite rede real e dados de usuários em capturas/testes.
 - Mantenha assertions de DOM limitadas e compare condições booleanas quando adequado,
   evitando serializar árvores DOM grandes em falhas.

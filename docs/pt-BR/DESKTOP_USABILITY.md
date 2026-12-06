@@ -86,10 +86,13 @@ reset também remove a marca local de conclusão/dispensa do tutorial.
   Setas navegam com rolagem até a opção ativa; Enter ou clique confirmam e
   devolvem o foco ao gatilho. Escape, Tab e clique fora fecham a lista sem
   confirmar outro ano.
-- **Dados** é organizado em cartões: importar ou atualizar uma temporada (progresso
-  por etapa e erros continuam visíveis), temporadas neste dispositivo
-  (Atualizar / Versões), versões do ano selecionado, backup e fonte dos dados. No
+- **Dados** mostra à esquerda as temporadas importadas e **Importar outra temporada**, e à
+  direita a temporada escolhida, com **Atualizar temporada** e as versões salvas. Backup e
+  fonte dos dados ficam abaixo. Toda operação termina com um diálogo de sucesso (verde) ou
+  falha (vermelho); durante o tour, as importações informam o resultado na própria tela. No
   primeiro acesso, o Início oferece a importação da temporada anterior com um clique.
+- Início e Eventos usam toda a altura da janela. Em telas largas, o Início lista os vencedores
+  em quatro linhas e, em janelas com pelo menos 1260 pixels de altura, mostra a equipe.
 - “Sobre o projeto” resume finalidade, primeiros passos, dados e privacidade,
   contribuição de novas categorias e licenças, em português e inglês. Novas
   categorias exigem implementação e registro de um módulo; não são instaladas
@@ -133,19 +136,19 @@ não uma versão histórica ativada pelo usuário.
 - A unicidade vale na mesma temporada. Nomes automáticos `Snapshot #<id>` (exibidos
   como “Versão #<id>”) são reservados para evitar colisões visuais. Confirmar o próprio nome automático
   sem alterá-lo não grava metadados.
-- As ações ficam à direita do nome: **Usar esta versão** (a única ação principal,
-  oculta na versão em uso), **Renomear**, um menu **Mais** com **Restaurar como nova
-  cópia** e **Salvar cópias por evento (Linux)** — esta só aparece no Linux — e a
-  lixeira de Excluir, por último, com rótulo acessível e sem texto visual adicional. O registro ocupa uma linha horizontal em telas largas
-  e pode quebrar em telas menores. A exclusão exige confirmação modal.
+- As ações ficam à direita do nome: **Usar esta versão** (oculta na versão em uso), um menu
+  **Mais** com **Renomear**, **Restaurar como nova cópia** e, só no Linux, **Salvar cópias por
+  evento (Linux)**, e a lixeira de Excluir, por último, com rótulo acessível. O registro ocupa
+  uma linha horizontal em telas largas e pode quebrar em telas menores. A exclusão exige
+  confirmação modal.
 - A versão em uso é protegida. Para capturas inativas, o aplicativo informa
   quais análises legadas serão excluídas junto com a captura e pede confirmação.
 - A verificação da lista confirmada e a exclusão dessas análises, páginas e
   snapshot ocorrem na mesma transação de escrita.
 - Renomear não altera IDs ou nomes de arquivos. Excluir não apaga cópias por
   evento já publicadas; essas cópias não são cópias completas do banco.
-- Falhas de exclusão aparecem dentro do modal; conflitos de nome são mostrados
-  junto ao campo de edição, sem depender de detalhes técnicos ocultos.
+- Se a lista de análises vinculadas mudar, o diálogo de exclusão pergunta de novo. Outras falhas
+  abrem o diálogo de erro; conflitos de nome também aparecem junto ao campo de edição.
 
 ## Janela e links
 
@@ -158,8 +161,9 @@ o aviso de alterações não salvas aparece ao lado. Não há modos Visualizar/E
 separados: **Configurar** mostra ou esconde o painel de configurações.
 
 Os instantes das operações do sistema são exibidos no fuso local do usuário,
-sem mudar os valores UTC armazenados. Datas e horários de eventos e dos dados
-das análises não são convertidos. A ordem das ações depende do diálogo.
+sem mudar os valores UTC armazenados. Datas de eventos e dos dados das análises não são
+convertidas; a exceção é **Próxima corrida**, no Início, que mostra a programação no fuso do
+computador. Os diálogos têm Cancelar primeiro e Confirmar por último.
 
 A janela Tauri inicia maximizada, não em tela cheia. F11 alterna a tela cheia
 total e restaura a maximização anterior. Chamadas simultâneas e repetição
@@ -203,7 +207,7 @@ O menu hambúrguer também oferece **Restaurar Configurações Padrão**, em
 vermelho após um separador. No desktop, a opção abre um aviso de exclusão
 permanente; abrir ou cancelar o aviso não limpa dados. Confirmar prepara a
 limpeza e o reinício do aplicativo. Cancelar recebe o foco inicial por segurança,
-e a ordem das ações depende do diálogo.
+e vem primeiro, antes do botão sólido de confirmar.
 
 Na inicialização, a implementação nativa move os diretórios do app para pastas
 temporárias vizinhas antes de abrir o banco e o WebView. Uma falha nessa etapa

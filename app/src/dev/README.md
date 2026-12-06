@@ -10,6 +10,7 @@ cd app && npm run dev
 - `http://127.0.0.1:1420/?demo` – seasons 2024 and 2025 already imported (2025 has two
   snapshots, the newest active), default models present.
 - `http://127.0.0.1:1420/?demo=empty` – first-run experience: no local seasons.
+- Add `&lang=en` for English team, event and circuit names.
 
 Any year from 1950 to the current year can be "synchronized" (takes ~4 s). State resets on reload.
 

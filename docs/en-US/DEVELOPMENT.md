@@ -1,6 +1,6 @@
 # Development and architecture
 
-This documentation describes the current code. The application is being prepared as `0.0.1-beta.1`; this version is not a claim of publication. See [release implementation status](RELEASING.md). Artifacts announced in Releases determine availability. Linux has received testing; Windows, macOS, their installers, and full native Wayland operation still require validation.
+This documentation describes the current code. The application is being prepared as `0.0.2-beta.1`; this version is not a claim of publication. See [release implementation status](RELEASING.md). Artifacts announced in Releases determine availability. Linux has received testing; Windows, macOS, their installers, and full native Wayland operation still require validation.
 
 ## Architecture and data
 
@@ -14,6 +14,7 @@ This documentation describes the current code. The application is being prepared
 | `app/src/categories/f1/index.tsx` | F1 screen with four sections: Home, Analyses, Events, Data |
 | `app/src/categories/f1/{home-view,data-view,explore}.tsx` | Home summary, Data (import, seasons, versions, backup, source), and Events |
 | `app/src/categories/f1/use-f1-seasons.ts` | Local seasons, remote catalog, and synchronization shared by Home and Data |
+| `app/src/categories/f1/outcome-dialog.tsx` | Success or failure dialog for operations started in Data |
 | `app/src/categories/f1/{presets,team-colors}.ts` | Ready-made analyses (and per-event preset) and approximate team colours |
 | `app/src/categories/f1/analysis-*.ts*`, `export-service.ts` | Analytical adapter/provider, store, Analyses screen, and export services |
 | `app/src/dev/` | Browser demo mode with simulated IPC and synthetic data (dev only) |
@@ -23,6 +24,7 @@ This documentation describes the current code. The application is being prepared
 | `app/src-tauri/src/f1/{saved_analysis.rs,saved_models.rs,migrations/}` | Document validation/persistence and schema evolution |
 | `packages/sandbox-{contracts,core,react,echarts}/` | Shared contracts, transformations, editor, and renderer; `sandbox-react` is split into `index`, `config-panel`, `presets`, `dialogs`, `errors`, `result-table`, `quick-filters`, and smaller parts |
 | `app/tests/`, `packages/tests/`, Rust tests alongside modules | Tests with different scopes and fixtures |
+| `scripts/screenshots.py` | Documentation screenshots in every language |
 | `scripts/reset-local-data.py` | Manual Linux tool, separate from native reset |
 
 ```mermaid
@@ -47,7 +49,7 @@ Paginated synchronization validates origin, pages, and detectable coverage again
 
 ### Migrations and tables
 
-`repository.rs` runs pending migrations in an `IMMEDIATE` transaction, updating `PRAGMA user_version`; errors cause rollback. Version 10 is the highest supported version. Automatic downgrade is not guaranteed.
+`repository.rs` runs pending migrations in an `IMMEDIATE` transaction, updating `PRAGMA user_version`; errors cause rollback. Version 11 is the highest supported version. Automatic downgrade is not guaranteed.
 
 | Version / file in `app/src-tauri/src/f1/migrations/` | Effect |
 |---|---|
@@ -61,8 +63,9 @@ Paginated synchronization validates origin, pages, and detectable coverage again
 | `008_grouped_calculation.sql` | Gate for the team/driver accumulation profile; does not modify rows. |
 | `009_snapshot_metadata.sql` | Creates metadata for names unique within a season. |
 | `010_active_snapshot.sql` | Creates the active selection per season and initializes it with the highest existing ID. |
+| `011_standings.sql` | Creates `f1_standings_pages`, the optional official standings of each snapshot, removed with it. |
 
-`seasons` identifies years; `f1_imports` identifies snapshots and timestamps; `f1_import_pages` stores JSON by endpoint and offset; `f1_snapshot_metadata` stores labels without changing content; `f1_active_snapshots` points to the selected snapshot; `f1_saved_analyses` and `f1_saved_models` store documents and revisions for optimistic concurrency control. These are not normalized driver or result tables: pages are projected during queries.
+`seasons` identifies years; `f1_imports` identifies snapshots and timestamps; `f1_import_pages` stores JSON by endpoint and offset; `f1_snapshot_metadata` stores labels without changing content; `f1_active_snapshots` points to the selected snapshot; `f1_standings_pages` stores the source's official standings when available; `f1_saved_analyses` and `f1_saved_models` store documents and revisions for optimistic concurrency control. These are not normalized driver or result tables: pages are projected during queries.
 
 | Selection | Effect |
 |---|---|
@@ -80,7 +83,7 @@ The names below are Rust names; Tauri converts argument names according to its J
 | Group and commands | Main parameters / purpose |
 |---|---|
 | `f1_remote_seasons`, `f1_local_seasons`, `f1_sync_status` | No user arguments: remote catalog, local seasons, and progress. |
-| `f1_sync`, `f1_season_details`, `f1_snapshots` | `year`: import, read active events/results, or list history. |
+| `f1_sync`, `f1_season_details`, `f1_snapshots` | `year`: import, read active events/results and official standings (`standings`, null when unavailable), or list history. |
 | `f1_analysis_catalog`, `f1_analysis_snapshots`, `f1_analysis_pinned` | Read revision metadata, all active snapshots, or specific revisions, respectively. |
 | `f1_analyses_list`, `f1_analysis_load/save/delete` | List or `id`; saving uses `document` and `expected_revision`, deletion uses `id` and the expected revision. |
 | `f1_models_list`, `f1_model_load/save/delete` | v2 store; `id`, `document`, `expected_revision` as appropriate. |
@@ -88,7 +91,7 @@ The names below are Rust names; Tauri converts argument names according to its J
 | `f1_snapshot_rename/activate/dependents/delete` | `year` and `snapshot_id`. Rename also receives `name`, and delete receives the `confirmed` list returned by the dependency check. |
 | `f1_backup_database` | `restore` selects whether to export or restore the F1 database via a native file picker. |
 | `f1_restore_snapshot`, `f1_copy_snapshot_events` | `year`, `id`; restore or create supplemental per-event projections, the latter Linux-only. |
-| `f1_export_text` | `kind` (`csv`, `svg`, `png`), `content`, and an optional `manifest` for CSV. A native picker selects the destination. |
+| `f1_export_text` | `kind` (`csv`, `svg`, `png`), `content`, and an optional `manifest` for CSV. A native picker, opened in Downloads, selects the destination. |
 | `reset_application`, `open_github`, `toggle_fullscreen` | No user arguments; UI-confirmed reset, fixed URL, and fullscreen toggle. |
 | `set_application_zoom` | Finite `factor` from 0.7 to 2.0; native zoom restricted to the main window. |
 
@@ -123,11 +126,27 @@ To work on the interface without Tauri or real data, run `cd app && npm run dev`
 - `http://127.0.0.1:1420/?demo` — two synthetic seasons already imported (one with two versions) and the default saved analyses;
 - `http://127.0.0.1:1420/?demo=empty` — the first-run experience, with no local seasons.
 
+Add `&lang=en` for English fictional names (teams, events and circuits).
+
 Demo mode installs a simulated, in-memory IPC backend with deterministic synthetic data: drivers and teams are fictional, nothing touches disk or the network, and state resets on reload. Any year can be "imported" (it takes a few seconds). It is development-only and excluded from production builds. Details: [`app/src/dev/README.md`](../../app/src/dev/README.md). Demo mode does not validate native IPC, SQLite, the importer, or desktop behaviour.
+
+### Documentation screenshots
+
+`docs/images/<locale>/` has the same screens in each language, always 1920×1080. To refresh all of
+them after an interface change, build the packages and run from the repository root (Linux, with
+WebKitGTK 4.1 and PyGObject):
+
+```sh
+GDK_BACKEND=x11 python3 -B scripts/screenshots.py            # every screen
+GDK_BACKEND=x11 python3 -B scripts/screenshots.py home data  # only some
+```
+
+The script starts its own preview server and uses demo mode, so no real data is involved. Use a
+Portuguese image only in Portuguese documents and an English one only in English documents.
 
 ## Tests and resource limits
 
-Run tests only in an appropriate environment, with isolated data and memory/time limits; do not use a personal database. `npm test` uses Node's default concurrency; the examples below explicitly run one test file at a time (`--test-concurrency=1`) and build packages first. App tests include Vite integration. On Linux with user systemd, run these examples separately from the repository root:
+Run tests only in an appropriate environment, with isolated data and memory/time limits; do not use a personal database. `npm test` uses Node's default concurrency; the examples below explicitly run one test file at a time (`--test-concurrency=1`) and build packages first. App tests include Vite integration. Never run the suites without a memory limit: compare DOM nodes with `assert.ok(a === b)`, because a failing `assert.equal` on two nodes makes Node print the whole page and has reached 41 GB. On Linux with user systemd, run these examples separately from the repository root:
 
 ```sh
 systemd-run --user --scope -p MemoryMax=3G -p MemorySwapMax=0 -p TasksMax=256 timeout 15m bash -c 'cd packages && export NODE_OPTIONS=--max-old-space-size=1536 && npm run build && node --test --test-concurrency=1 tests/*.test.mjs'
@@ -137,7 +156,7 @@ systemd-run --user --scope -p MemoryMax=4G -p MemorySwapMax=0 -p TasksMax=256 ti
 
 Recent UI suites include `packages/tests/ux-refactor.test.mjs` (ready-made analyses, chart styling and team colours, filter chips, plain-language errors, dimmed previous result), `app/tests/shell-routing.test.mjs` (hash routes, remembered language, Home summary), and `app/tests/demo-ipc.test.mjs` (the simulated demo backend).
 
-Availability of cgroups/systemd varies. Suites do not replace native visual, accessibility, or performance testing. The `live_read_only_smoke` network test is ignored by default and queries the real source if explicitly run. Audit dependencies with `npm audit` in each workspace and a trusted Rust tool such as `cargo audit`; these commands require network access and do not prove complete security. Earlier execution records are historical, not a claim that this documentation revision was tested.
+Availability of cgroups/systemd varies. Suites do not replace native visual, accessibility, or performance testing. The `live_read_only_smoke` and `live_standings_match_the_reader` network tests are ignored by default and query the real source if explicitly run. Audit dependencies with `npm audit` in each workspace and a trusted Rust tool such as `cargo audit`; these commands require network access and do not prove complete security. Earlier execution records are historical, not a claim that this documentation revision was tested.
 
 | Layer | What to check | Limitation |
 |---|---|---|

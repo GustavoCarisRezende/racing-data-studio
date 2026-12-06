@@ -1,11 +1,12 @@
 # Guia de uso — Racing Data Studio
 
 Este guia explica como usar o aplicativo desktop. Os dados vêm de uma fonte externa e podem
-estar incompletos; os resultados são exploratórios e **não são classificação oficial**.
+estar incompletos. O Início mostra a classificação oficial da fonte, quando disponível; as análises
+são exploratórias e **não são classificação oficial**.
 Consulte o [guia de testes e contribuições](BETA.md) para instalação. O app só trabalha com
 dados locais na versão desktop; uma prévia em navegador não importa nem analisa temporadas.
 
-> As capturas de tela no README do projeto ainda mostram a interface anterior e serão atualizadas.
+> As capturas usam dados sintéticos: pilotos, equipes e resultados são fictícios.
 
 ## Índice
 
@@ -51,6 +52,8 @@ baixado até você clicar.
 
 Depois de importar, o Início mostra uma temporada por vez:
 
+![Início](../images/pt-BR/home.png)
+
 - **Classificação**, à esquerda: a tabela completa de **Pilotos** ou **Equipes**. Troque a
   temporada no seletor ao lado do título; o resto da tela acompanha. A tabela é a
   **classificação oficial** publicada pela fonte, baixada junto com a temporada. Versões
@@ -65,6 +68,8 @@ Depois de importar, o Início mostra uma temporada por vez:
 - Na temporada atual, **Atualizar**, acima da tabela, busca novos resultados.
 
 ## Dados: importar temporadas e gerenciar versões
+
+![Dados](../images/pt-BR/data.png)
 
 ### Importar ou atualizar uma temporada
 
@@ -97,8 +102,9 @@ usá-la, mesmo quando nada mudou. As versões anteriores são mantidas para voc�
 | **Mais → Salvar cópias por evento (Linux)** | Só no Linux: grava arquivos extras por evento em `categories/f1/events/<ano>-<rodada>/`. Não são backup e o app não os usa para restaurar. |
 | **Excluir** (ícone de lixeira) | Após confirmação, remove a versão permanentemente. A versão em uso não pode ser excluída. Se análises salvas antigas dependerem dessa versão, a confirmação as lista e elas também são excluídas; se a lista mudar, o app pergunta de novo. |
 
-O horário do salvamento local e a data na fonte (em UTC) têm significados diferentes. Datas e
-horários dos eventos aparecem como informados, sem conversão de fuso.
+O horário do salvamento local e a data na fonte (em UTC) têm significados diferentes. As datas
+dos eventos aparecem como informadas, sem conversão de fuso; só **Próxima corrida**, no Início,
+usa o horário do seu computador.
 
 Ao fim de cada operação em **Dados**, uma janela diz se deu certo (verde) ou não (vermelho).
 
@@ -113,6 +119,8 @@ fonte, a licença e os termos.
 
 ## Eventos
 
+![Eventos](../images/pt-BR/events.png)
+
 Escolha uma temporada importada (a versão em uso) e busque eventos por nome, circuito ou
 rodada. Selecione um evento para ver posição, piloto, equipe, pontos e status como informados;
 valores ausentes aparecem como traço. Alterne entre **Corrida** e **Sprint** quando houver
@@ -124,6 +132,8 @@ se a fonte já os publicou. Um aviso sobre resultados possivelmente ausentes pod
 dispensado e voltar quando os dados mudarem.
 
 ## Análises
+
+![Evolução do campeonato](../images/pt-BR/analysis.png)
 
 O gráfico vem primeiro. Acima dele ficam o título da análise e as ações: **Análises salvas**,
 **Salvar**, **Exportar** e **Configurar** (mostra ou esconde o painel de configurações à
@@ -186,7 +196,7 @@ simples e normalmente oferece um botão para corrigir: remover o filtro incompat
   legenda lista os pilotos ou equipes do ranking). Os itens ativos ficam destacados, e cliques
   só na legenda não contam como alteração não salva.
 - Nos rankings com mais de uma temporada, cada piloto ou equipe mantém sua cor: a temporada mais
-  recente aparece na cor cheia e as outras em tons mais claros.
+  recente aparece na cor cheia e as outras em tons mais claros (exemplo abaixo).
 - **Largada × ganhos** mostra cada piloto pelo nome: quanto mais à direita, melhor ele larga; acima
   da linha do zero, ganha posições até a chegada; abaixo, perde.
 - O botão **?**, no canto superior direito do gráfico, guarda observações sobre os dados.
@@ -198,6 +208,8 @@ simples e normalmente oferece um botão para corrigir: remover o filtro incompat
 - Eixos longos (mais de 30 categorias) podem receber zoom na tela.
 - Valores comuns a todas as séries (por exemplo, a temporada quando só uma está selecionada)
   ficam fora dos rótulos.
+
+![Ranking de pilotos em duas temporadas](../images/pt-BR/ranking.png)
 
 ## Como ler os números
 
@@ -251,7 +263,7 @@ são substituídos. Confira a licença dos dados antes de compartilhar.
 3. **Comparar duas temporadas:** importe as duas → marque-as no chip **Temporada** (ou
    **Configurar → Comparação → Comparar temporadas**) → escolha uma medida.
 4. **Analisar um evento:** **Eventos** → escolha o evento → **Analisar este evento**.
-5. **Voltar a dados anteriores:** **Dados** → **Versões** → **Usar esta versão**; reabra a análise
+5. **Voltar a dados anteriores:** **Dados** → escolha a temporada → **Usar esta versão**; reabra a análise
    para usá-la.
 6. **Compartilhar um gráfico:** ajuste-o → **Salvar** → **Exportar** → PNG, fundo claro.
 

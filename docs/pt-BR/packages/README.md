@@ -110,6 +110,9 @@ documentos salvos não mudam.
   outra tela (mude `nonce` para repetir; alterações não salvas são confirmadas antes).
   `initialPresetId` escolhe um preset de `host.presets` para a primeira visualização intocada; se
   a primeira consulta dele falhar (por exemplo, por falta de cronologia), o Sandbox volta discretamente ao padrão do dataset.
+  `initialSettingsOpen` e `onSettingsOpenChange` controlam o painel de configurações, e
+  `onAnalysisChosen` informa uma escolha feita na galeria. `@rds/sandbox-react/icons` exporta `Icon`
+  sem carregar o editor. Avisos da consulta e observações do gráfico ficam no botão “?”.
 - **Helpers do núcleo.** `applyVisualizationPatch(descriptor, current, patch)` aplica uma edição e
   corrige configurações dependentes, retornando a nova spec (com as flags
   `adjustedToTable`/`pieGrouped`) ou um `VisualizationIssue`.
@@ -120,7 +123,10 @@ documentos salvos não mudam.
   nas imagens exportadas). `coreText(locale)` retorna os textos localizados do núcleo.
 - **ChartModel.** `xOrdered` (falso quando o eixo de categorias não tem ordem natural: barras
   viram ranking), `yInverse` (menor é melhor: eixo de valores invertido), `xInverse` (medida X da
-  dispersão) e `color`/`variant` por série.
+  dispersão) e `color`/`variant` por série. `itemColors` indica que as cores identificam os itens
+  (pilotos, equipes), não as séries: rankings separados só por partição usam o `tone` de cada série
+  (0 é a cor cheia) e os pontos da dispersão apontam para `categories`. `zeroLine` nomeia os dois
+  lados do zero em uma dispersão.
 - **Adapter ECharts.** Exporta `CHART_PALETTE` (12 cores validadas; além disso, os estilos de linha
   se alternam), `CHART_THEMES` (`dark`/`light`), `seriesVisual`, `shade`, `seriesRank` e
   `orderedLegend` (legenda do melhor para o pior). `EChartsRenderer` aceita `theme` e `labels`;

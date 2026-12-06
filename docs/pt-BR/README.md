@@ -7,9 +7,6 @@
 
 Aplicativo desktop gratuito, open source e **local-first** para explorar dados de automobilismo sem escrever SQL. A Fórmula 1 é a única categoria funcional; as análises são exploratórias, **não classificações oficiais**.
 
-![Tela inicial do Racing Data Studio com dados sintéticos](../images/beta-home.png)
-*Exemplo ilustrativo com dados sintéticos.*
-
 ## O que você pode fazer
 
 - Importar temporadas da Jolpica com um clique e ver no **Início** um resumo: a classificação oficial de pilotos e equipes publicada pela fonte, a última e a próxima corrida e todos os vencedores da temporada.
@@ -19,16 +16,17 @@ Aplicativo desktop gratuito, open source e **local-first** para explorar dados d
 - Em **Dados**, manter versões de cada temporada para voltar a dados anteriores e criar ou restaurar um backup.
 - Usar a interface em português ou inglês (a escolha é lembrada) e acompanhar o tutorial opcional de primeiro acesso.
 
-![Análise com dados sintéticos](../images/beta-sandbox.png)
-*Análise ilustrativa com dados sintéticos.*
+## Capturas de tela
 
-![Gerenciamento de versões das temporadas com dados sintéticos](../images/beta-snapshots.png)
-*Versões ilustrativas com dados sintéticos.*
+![Início: classificação, análises prontas, última corrida e vencedores](../images/pt-BR/home.png)
 
-![Tutorial inicial com dados sintéticos](../images/beta-onboarding.png)
-*Tutorial ilustrativo com dados sintéticos.*
+| Análises e eventos | Comparações e dados |
+|---|---|
+| ![Gráfico da evolução do campeonato](../images/pt-BR/analysis.png) | ![Ranking de pilotos em duas temporadas](../images/pt-BR/ranking.png) |
+| ![Eventos e resultados](../images/pt-BR/events.png) | ![Temporadas, versões e backup](../images/pt-BR/data.png) |
+| ![Lista de categorias](../images/pt-BR/categories.png) | ![Tutorial de primeiro acesso](../images/pt-BR/tutorial.png) |
 
-> As capturas acima mostram a interface anterior (com abas e termos como “snapshots” e “Sandbox”) e serão atualizadas.
+*As capturas usam dados sintéticos: pilotos, equipes e resultados são fictícios.*
 
 ## Primeiros passos
 

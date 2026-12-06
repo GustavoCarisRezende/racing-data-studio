@@ -6,11 +6,11 @@
 import { mockIPC, mockWindows } from '@tauri-apps/api/mocks';
 import { parseAnalysisDocument, parseSavedModelDocument, SandboxError } from '@rds/sandbox-contracts';
 import { descriptor } from '../categories/f1/analysis-provider';
-import { demoCounts, demoSeason, demoSeasonKey, demoStandings, type JolpicaRace, type SeasonPages } from './demo-data';
+import { demoCounts, demoSeason, demoSeasonKey, demoStandings, setDemoEnglish, type JolpicaRace, type SeasonPages } from './demo-data';
 
 type Args = Record<string, unknown>;
 export type DemoBackend = { invoke(cmd: string, args?: Args): Promise<unknown> };
-export type DemoOptions = { syncMs?: number; now?: () => number; log?: (...items: unknown[]) => void };
+export type DemoOptions = { english?: boolean; syncMs?: number; now?: () => number; log?: (...items: unknown[]) => void };
 
 type DemoSnapshot = { id: number; year: number; importedAt: string; sourceAt: string; name: string | null; normalized: string | null; cutoff: number };
 type Stored = { revision: string; document: Record<string, unknown> };
@@ -38,6 +38,7 @@ function contractError(error: unknown): string {
 
 export function createDemoBackend(mode: string, options: DemoOptions = {}): DemoBackend {
   const now = options.now ?? Date.now;
+  setDemoEnglish(Boolean(options.english));
   const syncMs = options.syncMs ?? 4000;
   const log = options.log ?? ((...items: unknown[]) => console.info('[demo]', ...items));
   const stamp = () => new Date(now()).toISOString();
@@ -72,7 +73,7 @@ export function createDemoBackend(mode: string, options: DemoOptions = {}): Demo
     const s2024 = at('2024-12-15T18:42:10.512Z');
     addSnapshot(2024, s2024.iso, s2024.ms);
     const mid2025 = at('2025-08-04T10:15:03.204Z');
-    addSnapshot(2025, mid2025.iso, mid2025.ms, mid2025.iso, 'Pausa de verão');
+    addSnapshot(2025, mid2025.iso, mid2025.ms, mid2025.iso, options.english ? 'Summer break' : 'Pausa de verão');
     const end2025 = at('2025-12-10T09:30:47.871Z');
     addSnapshot(2025, end2025.iso, end2025.ms);
   }
@@ -394,8 +395,8 @@ export function createDemoBackend(mode: string, options: DemoOptions = {}): Demo
 }
 
 /** Installs the simulated backend for the current page. Dev-only; see src/dev/README.md. */
-export function installDemoIpc(mode: string): void {
-  const backend = createDemoBackend(mode);
+export function installDemoIpc(mode: string, english = false): void {
+  const backend = createDemoBackend(mode, { english });
   mockWindows('main');
   mockIPC(async (cmd, payload) => {
     const result = await backend.invoke(cmd, payload as Args | undefined);

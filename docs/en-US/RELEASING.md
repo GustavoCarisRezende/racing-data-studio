@@ -75,13 +75,13 @@ required. Replace broken source links with a location serving the exact version.
 
 ## Versioning
 
-Public name: **Racing Data Studio 0.0.1 Beta**.
-Technical version/tag: `0.0.1-beta.1` / `v0.0.1-beta.1`.
-Use `beta.2`, `beta.3`, etc., followed by `0.0.1` for the stable release.
+Public name: **Racing Data Studio 0.0.2 Beta**.
+Technical version/tag: `0.0.2-beta.1` / `v0.0.2-beta.1`.
+Use `beta.2`, `beta.3`, etc., followed by `0.0.2` for the stable release.
 
 ```sh
-python3 -B scripts/release.py version 0.0.1-beta.1
-python3 -B scripts/release.py check --version 0.0.1-beta.1
+python3 -B scripts/release.py version 0.0.2-beta.1
+python3 -B scripts/release.py check --version 0.0.2-beta.1
 python3 -B -m unittest discover -s scripts/tests -v
 ```
 
@@ -91,7 +91,7 @@ unchanged. The candidate workflow checks that a tag matches all application
 versions. Creating/pushing a tag is an explicit publication-process action;
 these instructions do not create one automatically.
 
-`0.0.1-beta.1` is lower than the old development version `0.1.0`; existing
+`0.0.2-beta.1` is lower than the old development version `0.1.0`; existing
 development installations cannot discover it through a normal upgrade comparison.
 Beta builds produce the `*-setup.exe` installer with NSIS for per-user
 installation and automatic updates. The MSI (WiX) is reserved for stable
@@ -130,7 +130,7 @@ updater-ready. Private keys must never be committed or sent to the application.
 Use public GitHub Releases for immutable, version-specific artifact URLs:
 
 ```text
-https://github.com/GustavoCarisRezende/racing-data-studio/releases/download/v0.0.1-beta.1/<asset>
+https://github.com/GustavoCarisRezende/racing-data-studio/releases/download/v0.0.2-beta.1/<asset>
 ```
 
 Keep separate static manifests in a dedicated `updates` branch:
@@ -153,8 +153,8 @@ No GitHub token belongs in a publicly distributed app.
 3. Test installation/update, then explicitly publish the draft as a pre-release
    for beta (the workflow never publishes it).
 4. Run **Promote published release to update channel** from the matching version
-   ref, selecting the tag/channel. For `v0.0.1-beta.1`, use `main` while the
-   application manifests still report `0.0.1-beta.1`. The updated workflow uses
+   ref, selecting the tag/channel. For `v0.0.2-beta.1`, use `main` while the
+   application manifests still report `0.0.2-beta.1`. The updated workflow uses
    Ubuntu 24.04 to install Minisign. It downloads published assets, checks metadata,
    verifies signatures using minisign and the trusted public key, verifies the
    signed version, rejects non-increasing versions, and pushes only the complete
@@ -165,7 +165,7 @@ For local manifest preparation, with `minisign` installed and
 `TAURI_UPDATER_PUBLIC_KEY` set:
 
 ```sh
-python3 -B scripts/update-feed.py --version 0.0.1-beta.1 --channel beta \
+python3 -B scripts/update-feed.py --version 0.0.2-beta.1 --channel beta \
   --assets downloaded-release-assets --release-json published-release.json \
   --previous previous-beta.json --output beta.candidate.json
 ```
@@ -214,7 +214,7 @@ SQLite to check snapshots and templates.
 RDS_SMOKE_CURRENT_APPIMAGE=/path/previous-version.AppImage \
 RDS_SMOKE_NEXT_APPIMAGE=/path/new-version.AppImage \
 RDS_SMOKE_CURRENT_VERSION=0.0.1-beta.1 \
-RDS_SMOKE_NEXT_VERSION=0.0.1-beta.2 \
+RDS_SMOKE_NEXT_VERSION=0.0.2-beta.1 \
 RDS_SMOKE_UPDATER_KEY=/path/test-key.pub \
 cargo test --manifest-path app/src-tauri/Cargo.toml --locked \
   updates::tests::installs_signed_appimage_without_changing_local_data -- --ignored --exact

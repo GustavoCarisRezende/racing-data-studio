@@ -291,10 +291,11 @@ export function App() {
 }
 
 async function start() {
-  // Development only: `?demo` (or `?demo=empty`) simulates the desktop backend with synthetic data.
+  // Development only: `?demo` (or `?demo=empty`) simulates the desktop backend with synthetic data (`&lang=en` for English names).
   if (import.meta.env.DEV) {
-    const mode = new URLSearchParams(window.location.search).get('demo');
-    if (mode !== null) { const { installDemoIpc } = await import('./dev/demo-ipc'); installDemoIpc(mode); }
+    const query = new URLSearchParams(window.location.search);
+    const mode = query.get('demo');
+    if (mode !== null) { const { installDemoIpc } = await import('./dev/demo-ipc'); installDemoIpc(mode, query.get('lang') === 'en'); }
   }
   const rootElement = document.getElementById('root');
   if (rootElement) createRoot(rootElement).render(<StrictMode><App /></StrictMode>);

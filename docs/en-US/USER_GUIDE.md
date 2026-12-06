@@ -1,11 +1,12 @@
 # User guide — Racing Data Studio
 
 This guide explains how to use the desktop application. Data comes from an external
-source and may be incomplete; results are exploratory and **not official standings**.
+source and may be incomplete. Home shows the source's official standings when available;
+analyses are exploratory and **not official standings**.
 See the [testing and contribution guide](BETA.md) for installation. The app only works
 with local data in the desktop version; a browser preview cannot import or analyse seasons.
 
-> The screenshots in the project README still show the previous interface and will be refreshed.
+> Screenshots use synthetic data: drivers, teams and results are fictional.
 
 ## Contents
 
@@ -51,6 +52,8 @@ until you click.
 
 After you import, Home shows one season at a time:
 
+![Home](../images/en-US/home.png)
+
 - **Standings**, on the left: the full **Drivers** or **Teams** table. Change the season with
   the selector next to the title; the rest of the screen follows. The table is the **official
   standings** published by the source, downloaded with the season. Versions imported before
@@ -64,6 +67,8 @@ After you import, Home shows one season at a time:
 - For the current season, **Update**, above the table, fetches new results.
 
 ## Data: import seasons and manage versions
+
+![Data](../images/en-US/data.png)
 
 ### Import or update a season
 
@@ -96,7 +101,8 @@ lists those of the chosen season, newest first; the one marked **In use** feeds 
 | **Delete** (bin icon) | After confirmation, permanently removes a version. The version in use cannot be deleted. If older saved analyses depend on that version, the confirmation lists them and they are deleted too; if the list changes, the app asks again. |
 
 The local save time and the source date (shown in UTC) mean different things. Event dates
-and times are shown as provided, without time-zone conversion.
+are shown as provided, without time-zone conversion; only **Next race**, on Home, uses your
+computer's time.
 
 After each operation in **Data**, a dialog says whether it worked (green) or not (red).
 
@@ -110,6 +116,8 @@ copies are not included. The **Data source** card shows the source, its licence 
 
 ## Events
 
+![Events](../images/en-US/events.png)
+
 Choose an imported season (the version in use) and search events by name, circuit or round.
 Select an event to see position, driver, team, points and status as reported; missing values
 appear as a dash. Switch between **Race** and **Sprint** when sprint results exist.
@@ -120,6 +128,8 @@ whether the source has published them. A notice about possibly missing results c
 dismissed and may reappear when the data changes.
 
 ## Analyses
+
+![Championship battle](../images/en-US/analysis.png)
 
 The chart comes first. Above it are the analysis title and the actions:
 **Saved analyses**, **Save**, **Export** and **Settings** (shows or hides the settings panel on
@@ -180,7 +190,7 @@ total** or **Start a new analysis**.
   ranked drivers or teams). The active items are highlighted, and legend clicks alone do not
   count as unsaved changes.
 - In rankings with more than one season, each driver or team keeps its colour: the most recent
-  season is shown in full colour and the others in lighter tones.
+  season is shown in full colour and the others in lighter tones (example below).
 - **Grid vs gains** shows each driver by name: further right means a better start; above the zero
   line they gain places until the finish, below it they lose them.
 - The **?** button, at the top right of the chart, holds notes about the data.
@@ -192,6 +202,8 @@ total** or **Start a new analysis**.
 - Long axes (more than 30 categories) can be zoomed on screen.
 - Values shared by every series (for example the season when only one is selected) are left
   out of the labels.
+
+![Driver ranking across two seasons](../images/en-US/ranking.png)
 
 ## Reading the numbers
 
@@ -245,7 +257,7 @@ are not replaced. Check the data licence before sharing.
 3. **Compare two seasons:** import both → tick them in the **Season** chip (or **Settings →
    Comparison → Compare seasons**) → choose a measure.
 4. **Analyse one event:** **Events** → choose the event → **Analyse this event**.
-5. **Go back to older data:** **Data** → **Versions** → **Use this version**; reopen the analysis
+5. **Go back to older data:** **Data** → choose the season → **Use this version**; reopen the analysis
    to use it.
 6. **Share a chart:** adjust it → **Save** → **Export** → PNG, light background.
 

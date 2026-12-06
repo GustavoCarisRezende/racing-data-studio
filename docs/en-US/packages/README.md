@@ -84,6 +84,9 @@ stored documents are unchanged.
   another screen (change `nonce` to repeat; unsaved changes are confirmed first).
   `initialPresetId` picks a preset from `host.presets` for the first, untouched view; if it
   first query fails (for example, missing chronology), the Sandbox silently falls back to the dataset default.
+  `initialSettingsOpen` and `onSettingsOpenChange` control the settings panel, and
+  `onAnalysisChosen` reports a choice made in the gallery. `@rds/sandbox-react/icons` exports `Icon`
+  without loading the editor. Query warnings and chart notes appear behind a “?” button.
 - **Core helpers.** `applyVisualizationPatch(descriptor, current, patch)` applies one edit and
   repairs dependent settings, returning the new spec (with `adjustedToTable`/`pieGrouped`
   flags) or a `VisualizationIssue`. `applyPreset(descriptor, preset, currentFilters)` builds a
@@ -94,7 +97,9 @@ stored documents are unchanged.
   strings.
 - **ChartModel.** `xOrdered` (false when the category axis has no natural order: bars become a
   ranking), `yInverse` (smaller is better: value axis inverted), `xInverse` (scatter X measure),
-  and per-series `color`/`variant`.
+  and per-series `color`/`variant`. `itemColors` means colours identify the plotted items (drivers,
+  teams) and not the series: rankings split only by partition use each series' `tone` (0 is the full
+  colour) and scatter points refer to `categories`. `zeroLine` names both sides of zero in a scatter.
 - **ECharts adapter.** Exports `CHART_PALETTE` (12 validated colours; beyond that, line styles
   cycle), `CHART_THEMES` (`dark`/`light`), `seriesVisual`, `shade`, `seriesRank` and
   `orderedLegend` (legend ordered best first). `EChartsRenderer` accepts `theme` and

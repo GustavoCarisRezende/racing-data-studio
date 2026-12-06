@@ -15,9 +15,13 @@ Para orientações completas, exemplos e solução de problemas, consulte o [gui
 2. Entre em **Fórmula 1**. No **Início**, use **Importar temporada <ano>**, ou abra **Dados**, escolha uma temporada e clique em **Importar**; aguarde o fim. É necessário acesso à internet. Se o catálogo falhar, a lista alternativa de anos não garante disponibilidade na fonte.
 3. Em **Eventos**, escolha uma temporada e um evento para consultar resultados disponíveis; **Analisar este evento** abre o evento em Análises. Eventos futuros ou fontes incompletas podem não ter resultados.
 4. Em **Análises**, comece por uma análise pronta e depois experimente os chips de filtro, os tipos de gráfico e **Configurar**. **Salvar** guarda análises reutilizáveis; **Exportar** salva gráficos em PNG/SVG ou a tabela completa em CSV. Confira avisos e a fonte dos dados antes de interpretar resultados.
-5. Em **Dados → Versões**, você pode usar uma versão anterior de uma temporada ou restaurá-la como nova cópia. As análises usam as versões em uso. Análises salvas antigas podem estar vinculadas a versões específicas; antes de excluir uma versão, a confirmação lista as análises vinculadas que também serão excluídas se você prosseguir.
+5. Em **Dados**, escolha uma temporada para ver as versões salvas: você pode usar uma versão anterior de uma temporada ou restaurá-la como nova cópia. As análises usam as versões em uso. Análises salvas antigas podem estar vinculadas a versões específicas; antes de excluir uma versão, a confirmação lista as análises vinculadas que também serão excluídas se você prosseguir.
 
-Uma atualização bem-sucedida cria uma nova versão e passa a usá-la, mesmo com conteúdo idêntico. Importar e atualizar exigem rede; exploração dos dados já importados é local. Os pontos e acumulados são exploratórios, não classificação oficial. A fonte pode ter dados incompletos, inclusive quando a importação termina sem erro.
+Uma atualização bem-sucedida cria uma nova versão e passa a usá-la, mesmo com conteúdo idêntico. Importar e atualizar exigem rede; exploração dos dados já importados é local. O Início mostra a classificação oficial publicada pela fonte; os pontos e acumulados em Análises são exploratórios, não classificação oficial. A fonte pode ter dados incompletos, inclusive quando a importação termina sem erro.
+
+## Quem vem da 0.0.1
+
+Na primeira abertura da 0.0.2, o banco local é atualizado (schema 11). Depois disso, a 0.0.1 não consegue mais abri-lo: crie um backup na 0.0.1 antes, se quiser poder voltar. Backups feitos na 0.0.1 podem ser restaurados na 0.0.2. As temporadas que você já tem mostram a soma dos resultados até serem atualizadas uma vez.
 
 ## Dados locais e reset
 

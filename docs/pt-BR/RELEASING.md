@@ -77,13 +77,13 @@ ofereça a versão correspondente.
 
 ## Versionamento
 
-Nome público: **Racing Data Studio 0.0.1 Beta**.
-Versão técnica/tag: `0.0.1-beta.1` / `v0.0.1-beta.1`.
-Depois, `beta.2`, `beta.3` etc., seguido de `0.0.1` para a versão estável.
+Nome público: **Racing Data Studio 0.0.2 Beta**.
+Versão técnica/tag: `0.0.2-beta.1` / `v0.0.2-beta.1`.
+Depois, `beta.2`, `beta.3` etc., seguido de `0.0.2` para a versão estável.
 
 ```sh
-python3 -B scripts/release.py version 0.0.1-beta.1
-python3 -B scripts/release.py check --version 0.0.1-beta.1
+python3 -B scripts/release.py version 0.0.2-beta.1
+python3 -B scripts/release.py check --version 0.0.2-beta.1
 python3 -B -m unittest discover -s scripts/tests -v
 ```
 
@@ -93,7 +93,7 @@ Versões dos pacotes independentes não mudam. O workflow confere a correspondê
 entre tag e versões da aplicação. Criar/enviar uma tag é uma ação explícita do
 processo de publicação; as instruções não fazem isso automaticamente.
 
-`0.0.1-beta.1` é inferior à versão antiga de desenvolvimento `0.1.0`; instalações
+`0.0.2-beta.1` é inferior à versão antiga de desenvolvimento `0.1.0`; instalações
 de desenvolvimento existentes não a descobrem pelo comparador normal de upgrade.
 A beta gera o instalador `*-setup.exe` com NSIS, que instala por usuário e
 participa da atualização automática. O MSI (WiX) fica reservado às versões
@@ -134,7 +134,7 @@ updater. Chaves privadas nunca devem ser commitadas nem enviadas ao aplicativo.
 Usar GitHub Releases públicas para URLs imutáveis e específicas por versão:
 
 ```text
-https://github.com/GustavoCarisRezende/racing-data-studio/releases/download/v0.0.1-beta.1/<arquivo>
+https://github.com/GustavoCarisRezende/racing-data-studio/releases/download/v0.0.2-beta.1/<arquivo>
 ```
 
 Manter manifestos estáticos separados numa branch dedicada `updates`:
@@ -158,8 +158,8 @@ Não incluir token GitHub no aplicativo distribuído publicamente.
 3. Testar instalação/atualização e publicar explicitamente o rascunho como
    pre-release para beta (o workflow nunca publica automaticamente).
 4. Executar **Promote published release to update channel** a partir da referência
-   da versão correspondente, escolhendo tag/canal. Para `v0.0.1-beta.1`, use
-   `main` enquanto os manifestos da aplicação indicarem `0.0.1-beta.1`, pois o
+   da versão correspondente, escolhendo tag/canal. Para `v0.0.2-beta.1`, use
+   `main` enquanto os manifestos da aplicação indicarem `0.0.2-beta.1`, pois o
    workflow atualizado usa o Ubuntu 24.04 para instalar o Minisign.
    O workflow baixa os arquivos publicados,
    confere metadados, verifica assinaturas com minisign e a chave confiável, confere
@@ -171,7 +171,7 @@ Para preparar o manifesto localmente, com `minisign` instalado e a variável
 `TAURI_UPDATER_PUBLIC_KEY` definida:
 
 ```sh
-python3 -B scripts/update-feed.py --version 0.0.1-beta.1 --channel beta \
+python3 -B scripts/update-feed.py --version 0.0.2-beta.1 --channel beta \
   --assets downloaded-release-assets --release-json published-release.json \
   --previous previous-beta.json --output beta.candidate.json
 ```
@@ -220,7 +220,7 @@ para verificar os snapshots e modelos.
 RDS_SMOKE_CURRENT_APPIMAGE=/caminho/versao-anterior.AppImage \
 RDS_SMOKE_NEXT_APPIMAGE=/caminho/versao-nova.AppImage \
 RDS_SMOKE_CURRENT_VERSION=0.0.1-beta.1 \
-RDS_SMOKE_NEXT_VERSION=0.0.1-beta.2 \
+RDS_SMOKE_NEXT_VERSION=0.0.2-beta.1 \
 RDS_SMOKE_UPDATER_KEY=/caminho/chave-de-teste.pub \
 cargo test --manifest-path app/src-tauri/Cargo.toml --locked \
   updates::tests::installs_signed_appimage_without_changing_local_data -- --ignored --exact

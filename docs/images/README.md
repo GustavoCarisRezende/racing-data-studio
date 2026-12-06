@@ -1,28 +1,24 @@
 # Application screenshots
 
-These shared screenshots show the real application interface in Portuguese, captured
-in a local preview with simulated IPC. Drivers, results, import dates and snapshots
-are synthetic; they are not official standings or users' personal data.
+Each language has its own folder with the same screens, always **1920×1080**: [`en-US/`](en-US)
+and [`pt-BR/`](pt-BR). Documents use only the images of their own language.
 
 | File | Content |
 |---|---|
-| `beta-home.png` | Home screen and Formula 1 category selection. |
-| `beta-sandbox.png` | Sandbox filters, configuration and line chart. |
-| `beta-snapshots.png` | Illustrative import history and active snapshot. |
-| `beta-onboarding.png` | Tutorial highlighting category selection. |
+| `home.png` | Home: standings, ready-made analyses, latest race and winners. |
+| `analysis.png` | Analyses: championship battle as a line chart. |
+| `ranking.png` | Analyses: driver ranking across two seasons. |
+| `events.png` | Events: calendar and results. |
+| `data.png` | Data: seasons, versions, backup and source. |
+| `categories.png` | Category list. |
+| `tutorial.png` | First-run tutorial. |
 
-The analytical data uses [`packages/examples/synthetic-f1.mjs`](../../packages/examples/synthetic-f1.mjs).
-Metadata and snapshot responses were simulated for the screenshots. No Jolpica import,
-deletion of real data or application code change was involved. These images do not
-establish that a release was published or that every platform is compatible.
+They show the real interface at 90% zoom, with synthetic data from the
+[demo mode](../en-US/DEVELOPMENT.md#browser-demo-mode): drivers, teams, results and dates are
+fictional. They are not official standings or anyone's personal data, and do not establish that a
+release was published or that every platform is compatible.
 
-**Note:** these screenshots predate the current interface (Home / Analyses / Events / Data
-sections, "versions" instead of "snapshots", the chart-first Analyses screen and the 14-step
-tutorial). They will be refreshed; the browser demo mode described in the
-[development guide](../en-US/DEVELOPMENT.md#browser-demo-mode) is a convenient way to capture
-new ones with synthetic data.
-
-When updating screenshots, use synthetic data, close unrelated dialogs, keep the
-interface language consistent and identify the data as synthetic in captions.
+Never edit them by hand. [`scripts/screenshots.py`](../en-US/DEVELOPMENT.md#documentation-screenshots)
+regenerates all of them in one command, so size, data and screens stay identical in every language.
 
 [English README](../../README.md) · [Documentação em português](../pt-BR/README.md)

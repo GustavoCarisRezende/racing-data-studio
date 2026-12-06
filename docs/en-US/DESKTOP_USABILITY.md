@@ -57,7 +57,8 @@ Text follows the selected language, which is remembered between launches. Keyboa
 
 - Formula 1 has four sections — Home, Analyses, Events and Data — that share the same width, typography and tab position. The location is kept in the URL hash (for example `#/f1/analysis`), so browser/mouse back and forward work. Switching sections keeps the open analysis; leaving the category with unsaved analysis changes asks for confirmation.
 - Year search is inside the searchable season list in **Data** and filters the already loaded catalog, without network calls on each keystroke. The trigger identifies the confirmed year; typing does not automatically confirm another season. “Only seasons not imported yet” combines search with years that have no local version. Import remains disabled if the selection is invalid or the local catalog cannot be checked. Arrow keys scroll to the active option; Enter or a click confirms and returns focus to the trigger. Escape, Tab, and clicking outside close the list without confirming another year.
-- **Data** is organised in cards: import or update a season (progress by stage and errors stay visible), seasons on this device (Update / Versions), versions of the selected year, backup, and data source. On first run, Home offers a one-click import of the previous season.
+- **Data** shows imported seasons and **Import another season** on the left, and the chosen season on the right, with **Update season** and its saved versions. Backup and data source sit below. Every operation ends with a success (green) or failure (red) dialog; during the tour, imports report inline instead. On first run, Home offers a one-click import of the previous season.
+- Home and Events use the full height of the window. Home lists race winners in four rows on wide screens and shows each winner's team in windows at least 1260 pixels tall.
 - “About the project” summarizes purpose, first steps, data/privacy, contributions of new categories, and licenses in Portuguese and English. New categories require implementing and registering a module; the interface does not install them automatically.
 
 ## Season versions (snapshots)
@@ -74,17 +75,17 @@ Every successful synchronization creates and activates a new version, even when 
 
 - Names are trimmed, limited to 80 characters, and reject control characters. The comparison key ignores case and some Unicode variants; it is not full canonical Unicode normalization.
 - Uniqueness applies within a season. Automatic names `Snapshot #<id>` (shown as “Version #<id>”) are reserved to avoid visual collisions. Confirming its own unchanged automatic name does not write metadata.
-- Actions appear to the right of the name: **Use this version** (the single primary action, hidden for the version in use), **Rename**, a **More** menu with **Restore as a new copy** and **Save per-event copies (Linux)** — the latter shown only on Linux — and a bin icon for Delete, last, with an accessible label and no additional visible text. The record occupies one horizontal row on wide screens and can wrap on smaller screens. Deletion requires modal confirmation.
+- Actions appear to the right of the name: **Use this version** (hidden for the version in use), a **More** menu with **Rename**, **Restore as a new copy** and, only on Linux, **Save per-event copies (Linux)**, and a bin icon for Delete, last, with an accessible label. The record occupies one horizontal row on wide screens and can wrap on smaller screens. Deletion requires modal confirmation.
 - The version in use is protected. When deleting an inactive snapshot, the confirmation lists any legacy analyses that will be deleted with it.
 - The app checks the confirmed list and deletes those analyses, pages and the snapshot in the same write transaction.
 - Renaming does not change IDs or filenames. Deletion does not remove already published per-event copies; these copies are not full database copies.
-- Deletion errors appear inside the modal; name conflicts appear beside the edit field rather than relying on hidden technical details.
+- If the list of linked analyses changes, the deletion dialog asks again. Other errors open the failure dialog; name conflicts also appear beside the edit field.
 
 ## Window and links
 
 The **Saved analyses** panel opens an analysis when its card is clicked and can delete current records and legacy analyses, using optimistic revisions to avoid deleting a version changed by another operation. “New blank analysis” starts an unlinked configuration; unsaved changes require confirmation. The name is edited directly in the title at the top of the Analyses screen (or via the pencil icon) and persisted on save; an “unsaved changes” badge appears beside it. There are no separate View/Edit modes: **Settings** shows or hides the settings panel.
 
-System-operation timestamps are displayed in the user's local time zone without changing stored UTC values. Event dates/times and analytical data dates are not converted. Action order depends on the dialog.
+System-operation timestamps are displayed in the user's local time zone without changing stored UTC values. Event dates and analytical data dates are not converted; the exception is **Next race** on Home, which shows the schedule in the computer's time zone. Dialogs place Cancel first and Confirm last.
 
 The Tauri window starts maximized, not fullscreen. F11 toggles full fullscreen and restores previous maximization. Concurrent calls and automatic key repeat do not cause overlapping toggles.
 
@@ -105,7 +106,7 @@ Automated checks use isolated data. Separately, at the user's explicit request, 
 
 ## Native reset and Linux development cleanup
 
-The hamburger menu also offers **Restore Default Settings**, in red after a separator. On desktop, it opens a permanent-deletion warning; opening or canceling the warning does not clear data. Confirmation prepares cleanup and application restart. Cancel receives initial focus for safety, and action order depends on the dialog.
+The hamburger menu also offers **Restore Default Settings**, in red after a separator. On desktop, it opens a permanent-deletion warning; opening or canceling the warning does not clear data. Confirmation prepares cleanup and application restart. Cancel receives initial focus for safety; it comes first, before the solid Confirm button.
 
 The build does not run the Python script: it uses an equivalent native implementation and does not require Python. Cleanup runs on startup before opening the database and WebView; it includes local storage recording tutorial completion. Exports saved outside application directories are not deleted. The option is unavailable in a browser.
 

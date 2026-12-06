@@ -15,9 +15,13 @@ For complete instructions, examples and troubleshooting, see the [user guide](US
 2. Enter **Formula 1**. On **Home**, use **Import season <year>**, or open **Data**, choose a season and select **Import**; wait for completion. Internet access is required. If the catalog fails, the alternative year list does not guarantee availability at the source.
 3. In **Events**, choose a season and event to see available results; **Analyse this event** opens it in Analyses. Future events or incomplete sources may have no results.
 4. In **Analyses**, start from a ready-made analysis, then try the filter chips, chart types and **Settings**. **Save** keeps reusable analyses; **Export** saves charts as PNG/SVG or the complete table as CSV. Check notices and the data source before interpreting results.
-5. In **Data → Versions**, use an earlier version of a season or restore it as a new copy. Analyses use the versions in use. Older saved analyses can be linked to specific versions; before deleting a version, the confirmation lists the linked analyses that will also be deleted if you proceed.
+5. In **Data**, choose a season to see its saved versions: use an earlier version of a season or restore it as a new copy. Analyses use the versions in use. Older saved analyses can be linked to specific versions; before deleting a version, the confirmation lists the linked analyses that will also be deleted if you proceed.
 
-A successful update creates a new version and starts using it even when content is identical. Importing and updating require a network; exploring imported data is local. Points and cumulative values are exploratory, not official standings. Source data can be incomplete even when an import finishes successfully.
+A successful update creates a new version and starts using it even when content is identical. Importing and updating require a network; exploring imported data is local. Home shows the official standings published by the source; points and cumulative values in Analyses are exploratory, not official standings. Source data can be incomplete even when an import finishes successfully.
+
+## Coming from 0.0.1
+
+The first time you open 0.0.2, the local database is upgraded (schema 11). Version 0.0.1 can no longer open it afterwards, so create a backup in 0.0.1 first if you may want to go back; backups made in 0.0.1 can be restored in 0.0.2. Seasons you already have show the sum of results until you update them once.
 
 ## Local data and reset
 

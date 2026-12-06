@@ -7,9 +7,6 @@
 
 A free, open-source, **local-first** desktop application for exploring motorsport data without writing SQL. Formula 1 is the only functional category; analyses are exploratory, **not official standings**.
 
-![Racing Data Studio home screen with synthetic data](docs/images/beta-home.png)
-*Illustrative synthetic data; screenshots show the Portuguese interface.*
-
 ## What you can do
 
 - Import seasons from Jolpica with one click and get a **Home** summary: the source's official driver and team standings, the latest and next races, and every winner of the season.
@@ -19,16 +16,17 @@ A free, open-source, **local-first** desktop application for exploring motorspor
 - In **Data**, keep versions of each season to go back to earlier data, and create or restore a backup.
 - Use the interface in Portuguese or English (your choice is remembered) and follow the optional first-run tutorial.
 
-![Analysis with synthetic data](docs/images/beta-sandbox.png)
-*Illustrative analysis with synthetic data; Portuguese interface.*
+## Screenshots
 
-![Season version management with synthetic data](docs/images/beta-snapshots.png)
-*Illustrative season versions with synthetic data; Portuguese interface.*
+![Home: standings, ready-made analyses, latest race and winners](docs/images/en-US/home.png)
 
-![First-run tutorial with synthetic data](docs/images/beta-onboarding.png)
-*Illustrative tutorial with synthetic data; Portuguese interface.*
+| Analyses and events | Comparisons and data |
+|---|---|
+| ![Championship battle chart](docs/images/en-US/analysis.png) | ![Driver ranking across two seasons](docs/images/en-US/ranking.png) |
+| ![Events and results](docs/images/en-US/events.png) | ![Seasons, versions and backup](docs/images/en-US/data.png) |
+| ![Category list](docs/images/en-US/categories.png) | ![First-run tutorial](docs/images/en-US/tutorial.png) |
 
-> These screenshots show the previous interface (with tabs and terms such as “snapshots” and “Sandbox”) and will be refreshed.
+*Screenshots use synthetic data: drivers, teams and results are fictional.*
 
 ## Getting started
 
