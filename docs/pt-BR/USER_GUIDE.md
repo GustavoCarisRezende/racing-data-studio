@@ -49,15 +49,20 @@ No primeiro acesso, o Início mostra um único cartão: **Importar temporada <an
 baixa essa temporada com um clique, e **Escolher outra temporada** abre **Dados**. Nada é
 baixado até você clicar.
 
-Depois de importar, o Início resume a temporada mais recente deste dispositivo:
+Depois de importar, o Início mostra uma temporada por vez:
 
-- **Temporadas neste dispositivo**, com o horário da última atualização de cada uma.
-- **Último evento com resultados**, o vencedor e quantos eventos já têm resultados.
-- **Mais pontos**: os cinco pilotos com mais pontos somados a partir dos resultados importados.
-  **Não é a classificação oficial** (não aplica punições, descartes nem regras históricas).
-- Se eventos recentes da temporada atual ainda estiverem sem resultados na sua cópia, um aviso
-  oferece **Atualizar temporada**.
-- **Comece uma análise**: atalhos que abrem uma análise pronta em **Análises**.
+- **Classificação**, à esquerda: a tabela completa de **Pilotos** ou **Equipes**. Troque a
+  temporada no seletor ao lado do título; o resto da tela acompanha. A tabela é a
+  **classificação oficial** publicada pela fonte, baixada junto com a temporada. Versões
+  importadas antes desse recurso mostram a soma dos resultados, com um aviso e o botão
+  **Atualizar para buscar a classificação oficial**.
+- **Comece uma análise**: as análises prontas, abertas em **Análises** já com essa temporada.
+- **Última corrida**, com os dez primeiros e seus pontos, e **Próxima corrida**, com a contagem
+  de dias e a programação do fim de semana no horário do seu computador. Quando a temporada
+  termina, o segundo cartão mostra os títulos e os destaques: quem mais venceu, subiu ao pódio
+  e largou em 1º.
+- **Vencedores corrida a corrida**: clique em uma rodada para abrir o evento em **Eventos**.
+- No rodapé, a última atualização e, na temporada atual, o botão **Atualizar temporada**.
 
 ## Dados: importar temporadas e gerenciar versões
 

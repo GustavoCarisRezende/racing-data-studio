@@ -27,6 +27,7 @@ function F1Screen({ t, locale, tutorial, section: requested, onSectionChange }: 
   const [details, setDetails] = useState<Details | null>(null);
   const [detailsError, setDetailsError] = useState('');
   const [presetRequest, setPresetRequest] = useState<{ preset: AnalysisPreset; nonce: number }>();
+  const [eventRequest, setEventRequest] = useState<{ year: number; round: string }>();
   const [analysisMounted, setAnalysisMounted] = useState(section === 'analysis');
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const selected = seasons.local.find((item) => item.year === year);
@@ -57,6 +58,10 @@ function F1Screen({ t, locale, tutorial, section: requested, onSectionChange }: 
     setPresetRequest({ preset, nonce: Date.now() });
     navigate('analysis');
   }
+  function openEvent(eventYear: number, round: string) {
+    setEventRequest({ year: eventYear, round }); setYear(eventYear);
+    navigate('events');
+  }
   return <section className="f1-screen">
     <h1>{t('f1Heading')}</h1>
     {!desktop && <p role="status">{t('desktopOnly')}</p>}
@@ -66,7 +71,7 @@ function F1Screen({ t, locale, tutorial, section: requested, onSectionChange }: 
           onKeyDown={(event) => { const target = nextTabIndex(event.key, index, f1Sections.length); if (target === null) return; event.preventDefault(); navigate(f1Sections[target]!, target); }}
           onClick={() => navigate(item)}>{t(sectionLabel[item])}</button>)}
       </div></div>
-      {section === 'home' && <div id="f1-panel-home" role="tabpanel" aria-labelledby="f1-tab-home"><HomeView t={t} locale={locale} seasons={seasons} onNavigate={navigate} onOpenPreset={openPreset} registerTarget={tutorial?.onTarget} /></div>}
+      {section === 'home' && <div id="f1-panel-home" role="tabpanel" aria-labelledby="f1-tab-home"><HomeView t={t} locale={locale} seasons={seasons} year={year} onYearChange={setYear} onNavigate={navigate} onOpenPreset={openPreset} onOpenEvent={openEvent} registerTarget={tutorial?.onTarget} /></div>}
       {analysisMounted && <div id="f1-panel-analysis" role="tabpanel" aria-labelledby="f1-tab-analysis" hidden={section !== 'analysis'}>
         <section className="f1-sandbox"><Suspense fallback={<p role="status">{t('loading')}</p>}><AnalysisScreen locale={locale} tutorial={tutorial} presetRequest={presetRequest} /></Suspense></section>
       </div>}
@@ -81,7 +86,7 @@ function F1Screen({ t, locale, tutorial, section: requested, onSectionChange }: 
           {!imported && <p>{t('noLocal')}</p>}
           {imported && !details && !detailsError && <p role="status">{t('loading')}</p>}
           {detailsError && <div className="sync-error" role="alert">{t('loadError')} <details><summary>{t('retryDetails')}</summary><pre>{detailsError}</pre></details></div>}
-          {details && imported && selected?.dataAt && <Explore t={t} locale={locale} year={year} details={details} importedAt={selected.dataAt} onAnalyze={(event) => openPreset(eventPreset(year, Number(event.round), event.raceName))} />}
+          {details && imported && selected?.dataAt && <Explore t={t} locale={locale} year={year} details={details} importedAt={selected.dataAt} initialRound={eventRequest?.year === year ? eventRequest.round : undefined} onAnalyze={(event) => openPreset(eventPreset(year, Number(event.round), event.raceName))} />}
         </>}
       </div>}
       {section === 'data' && <div id="f1-panel-data" role="tabpanel" aria-labelledby="f1-tab-data"><DataView t={t} locale={locale} seasons={seasons} year={year} onYearChange={setYear} tutorial={tutorial} /></div>}

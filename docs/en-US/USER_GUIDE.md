@@ -49,16 +49,19 @@ On first use, Home shows a single card: **Import season <previous year>** downlo
 season with one click, and **Choose another season** opens **Data**. Nothing is downloaded
 until you click.
 
-After you import, Home summarises the most recent season on this device:
+After you import, Home shows one season at a time:
 
-- **Seasons on this device**, with the time of each last update.
-- **Latest event with results**, its winner and how many events already have results.
-- **Most points**: the five drivers with the most points summed from the imported results.
-  This is **not the official standings** (it does not apply penalties, dropped scores or
-  historical rules).
-- If recent events of the current season still have no results in your copy, a notice offers
-  **Update season**.
-- **Start an analysis**: shortcuts that open a ready-made analysis in **Analyses**.
+- **Standings**, on the left: the full **Drivers** or **Teams** table. Change the season with
+  the selector next to the title; the rest of the screen follows. The table is the **official
+  standings** published by the source, downloaded with the season. Versions imported before
+  this feature show the sum of the results, with a note and the button **Update to get the
+  official standings**.
+- **Start an analysis**: the ready-made analyses, opened in **Analyses** for that season.
+- **Latest race**, with the top ten and their points, and **Next race**, with the days left and
+  the weekend schedule in your computer's time. Once the season is over, the second card shows
+  the titles and highlights: most wins, podiums and starts from 1st.
+- **Race by race winners**: click a round to open that event in **Events**.
+- At the bottom, the last update and, for the current season, the **Update season** button.
 
 ## Data: import seasons and manage versions
 

@@ -6,7 +6,7 @@
 import { mockIPC, mockWindows } from '@tauri-apps/api/mocks';
 import { parseAnalysisDocument, parseSavedModelDocument, SandboxError } from '@rds/sandbox-contracts';
 import { descriptor } from '../categories/f1/analysis-provider';
-import { demoCounts, demoSeason, demoSeasonKey, type JolpicaRace, type SeasonPages } from './demo-data';
+import { demoCounts, demoSeason, demoSeasonKey, demoStandings, type JolpicaRace, type SeasonPages } from './demo-data';
 
 type Args = Record<string, unknown>;
 export type DemoBackend = { invoke(cmd: string, args?: Args): Promise<unknown> };
@@ -134,7 +134,7 @@ export function createDemoBackend(mode: string, options: DemoOptions = {}): Demo
     const results: { round: string; type: string; result: unknown }[] = [];
     for (const race of pages.results) for (const result of race.Results ?? []) results.push({ round: race.round, type: 'results', result });
     for (const race of pages.sprint) for (const result of race.SprintResults ?? []) results.push({ round: race.round, type: 'sprint', result });
-    return clone({ calendar: pages.races, results });
+    return clone({ calendar: pages.races, results, standings: demoStandings(pages) });
   }
 
   function analysisImports(revisions?: unknown): DemoSnapshot[] {
@@ -177,7 +177,7 @@ export function createDemoBackend(mode: string, options: DemoOptions = {}): Demo
       const steps: [string, number][] = [['races', 0]];
       for (let offset = 0; offset === 0 || offset < counts.results; offset += 100) steps.push(['results', offset]);
       for (let offset = 0; offset === 0 || offset < counts.sprint; offset += 100) steps.push(['sprint', offset]);
-      steps.push(['saving', 0]);
+      steps.push(['standings', 0], ['saving', 0]);
       const step = syncMs / (steps.length + 1);
       await sleep(step);
       for (const [phase, offset] of steps) { progress = { year, phase, offset }; await sleep(step); }

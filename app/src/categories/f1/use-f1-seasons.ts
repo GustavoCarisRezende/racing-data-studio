@@ -58,5 +58,5 @@ export function useF1Seasons(desktop: boolean, catalogWanted: boolean) {
 export type F1Seasons = ReturnType<typeof useF1Seasons>;
 
 export function phaseKey(phase: string | undefined) {
-  return phase === 'races' ? 'phaseRaces' : phase === 'results' ? 'phaseResults' : phase === 'sprint' ? 'phaseSprint' : phase === 'saving' ? 'phaseSaving' : 'phaseStarting';
+  return phase === 'races' ? 'phaseRaces' : phase === 'results' ? 'phaseResults' : phase === 'sprint' ? 'phaseSprint' : phase === 'standings' ? 'phaseStandings' : phase === 'saving' ? 'phaseSaving' : 'phaseStarting';
 }

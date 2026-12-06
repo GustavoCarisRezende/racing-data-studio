@@ -12,9 +12,10 @@ export type JolpicaResult = {
   grid: string; laps: string; status: string; Time?: { millis: string; time: string };
 };
 export type JolpicaCircuit = { circuitId: string; url: string; circuitName: string; Location: { lat: string; long: string; locality: string; country: string } };
+export type JolpicaSession = { date: string; time: string };
 export type JolpicaRace = {
   season: string; round: string; url: string; raceName: string; Circuit: JolpicaCircuit; date: string; time: string;
-  Sprint?: { date: string; time: string };
+  Sprint?: JolpicaSession; FirstPractice?: JolpicaSession; SecondPractice?: JolpicaSession; ThirdPractice?: JolpicaSession; SprintQualifying?: JolpicaSession; Qualifying?: JolpicaSession;
   Results?: JolpicaResult[]; SprintResults?: JolpicaResult[];
 };
 /** Mirrors the three Jolpica endpoints stored per snapshot (one page each, limit 100 per page in the real API). */
@@ -161,6 +162,11 @@ export function demoCalendar(year: number): JolpicaRace[] {
       const hour = Number(event.time.slice(0, 2));
       race.Sprint = { date: isoDate(date - 86_400_000), time: `${pad((hour + 23) % 24)}:30:00Z` };
     }
+    const session = (daysBefore: number, time: string): JolpicaSession => ({ date: isoDate(date - daysBefore * 86_400_000), time });
+    race.FirstPractice = session(2, '11:30:00Z');
+    if (race.Sprint) race.SprintQualifying = session(2, '15:30:00Z');
+    else { race.SecondPractice = session(2, '15:00:00Z'); race.ThirdPractice = session(1, '10:30:00Z'); }
+    race.Qualifying = session(1, '14:00:00Z');
     races.push(race);
   }
   return races;
@@ -239,4 +245,23 @@ export function demoCounts(pages: SeasonPages) {
     results: pages.results.reduce((n, r) => n + (r.Results?.length ?? 0), 0),
     sprint: pages.sprint.reduce((n, r) => n + (r.SprintResults?.length ?? 0), 0),
   };
+}
+
+/** Mirrors the optional `standings` of `f1_season_details`: one table per championship, null before the first race. */
+export function demoStandings(pages: SeasonPages) {
+  const round = pages.results.at(-1)?.round;
+  if (!round) return { drivers: null, constructors: null };
+  const drivers = new Map<string, { points: number; wins: number; Driver: JolpicaDriver; Constructors: JolpicaConstructor[] }>();
+  const teams = new Map<string, { points: number; wins: number; Constructor: JolpicaConstructor }>();
+  for (const race of [...pages.results, ...pages.sprint].sort((a, b) => Number(a.round) - Number(b.round))) for (const result of race.Results ?? race.SprintResults ?? []) {
+    const driver = drivers.get(result.Driver.driverId) ?? { points: 0, wins: 0, Driver: result.Driver, Constructors: [] };
+    const team = teams.get(result.Constructor.constructorId) ?? { points: 0, wins: 0, Constructor: result.Constructor };
+    const win = race.Results && result.positionText === '1' ? 1 : 0;
+    for (const entry of [driver, team]) { entry.points += Number(result.points); entry.wins += win; }
+    if (driver.Constructors.at(-1)?.constructorId !== result.Constructor.constructorId) driver.Constructors.push(result.Constructor);
+    drivers.set(result.Driver.driverId, driver); teams.set(result.Constructor.constructorId, team);
+  }
+  const table = <T extends { points: number; wins: number }>(rows: Iterable<T>) => ({ round, entries: [...rows].sort((a, b) => b.points - a.points || b.wins - a.wins)
+    .map((row, index) => ({ ...row, position: String(index + 1), positionText: String(index + 1), points: String(row.points), wins: String(row.wins) })) });
+  return { drivers: table(drivers.values()), constructors: table(teams.values()) };
 }

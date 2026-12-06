@@ -5,18 +5,23 @@ import { formatDate } from './dates';
 import { filterEvents } from './search';
 import { isPendingEvent } from './event-status';
 
-export type Race = { round: string; raceName: string; date: string; time?: string | null; sprintDate?: string | null; sprintTime?: string | null; Circuit?: { circuitName?: string } };
-export type ResultRow = { round: string; type: string; result: { Driver?: { givenName?: string; familyName?: string; driverId?: string }; Constructor?: { name?: string }; positionText?: string; points?: string; status?: string } };
-export type Details = { calendar: Race[]; results: ResultRow[] };
+export type WeekendSession = 'FirstPractice' | 'SecondPractice' | 'ThirdPractice' | 'SprintQualifying' | 'SprintShootout' | 'Sprint' | 'Qualifying';
+export type Race = { round: string; raceName: string; date: string; time?: string | null; sprintDate?: string | null; sprintTime?: string | null; Circuit?: { circuitName?: string; Location?: { locality?: string; country?: string } } } & Partial<Record<WeekendSession, { date?: string; time?: string }>>;
+export type ResultRow = { round: string; type: string; result: { Driver?: { givenName?: string; familyName?: string; driverId?: string }; Constructor?: { constructorId?: string; name?: string }; positionText?: string; points?: string; status?: string; grid?: string } };
+type Driver = { givenName?: string; familyName?: string; driverId?: string };
+type Team = { constructorId?: string; name?: string };
+export type StandingsTable = { round: string; entries: { positionText?: string; points?: string; wins?: string; Driver?: Driver; Constructors?: Team[]; Constructor?: Team }[] };
+/** `standings` is missing or null when the source published none for this version. */
+export type Details = { calendar: Race[]; results: ResultRow[]; standings?: { drivers?: StandingsTable | null; constructors?: StandingsTable | null } };
 
-export function Explore({ t, locale, year, details, importedAt, onAnalyze }: { t: Translate; locale: Locale; year: number; details: Details; importedAt: string; onAnalyze?: (event: Race) => void }) {
+export function Explore({ t, locale, year, details, importedAt, initialRound, onAnalyze }: { t: Translate; locale: Locale; year: number; details: Details; importedAt: string; initialRound?: string; onAnalyze?: (event: Race) => void }) {
   const [round, setRound] = useState<string | null>(null);
   const [session, setSession] = useState<'results' | 'sprint'>('results');
   const [focusedRow, setFocusedRow] = useState(0);
   const [dismissed, setDismissed] = useState('');
   const [query, setQuery] = useState('');
   const previewRef = useRef<HTMLElement>(null);
-  useEffect(() => { setRound(details.calendar[0]?.round ?? null); setSession('results'); setFocusedRow(0); setQuery(''); }, [year, details]);
+  useEffect(() => { setRound((details.calendar.find(item => item.round === initialRound) ?? details.calendar[0])?.round ?? null); setSession('results'); setFocusedRow(0); setQuery(''); }, [year, details]);
   const visibleEvents = filterEvents(details.calendar, query);
   const event = details.calendar.find((item) => item.round === round);
   const eventResults = details.results.filter((item) => item.round === round);

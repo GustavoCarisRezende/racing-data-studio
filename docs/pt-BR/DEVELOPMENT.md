@@ -47,7 +47,7 @@ A sincronização paginada valida origem, páginas e cobertura detectável contr
 
 ### Migrations e tabelas
 
-`repository.rs` executa as migrations pendentes em uma transação `IMMEDIATE`, atualizando `PRAGMA user_version`; erro provoca rollback. A versão 10 é a máxima suportada. Não há downgrade automático garantido.
+`repository.rs` executa as migrations pendentes em uma transação `IMMEDIATE`, atualizando `PRAGMA user_version`; erro provoca rollback. A versão 11 é a máxima suportada. A migration 11 adiciona `f1_standings_pages`, com a classificação oficial opcional de cada versão (`driverstandings` e `constructorstandings`): falha ao baixá-la não impede a importação. Backups do schema 10 são atualizados em uma cópia temporária antes de restaurar. Não há downgrade automático garantido.
 
 | Versão / arquivo em `app/src-tauri/src/f1/migrations/` | Efeito |
 |---|---|

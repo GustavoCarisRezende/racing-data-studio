@@ -20,7 +20,7 @@
 - `app/src/categories/f1/index.tsx`: F1 screen with four sections (`home`, `analysis`,
   `events`, `data`); the Analyses panel stays mounted when switching sections.
 - `app/src/categories/f1/home-view.tsx`, `data-view.tsx`, `explore.tsx`: Home summary
-  (never official standings), Data (import, seasons, versions, backup, source) and Events.
+  (the source's official standings when the version has them; otherwise a sum labelled as not official), Data (import, seasons, versions, backup, source) and Events.
 - `app/src/categories/f1/use-f1-seasons.ts`: shared local seasons, catalog and sync state.
 - `app/src/categories/f1/presets.ts`, `team-colors.ts`: ready-made analyses and approximate
   team colours (`seriesStyle`); `analysis-*.ts*`: provider, store and Analyses screen.
@@ -55,7 +55,7 @@
   activates a new snapshot even for identical content; restoring an earlier snapshot
   creates a new active copy. Activation alone selects an existing snapshot.
 - Protocol, document, transformation and schema versions are separate. Preserve
-  compatibility gates; SQLite migrations currently reach schema 10 and reject future
+  compatibility gates; SQLite migrations currently reach schema 11 and reject future
   versions. Do not silently reinterpret old documents.
 - Preserve event date/time semantics: do not convert source event times as though they
   were local metadata timestamps. Check the relevant formatter and tests.

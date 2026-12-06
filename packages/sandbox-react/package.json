@@ -6,6 +6,7 @@
   "license": "Apache-2.0",
   "exports": {
     ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" },
+    "./icons": { "types": "./dist/icons.d.ts", "import": "./dist/icons.js" },
     "./style.css": "./src/style.css"
   },
   "files": ["dist", "src/style.css"],

@@ -5,14 +5,14 @@
 
 [English documentation](../../README.md)
 
-Aplicativo desktop gratuito, open source e **local-first** para explorar dados de automobilismo sem escrever SQL. A Fórmula 1 é a única categoria funcional; os resultados são exploratórios, **não classificações oficiais**.
+Aplicativo desktop gratuito, open source e **local-first** para explorar dados de automobilismo sem escrever SQL. A Fórmula 1 é a única categoria funcional; as análises são exploratórias, **não classificações oficiais**.
 
 ![Tela inicial do Racing Data Studio com dados sintéticos](../images/beta-home.png)
 *Exemplo ilustrativo com dados sintéticos.*
 
 ## O que você pode fazer
 
-- Importar temporadas da Jolpica com um clique e ver no **Início** um resumo: último evento com resultados, vencedor e quem somou mais pontos (não é classificação oficial).
+- Importar temporadas da Jolpica com um clique e ver no **Início** um resumo: a classificação oficial de pilotos e equipes publicada pela fonte, a última e a próxima corrida e todos os vencedores da temporada.
 - Navegar pelos **Eventos** de cada temporada, com resultados de corrida e sprint, e abrir qualquer evento em uma análise.
 - Em **Análises**, começar por análises prontas (evolução do campeonato, rankings de pilotos e equipes, largada × chegada e outras), filtrar por temporada, piloto, equipe, rodada e sessão, e alternar entre linha, barras, tabela, pizza e dispersão, com cores aproximadas das equipes.
 - Salvar análises, exportar gráficos em PNG/SVG (com título, filtros e fonte) ou tabelas em CSV.
@@ -42,7 +42,7 @@ Dados: [Jolpica F1 API](https://github.com/jolpica/jolpica-f1), contribuidores J
 
 ## Documentação
 
-- [Guia de uso](USER_GUIDE.md) · [Testes e contribuição](BETA.md) · [Modelo de issue](models/CONTRIBUTION_TEMPLATE.md)
+- [Guia de uso](USER_GUIDE.md) · [Próximas etapas](ROADMAP.md) · [Testes e contribuição](BETA.md) · [Modelo de issue](models/CONTRIBUTION_TEMPLATE.md)
 - [Índice da documentação](../README.md) · [Desenvolvimento, arquitetura, segurança e testes](DEVELOPMENT.md)
 - [Implementação de releases e updater](RELEASING.md) · [Builds de teste Linux](LINUX_TEST_BUILD.md)
 - [Pacotes da sandbox: arquitetura, API e limites](packages/README.md) · [Usabilidade desktop, versões e reset](DESKTOP_USABILITY.md) · [Identidade visual](IDENTIDADE_VISUAL.md)

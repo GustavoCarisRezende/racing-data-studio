@@ -20,7 +20,7 @@
 - `app/src/categories/f1/index.tsx`: tela F1 com quatro seções (`home`, `analysis`,
   `events`, `data`); o painel de Análises continua montado ao trocar de seção.
 - `app/src/categories/f1/home-view.tsx`, `data-view.tsx`, `explore.tsx`: resumo do Início
-  (nunca classificação oficial), Dados (importação, temporadas, versões, backup, fonte) e Eventos.
+  (classificação oficial da fonte quando a versão a tem; senão, soma identificada como não oficial), Dados (importação, temporadas, versões, backup, fonte) e Eventos.
 - `app/src/categories/f1/use-f1-seasons.ts`: estado compartilhado de temporadas locais,
   catálogo e sincronização.
 - `app/src/categories/f1/presets.ts`, `team-colors.ts`: análises prontas e cores aproximadas
@@ -56,7 +56,7 @@
   novo snapshot mesmo com conteúdo idêntico; restaurar uma captura anterior cria
   nova cópia ativa. Ativar apenas seleciona uma captura existente.
 - Versões de protocolo, documento, transformação e schema são independentes. Preserve
-  os gates de compatibilidade; as migrations SQLite chegam ao schema 10 e rejeitam
+  os gates de compatibilidade; as migrations SQLite chegam ao schema 11 e rejeitam
   versões futuras. Não reinterprete documentos antigos silenciosamente.
 - Preserve a semântica das datas e horas de eventos da fonte: não as converta como
   horários locais de metadados. Confira formatadores e testes pertinentes.

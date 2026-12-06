@@ -11,6 +11,7 @@ export default defineConfig({
     dedupe: ['react', 'react-dom'],
     alias: [
       { find: '@rds/sandbox-react/style.css', replacement: local('../packages/sandbox-react/src/style.css') },
+      { find: '@rds/sandbox-react/icons', replacement: local('../packages/sandbox-react/dist/icons.js') },
       ...['contracts', 'core', 'react', 'echarts'].map((name) => ({
         find: `@rds/sandbox-${name}`,
         replacement: local(`../packages/sandbox-${name}/dist/index.js`),

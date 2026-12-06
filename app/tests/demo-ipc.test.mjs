@@ -67,6 +67,9 @@ test('season details mirror the Explore shape, with a mid-season driver swap in 
   assert.deepEqual(race.map(r => Number(r.result.grid)).sort((a, b) => a - b), Array.from({ length: 20 }, (_, i) => i + 1));
   assert.ok(details.results.some(r => r.result.status !== 'Finished' && r.result.positionText === 'R' && r.result.points === '0'));
   const team = (round) => details.results.find(r => r.round === round && r.type === 'results' && r.result.Driver.driverId === 'paula_mendes').result.Constructor.constructorId;
+  assert.equal(details.standings.drivers.round, '24');
+  assert.equal(details.standings.drivers.entries.length, 20);
+  assert.equal(details.standings.constructors.entries.length, 10);
   assert.equal(team('1'), 'rb');
   assert.equal(team('20'), 'sauber');
   await assert.rejects(backend.invoke('f1_season_details', { year: 1999 }), e => typeof e === 'string');
@@ -112,7 +115,7 @@ test('sync imports a new season with phases in native order and rejects a concur
     await new Promise(r => setTimeout(r, 2));
   }
   await running;
-  const order = ['starting', 'races', 'results', 'sprint', 'saving'];
+  const order = ['starting', 'races', 'results', 'sprint', 'standings', 'saving'];
   assert.deepEqual(phases, order.filter(p => phases.includes(p)));
   assert.ok(phases.includes('results'));
   const seasons = await backend.invoke('f1_local_seasons');

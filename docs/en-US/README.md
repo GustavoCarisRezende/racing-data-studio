@@ -4,7 +4,7 @@
 
 ## Users and contributors
 
-- [User guide](USER_GUIDE.md) · [Open testing and contributions](BETA.md) · [Contribution template](models/CONTRIBUTION_TEMPLATE.md)
+- [User guide](USER_GUIDE.md) · [Next steps](ROADMAP.md) · [Open testing and contributions](BETA.md) · [Contribution template](models/CONTRIBUTION_TEMPLATE.md)
 - [Desktop usability, versions and reset](DESKTOP_USABILITY.md) · [Visual identity](IDENTIDADE_VISUAL.md)
 
 ## Developers and AI agents
