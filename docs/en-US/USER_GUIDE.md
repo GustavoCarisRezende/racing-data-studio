@@ -118,7 +118,7 @@ dismissed and may reappear when the data changes.
 
 The chart comes first. Above it are the analysis title and the actions:
 **Saved analyses**, **Save**, **Export** and **Settings** (shows or hides the settings panel on
-the right). Click the title (or the pencil) to rename; an **unsaved changes** badge appears
+the right, which starts hidden; the app remembers if you leave it open). Click the title (or the pencil) to rename; an **unsaved changes** badge appears
 when something differs from the saved version.
 
 ### Start from a ready-made analysis

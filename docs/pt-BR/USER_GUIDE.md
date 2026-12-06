@@ -121,7 +121,7 @@ dispensado e voltar quando os dados mudarem.
 
 O gráfico vem primeiro. Acima dele ficam o título da análise e as ações: **Análises salvas**,
 **Salvar**, **Exportar** e **Configurar** (mostra ou esconde o painel de configurações à
-direita). Clique no título (ou no lápis) para renomear; o aviso **Alterações ainda não salvas**
+direita, que começa oculto; o app lembra se você o deixou aberto). Clique no título (ou no lápis) para renomear; o aviso **Alterações ainda não salvas**
 aparece quando algo difere da versão salva.
 
 ### Comece por uma análise pronta

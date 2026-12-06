@@ -39,6 +39,11 @@ export interface SandboxProps {
   presetRequest?: { preset: AnalysisPreset; nonce: number };
   /** Preset (from host.presets) used for the first, untouched view instead of the dataset default. */
   initialPresetId?: string;
+  /** Called when the person opens a ready-made or saved analysis (not for the automatic first view). */
+  onAnalysisChosen?: () => void;
+  /** Whether the settings panel starts open. Default true; the host may remember the person's choice. */
+  initialSettingsOpen?: boolean;
+  onSettingsOpenChange?: (open: boolean) => void;
 }
 interface Session {
   descriptor: DatasetDescriptor;
@@ -77,7 +82,8 @@ class ChartBoundary extends Component<{ children: ReactNode; fallback: string; r
 }
 
 /** All I/O is injected. No global state, localStorage, source fetches, or native APIs. */
-export function Sandbox({ provider, store, host, locale: requestedLocale = 'en-US', messages, ChartRenderer, chartExporter, selection = DEFAULT_SELECTION, tutorialTargets, presetRequest, initialPresetId }: SandboxProps) {
+export function Sandbox({ provider, store, host, locale: requestedLocale = 'en-US', messages, ChartRenderer, chartExporter, selection = DEFAULT_SELECTION, tutorialTargets, presetRequest, initialPresetId, onAnalysisChosen, initialSettingsOpen = true, onSettingsOpenChange }: SandboxProps) {
+  const analysisChosen = useRef(onAnalysisChosen); analysisChosen.current = onAnalysisChosen;
   const targets = useMemo(() => {
     const ref = (name: string) => (element: HTMLElement | null) => tutorialTargets?.(name, element);
     return { presets: ref('presets'), models: ref('models'), filters: ref('filters'), seasons: ref('seasons'), chartTypes: ref('chart-types'), configToggle: ref('config-toggle'), fields: ref('fields'), behavior: ref('behavior'), title: ref('visualization-title'), save: ref('save'), export: ref('export') };
@@ -124,7 +130,7 @@ export function Sandbox({ provider, store, host, locale: requestedLocale = 'en-U
   const confirmationRef = useRef(confirmation); confirmationRef.current = confirmation;
   const [storeRevision, setStoreRevision] = useState(0);
   const [working, setWorking] = useState(false);
-  const [configOpen, setConfigOpen] = useState(true);
+  const [configOpen, setConfigOpen] = useState(initialSettingsOpen);
   const [galleryOpen, setGalleryOpen] = useState(true);
   const [activePreset, setActivePreset] = useState('');
   const [seriesColors, setSeriesColors] = useState(true);
@@ -206,6 +212,7 @@ export function Sandbox({ provider, store, host, locale: requestedLocale = 'en-U
         setTitle(nextTitle);
         if (model) { setModelId(model.id); setNotice('modelLoaded'); }
         else if (document) setNotice('loaded');
+        if (model || document) analysisChosen.current?.();
       }
     })().catch(e => { if (!controller.signal.aborted) setIssue(describeError(tRef.current, e)); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
@@ -430,7 +437,7 @@ export function Sandbox({ provider, store, host, locale: requestedLocale = 'en-U
     markClean(editableKey(base.descriptor.id, nextTitle, next.visualization, next.filters), next.filters);
     setTitle(nextTitle); setModelId(''); setActivePreset(preset.id); setActiveView(matchingView(base.descriptor, next.visualization, next.filters)?.id ?? '');
     setIssue(null);
-    if (!quiet) setNotice('presetApplied');
+    if (!quiet) { setNotice('presetApplied'); analysisChosen.current?.(); }
   }
   // The very first untouched view of a dataset can start from a host preset.
   const initialApplied = useRef(false);
@@ -554,7 +561,7 @@ export function Sandbox({ provider, store, host, locale: requestedLocale = 'en-U
             if (host.supportsExportManifest) { setIncludeManifest(false); setTableExportDialog(true); }
             else void exportCsv();
           }}><Icon name="export" />{t('export')}</button> : host?.exportImage && chartExporter && <button ref={targets.export} type="button" disabled={!complete || working || !chart || !('model' in chart)} onClick={() => setExportDialog(true)}><Icon name="export" />{t('export')}</button>}
-          <button ref={targets.configToggle} className="rds-sb-config-toggle" type="button" aria-pressed={configOpen} aria-controls={`${uid}-config`} onClick={() => setConfigOpen(open => !open)}><Icon name="settings" />{t('configure')}</button>
+          <button ref={targets.configToggle} className="rds-sb-config-toggle" type="button" aria-pressed={configOpen} aria-controls={`${uid}-config`} onClick={() => { setConfigOpen(!configOpen); onSettingsOpenChange?.(!configOpen); }}><Icon name="settings" />{t('configure')}</button>
         </div>
       </header>
       {presets.length > 0 && Boolean(catalog?.length) && <PresetGallery presets={presets} saved={galleryItems} onOpenSaved={id => void restore(!id.startsWith('legacy:'), id.startsWith('legacy:') ? id.slice(7) : id)} activeSavedId={session?.model?.id ?? (session?.saved ? `legacy:${session.saved.id}` : undefined)} locale={locale} t={t} open={galleryOpen} onToggle={setGalleryOpen} onApply={preset => void startPreset(preset)} activeId={activePreset} disabled={working || loading} targetRef={targets.presets} />}

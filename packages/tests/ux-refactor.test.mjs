@@ -287,3 +287,17 @@ test('renderer redraws only when the drawing changes, not for equal data in new 
   await render({ ...model, series: [{ id: 'a', label: 'A', values: [2] }] });
   assert.equal(draws, 1);
 }));
+
+test('sandbox UI: settings can start hidden and the host hears about choices, not the automatic first view', async () => withDom(async ({ root, settle }) => {
+  let chosen = 0; const settings = [];
+  await act(async () => root.render(createElement(Sandbox, { provider: syntheticF1(), host: { presets: f1Presets }, ChartRenderer: () => createElement('div'), initialPresetId: 'f1-championship', initialSettingsOpen: false, onSettingsOpenChange: open => settings.push(open), onAnalysisChosen: () => { chosen++; }, locale: 'en-US' }))); await settle();
+  const button = text => [...document.querySelectorAll('button')].find(b => b.textContent === text);
+  assert.equal(document.querySelector('.rds-sb-config'), null);
+  assert.equal(chosen, 0);
+  await act(async () => button('Driver ranking').click()); await settle();
+  assert.equal(chosen, 1);
+  await act(async () => button('Settings').click()); await settle();
+  assert.ok(document.querySelector('.rds-sb-config'));
+  await act(async () => button('Settings').click()); await settle();
+  assert.deepEqual(settings, [true, false]);
+}));

@@ -18,6 +18,11 @@ const f1SandboxMessages: Record<Locale, Partial<Record<MessageKey, string>>> = {
   'en-US': { compareSelections: 'Compare seasons', comparisonSelection: 'Compare with season', needComparisonData: 'Import at least two seasons to compare them.', seriesColors: 'Use team colours', chartHelp: 'Exploring results, not official standings. Charts use rounded values; exact values are in the table.', empty: 'No seasons imported yet. Go to Data and import a season to start.' },
 };
 
+const SETTINGS_OPEN_KEY = 'racing-data-studio.analysis-settings-open';
+/** The settings panel starts hidden: simpler for newcomers. People who open it keep it open next time. */
+const readSettingsOpen = () => { try { return globalThis.localStorage?.getItem(SETTINGS_OPEN_KEY) === 'true'; } catch { return false; } };
+const writeSettingsOpen = (open: boolean) => { try { globalThis.localStorage?.setItem(SETTINGS_OPEN_KEY, String(open)); } catch { /* keep it for this session only */ } };
+
 export default function AnalysisScreen({ locale, tutorial, presetRequest }: { locale: Locale; tutorial?: TutorialBridge; presetRequest?: { preset: AnalysisPreset; nonce: number } }) {
   const provider = useMemo(() => createF1AnalysisProvider(
     (revisions) => invoke('f1_analysis_pinned', { revisions }),
@@ -33,5 +38,7 @@ export default function AnalysisScreen({ locale, tutorial, presetRequest }: { lo
     exportImage: createImageExporter((command, args) => invoke<boolean>(command, args)),
     onDirtyChange: tutorial?.onDirtyChange,
   }), [provider, tutorial?.onDirtyChange]);
-  return <Sandbox provider={provider} store={store} host={host} locale={locale} messages={f1SandboxMessages[locale]} ChartRenderer={EChartsRenderer} chartExporter={exportChartImage} tutorialTargets={onTutorialTarget} presetRequest={presetRequest} initialPresetId="f1-championship" />;
+  return <Sandbox provider={provider} store={store} host={host} locale={locale} messages={f1SandboxMessages[locale]} ChartRenderer={EChartsRenderer} chartExporter={exportChartImage} tutorialTargets={onTutorialTarget} presetRequest={presetRequest} initialPresetId="f1-championship"
+    initialSettingsOpen={readSettingsOpen()} onSettingsOpenChange={(open) => { if (!tutorial?.step) writeSettingsOpen(open); /* trying it during the tour is not a preference */ }}
+    onAnalysisChosen={() => { if (tutorial?.step === 'presets') tutorial.onStep('filters'); }} />;
 }
