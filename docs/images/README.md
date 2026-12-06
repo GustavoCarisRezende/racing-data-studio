@@ -10,8 +10,6 @@ and [`pt-BR/`](pt-BR). Documents use only the images of their own language.
 | `ranking.png` | Analyses: driver ranking across two seasons. |
 | `events.png` | Events: calendar and results. |
 | `data.png` | Data: seasons, versions, backup and source. |
-| `categories.png` | Category list. |
-| `tutorial.png` | First-run tutorial. |
 
 They show the real interface at 90% zoom, with synthetic data from the
 [demo mode](../en-US/DEVELOPMENT.md#browser-demo-mode): drivers, teams, results and dates are

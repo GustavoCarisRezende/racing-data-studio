@@ -18,13 +18,17 @@ Aplicativo desktop gratuito, open source e **local-first** para explorar dados d
 
 ## Capturas de tela
 
-![Início: classificação, análises prontas, última corrida e vencedores](../images/pt-BR/home.png)
+**Início**
 
-| Análises e eventos | Comparações e dados |
+![Início](../images/pt-BR/home.png)
+
+| Análises: evolução do campeonato | Análises: comparação de duas temporadas |
 |---|---|
-| ![Gráfico da evolução do campeonato](../images/pt-BR/analysis.png) | ![Ranking de pilotos em duas temporadas](../images/pt-BR/ranking.png) |
-| ![Eventos e resultados](../images/pt-BR/events.png) | ![Temporadas, versões e backup](../images/pt-BR/data.png) |
-| ![Lista de categorias](../images/pt-BR/categories.png) | ![Tutorial de primeiro acesso](../images/pt-BR/tutorial.png) |
+| ![Análises: evolução do campeonato](../images/pt-BR/analysis.png) | ![Análises: comparação de duas temporadas](../images/pt-BR/ranking.png) |
+
+| Eventos | Dados |
+|---|---|
+| ![Eventos](../images/pt-BR/events.png) | ![Dados](../images/pt-BR/data.png) |
 
 *As capturas usam dados sintéticos: pilotos, equipes e resultados são fictícios.*
 

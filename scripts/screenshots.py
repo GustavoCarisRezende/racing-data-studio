@@ -29,27 +29,23 @@ WIDTH, HEIGHT = 1920, 1080
 ZOOM = 0.9
 LOCALES = {"pt-BR": "", "en-US": "&lang=en"}
 WAIT = "const wait = ms => new Promise(done => setTimeout(done, ms));"
-# (file name, route, tutorial visible, script run before the capture)
+# (file name, route, script run before the capture), in the order of the app tabs
 SCREENS = [
-    ("categories", "#/", False, ""),
-    ("home", "#/f1/home", False, ""),
-    ("analysis", "#/f1/analysis", False, """
+    ("home", "#/f1/home", ""),
+    ("analysis", "#/f1/analysis", """
         for (let i = 0; i < 6; i++) { document.querySelectorAll('.rds-sb-legend button')[i].click(); await wait(500); }
         document.activeElement?.blur();"""),
-    ("ranking", "#/f1/analysis", False, """
+    ("ranking", "#/f1/analysis", """
         document.querySelectorAll('.rds-sb-preset')[1].click(); await wait(1500);
         document.querySelector('.rds-sb-quick-filter summary').click(); await wait(800);
         [...document.querySelectorAll('.rds-sb-filter-body label')].find(label => /2024/.test(label.textContent)).querySelector('input').click(); await wait(1500);
         document.querySelector('.rds-sb-quick-filter[open] summary')?.click(); document.activeElement?.blur();"""),
-    ("events", "#/f1/events", False, ""),
-    ("data", "#/f1/data", False, ""),
-    ("tutorial", "#/", True, """
-        const next = () => [...document.querySelectorAll('.tutorial-actions button')].at(-1);
-        next().click(); await wait(800);"""),
+    ("events", "#/f1/events", ""),
+    ("data", "#/f1/data", ""),
 ]
 
 
-def capture(locale, language, name, route, tutorial, script):
+def capture(locale, language, name, route, script):
     """Load one screen in a fresh, private browser and save what is visible."""
     failure = []
     window = Gtk.OffscreenWindow()
@@ -57,9 +53,9 @@ def capture(locale, language, name, route, tutorial, script):
     view = WebKit2.WebView.new_with_context(WebKit2.WebContext.new_ephemeral())
     view.set_size_request(WIDTH, HEIGHT)
     view.set_zoom_level(ZOOM)
-    status = "" if tutorial else "localStorage.setItem('racing-data-studio.tutorial.v1', JSON.stringify({ version: 2, status: 'skipped' }));"
+    skip_tour = "localStorage.setItem('racing-data-studio.tutorial.v1', JSON.stringify({ version: 2, status: 'skipped' }));"
     # Offscreen windows have no frame clock, so animation frames come from timers.
-    setup = f"""localStorage.setItem('racing-data-studio.locale', '{locale}'); {status}
+    setup = f"""localStorage.setItem('racing-data-studio.locale', '{locale}'); {skip_tour}
         window.requestAnimationFrame = run => setTimeout(() => run(performance.now()), 16); window.cancelAnimationFrame = clearTimeout;"""
     view.get_user_content_manager().add_script(WebKit2.UserScript.new(
         setup, WebKit2.UserContentInjectedFrames.TOP_FRAME, WebKit2.UserScriptInjectionTime.START, None, None))

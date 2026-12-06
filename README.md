@@ -18,13 +18,17 @@ A free, open-source, **local-first** desktop application for exploring motorspor
 
 ## Screenshots
 
-![Home: standings, ready-made analyses, latest race and winners](docs/images/en-US/home.png)
+**Home**
 
-| Analyses and events | Comparisons and data |
+![Home](docs/images/en-US/home.png)
+
+| Analyses: championship battle | Analyses: comparing two seasons |
 |---|---|
-| ![Championship battle chart](docs/images/en-US/analysis.png) | ![Driver ranking across two seasons](docs/images/en-US/ranking.png) |
-| ![Events and results](docs/images/en-US/events.png) | ![Seasons, versions and backup](docs/images/en-US/data.png) |
-| ![Category list](docs/images/en-US/categories.png) | ![First-run tutorial](docs/images/en-US/tutorial.png) |
+| ![Analyses: championship battle](docs/images/en-US/analysis.png) | ![Analyses: comparing two seasons](docs/images/en-US/ranking.png) |
+
+| Events | Data |
+|---|---|
+| ![Events](docs/images/en-US/events.png) | ![Data](docs/images/en-US/data.png) |
 
 *Screenshots use synthetic data: drivers, teams and results are fictional.*
 
