@@ -92,6 +92,13 @@
 .rds-sb-busy { display:inline-flex; align-items:center; gap:7px; color:var(--sb-muted); font-size:12px; }
 .rds-sb-busy::before { content:''; width:10px; height:10px; border:2px solid #5a6679; border-top-color:#ff809b; border-radius:50%; animation:rds-sb-spin .8s linear infinite; }
 @keyframes rds-sb-spin { to { transform:rotate(360deg); } }
+.rds-sb-toolbar-end { display:flex; align-items:center; gap:10px; margin-left:auto; }
+.rds-sb-hint { position:relative; }
+.rds-sandbox .rds-sb-hint>button { width:28px; min-height:28px; padding:0; border-radius:50%; color:var(--sb-muted); font-weight:700; cursor:help; }
+.rds-sb-hint>[role=tooltip] { position:absolute; z-index:20; top:calc(100% + 8px); right:0; width:min(340px,calc(100vw - 48px)); padding:10px 14px; border:1px solid var(--sb-border-strong); border-radius:10px; background:#1b2230; box-shadow:0 12px 32px #0009; font-size:12px; visibility:hidden; opacity:0; transition:opacity .12s; }
+/* Bridges the gap so the pointer can move onto the text. */
+.rds-sb-hint>[role=tooltip]::before { content:''; position:absolute; inset:-9px 0 auto; height:9px; }
+.rds-sb-hint:hover>[role=tooltip], .rds-sb-hint:focus-within>[role=tooltip] { visibility:visible; opacity:1; }
 .rds-sb-feedback:empty { display:none; }
 .rds-sb-feedback p { margin:6px 0; }
 .rds-sb-notice { color:#9fe0bc; font-size:12px; }
@@ -207,7 +214,10 @@
 .rds-sb-confirm h3 { margin-bottom:12px; }
 .rds-sb-dialog-actions { display:flex; justify-content:flex-end; gap:8px; margin-top:14px; }
 .rds-sandbox .rds-sb-confirm .rds-sb-check { line-height:1.5; color:#d0d7e3; }
-.rds-sandbox .rds-sb-save-dialog .rds-sb-dialog-actions button:first-child,.rds-sandbox .rds-sb-export-dialog .rds-sb-dialog-actions button:last-child { background:var(--sb-accent); border-color:var(--sb-accent); color:white; }
+/* Standard dialog buttons: quiet cancel first, solid confirm last. */
+.rds-sandbox .rds-sb-dialog-actions button { min-height:36px; padding:7px 18px; font-weight:650; }
+.rds-sandbox .rds-sb-cancel { background:transparent; border-color:#536071; color:#d0d7e3; }
+.rds-sandbox .rds-sb-dialog-actions .rds-sb-primary { border-color:var(--sb-accent); }
 
 @container (max-width: 560px) { .rds-sb-panel { padding:10px; } .rds-sb-chart-surface { height:300px; } .rds-sandbox .rds-sb-header .rds-sb-title input { font-size:17px; } }
 @media (prefers-reduced-motion:reduce) { .rds-sandbox *, .rds-sandbox *::before, .rds-sandbox *::after { scroll-behavior:auto; animation:none; transition:none; } }

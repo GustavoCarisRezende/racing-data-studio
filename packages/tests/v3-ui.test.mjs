@@ -70,7 +70,7 @@ test('profile UI routes round/visit crops after calculation, retains fourth dime
     chronology.delete(JSON.stringify(['2024', 1, 'z-prior']));
     await editModel();
     assert.ok(document.querySelector('[role=alert]').textContent.includes('needs a clear date and time'));
-    assert.equal(document.querySelector('tbody'), null);
+    assert.ok(!document.querySelector('tbody'));
     assert.ok([...document.querySelectorAll('button')].find(b => b.textContent === 'Save').disabled);
     await choose('Measure', 'harvest');
     assert.equal(queries.at(-1).protocolVersion, 1);

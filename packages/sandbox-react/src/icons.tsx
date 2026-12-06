@@ -1,7 +1,7 @@
 export function Icon({ name }: { name: 'line' | 'bar' | 'table' | 'pie' | 'scatter' | 'dataset' | 'filter' | 'save' | 'export' | 'compare' | 'models' | 'edit' | 'delete' | 'defaultModel' | 'settings' | 'plus' | 'close' }) {
   const paths = {
     line: 'M3 17 9 10l5 4 7-10M3 3v18h18',
-    bar: 'M4 20V10h4v10m3 0V4h4v16m3 0v-7h4v7',
+    bar: 'M3 21h18M5 21v-9h3.5v9M10.25 21V3h3.5v18M15.5 21V8H19v13',
     table: 'M3 4h18v16H3zM3 9h18M9 4v16M15 4v16',
     pie: 'M12 3v9h9A9 9 0 0 0 12 3ZM8 4a9 9 0 1 0 12 12H8Z',
     scatter: 'M3 3v18h18M7 15h1m3-7h1m3 5h1m3-8h1m-9 12h1',

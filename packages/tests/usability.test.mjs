@@ -77,7 +77,7 @@ test('real F1 + ECharts UI: unified models, no untouched-model prompts, clean pr
     assert.ok(document.querySelector('.rds-sb-chart-surface svg path'), 'actual ECharts pie SVG rendered');
     await click('Settings');
     assert.equal(button('Settings').getAttribute('aria-pressed'), 'false');
-    assert.equal(document.querySelector('.rds-sb-config'), null, 'the settings panel can be hidden to give the chart full width');
+    assert.ok(!document.querySelector('.rds-sb-config'), 'the settings panel can be hidden to give the chart full width');
     assert.ok(!button('Bar').disabled, 'hiding settings never locks the chart controls');
     await click('Settings');
     assert.ok(document.querySelector('.rds-sb-config'));

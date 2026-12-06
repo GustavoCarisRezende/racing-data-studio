@@ -94,7 +94,7 @@ test('real F1 adapter + studio: named selections, seasons, presets, comparison, 
     await choose(labels('One series per')[0].querySelector('select'), 'driver');
     await click('Bar'); assert.equal(model.kind, 'bar');
     await click('Line'); assert.equal(model.kind, 'line');
-    assert.equal(document.querySelector('.rds-sb-preview'), null);
+    assert.ok(!document.querySelector('.rds-sb-preview'));
     await click('Save'); await click('Confirm');
     assert.equal((await store.models.list()).length, 1);
     await click('Saved analyses');

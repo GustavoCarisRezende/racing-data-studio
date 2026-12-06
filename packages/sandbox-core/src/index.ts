@@ -199,9 +199,15 @@ export interface ChartModel {
   seriesLabel?: string;
   /** What one pie slice or scatter point represents, e.g. "Team". */
   itemLabel?: string;
-  series: { id: string; label: string; values: (number | null)[]; paletteIndex?: number; dimensions?: Record<string, Scalar>; valueLabels?: string[]; points?: { id: string; label: string; value: [number, number] }[];
+  series: { id: string; label: string; values: (number | null)[]; paletteIndex?: number; dimensions?: Record<string, Scalar>; valueLabels?: string[]; points?: { id: string; label: string; value: [number, number]; /** Index in `categories` of the plotted item. */ category?: number }[];
+    /** Rankings split only by partition (e.g. season): 0 is the full colour, higher is lighter. */
+    tone?: number;
     /** Host colour hint (validated #rgb/#rrggbb) and style variant for series sharing a colour. */
     color?: string; variant?: number }[];
+  /** Colours identify the plotted items (drivers, teams), not the series. */
+  itemColors?: boolean;
+  /** Scatter only: the Y measure is a gain/loss; names what is above and below zero. */
+  zeroLine?: { positive: string; negative: string };
   slices?: { id: string; label: string; value: number; exactValue?: string }[];
   piePresentation?: { showLegend: boolean; showLabels: boolean };
   omitted?: number;
@@ -238,10 +244,12 @@ export function styleSeries(model: ChartModel, style?: (dimensions: Record<strin
   });
   // Rankings (bars over an unordered axis): each bar is an item such as a driver or a team.
   let categories = model.categories;
-  if (model.kind === 'bar' && model.xOrdered === false && model.xFieldId) {
-    const shared = model.series.length === 1 ? model.series[0]!.dimensions ?? {} : {};
+  if ((model.kind === 'bar' || model.kind === 'scatter') && model.xOrdered === false && model.xFieldId) {
+    const bySeries = model.series.length === 1 ? model.series : model.itemColors ? [...model.series].sort((a, b) => (a.tone ?? 0) - (b.tone ?? 0)) : [];
     const categoryTaken = new Map<string, Set<number>>();
-    categories = model.categories.map(category => {
+    categories = model.categories.map((category, index) => {
+      // An item that changed between partitions (a driver's team) uses the most recent one it appears in.
+      const shared = (bySeries.find(s => s.points ? s.points.some(p => p.category === index) : s.values[index] !== null) ?? bySeries[0])?.dimensions ?? {};
       const visual = category.value !== undefined && category.value !== null ? hintFor({ ...shared, [model.xFieldId!]: category.value }, categoryTaken) : undefined;
       if (!visual) return category;
       changed = true;
@@ -368,6 +376,13 @@ export function buildChartModel(d: DatasetDescriptor, q: QueryRequest, r: QueryR
     const fixed = field.valueLabels?.find(item => item.value === row[key]);
     return fixed ? localize(fixed.label, locale) : typeof label === 'string' && label.trim() ? label : format(row[key]!, field.type);
   };
+  const partitions = new Set([d.capabilities.multiSelection?.fieldId, ...d.capabilities.comparisonDimensions, ...q.metrics.flatMap(item => d.metrics.find(m => m.id === item.metricId)?.requiredDimensions ?? [])]);
+  // Most recent partition first (seasons sort numerically); the rest keep their order.
+  const withTones = (list: ChartModel['series']) => {
+    const key = d.capabilities.multiSelection?.fieldId ?? d.capabilities.comparisonDimensions[0];
+    const ordered = [...list].sort((a, b) => key ? String(b.dimensions?.[key] ?? '').localeCompare(String(a.dimensions?.[key] ?? ''), 'en', { numeric: true }) : 0);
+    return list.map(s => ({ ...s, tone: ordered.indexOf(s) }));
+  };
   if (kind === 'pie' || kind === 'scatter') {
     if (q.window || (kind === 'scatter' && q.metrics.length !== 2)) throw new SandboxError('INVALID_QUERY', 'Incompatible chart query');
     const measureLabel = (index: number) => { const selection = q.metrics[index]!; const m = d.metrics.find(m => m.id === selection.metricId)!; return `${localize(m.label, locale)}${m.unit ? ` (${m.unit})` : ''} · ${aggregateLabels[selection.aggregation]}`; };
@@ -378,6 +393,7 @@ export function buildChartModel(d: DatasetDescriptor, q: QueryRequest, r: QueryR
     const sliceDimensions = varying(q.dimensions);
     model.itemLabel = kind === 'pie' ? fieldLabels(sliceDimensions) : localize(x.label, locale);
     if (kind === 'scatter' && seriesLabel) model.seriesLabel = seriesLabel;
+    if (kind === 'scatter') { model.xFieldId = x.id; model.xOrdered = x.ordered; if (!x.ordered) model.itemColors = true; }
     for (const row of r.rows) {
       const y = chartNumber(row.values[metric.id]!);
       const label = sliceDimensions.map(key => displayDimension(key, row.values)).join(' · ');
@@ -393,7 +409,9 @@ export function buildChartModel(d: DatasetDescriptor, q: QueryRequest, r: QueryR
         const id = JSON.stringify(groups.map(key => row.values[key]));
         let group = scatter.get(id);
         if (!group) { group = { id, label: groups.length ? labelGroups.map(key => displayDimension(key, row.values)).join(' · ') : localize(metric.label, locale), dimensions: Object.fromEntries(groups.map(key => [key, row.values[key]!])), values: [], points: [] }; scatter.set(id, group); }
-        group.points!.push({ id: row.id, label, value: [numericX, y] });
+        const itemKey = JSON.stringify(row.values[x.id]);
+        if (!x.ordered && !categoryIndices.has(itemKey)) { categoryIndices.set(itemKey, model.categories.length); model.categories.push({ key: itemKey, value: row.values[x.id]!, label: displayDimension(x.id, row.values) }); }
+        group.points!.push({ id: row.id, label, value: [numericX, y], ...(x.ordered ? {} : { category: categoryIndices.get(itemKey)! }) });
       }
     }
     if (kind === 'pie') {
@@ -411,7 +429,7 @@ export function buildChartModel(d: DatasetDescriptor, q: QueryRequest, r: QueryR
       if (slices.length > d.capabilities.maxSeries || slices.length > 100) throw new SandboxError('LIMIT_EXCEEDED', 'Too many slices; refine filters');
       model.slices = slices; model.series = slices.map(s => ({ id: s.id, label: s.label, dimensions: s.dimensions, values: [s.value] }));
       if (pie) model.piePresentation = { showLegend: pie.showLegend, showLabels: pie.showLabels };
-    } else model.series = [...scatter.values()];
+    } else model.series = model.itemColors ? withTones([...scatter.values()]) : [...scatter.values()];
     for (const s of model.series) if (model.series.some(other => other.id !== s.id && other.label === s.label)) {
       const original = s.label;
       for (const duplicate of model.series.filter(other => other.label === original)) duplicate.label = `${duplicate.label} (${duplicate.id})`;
@@ -422,6 +440,7 @@ export function buildChartModel(d: DatasetDescriptor, q: QueryRequest, r: QueryR
     const lowerIsBetter = (index: number) => d.metrics.find(m => m.id === q.metrics[index]?.metricId)?.preferredDirection === 'lower' && !['count', 'countDistinct', 'sum'].includes(q.metrics[index]!.aggregation);
     if (lowerIsBetter(0)) model.yInverse = true;
     if (kind === 'scatter' && lowerIsBetter(1)) model.xInverse = true;
+    if (kind === 'scatter' && metric.zeroLabels && !['count', 'countDistinct'].includes(q.metrics[0]!.aggregation)) model.zeroLine = { positive: localize(metric.zeroLabels.positive, locale), negative: localize(metric.zeroLabels.negative, locale) };
     return model;
   }
   // A category key can recur in different partitions with different labels (for
@@ -456,8 +475,11 @@ export function buildChartModel(d: DatasetDescriptor, q: QueryRequest, r: QueryR
   const yLabel = calculationProfile ? localize(calculationProfile.measureLabel ?? calculationProfile.label, locale) + (metric.unit ? ` (${metric.unit})` : '')
     : localize(metric.label, locale) + (metric.unit ? ` (${metric.unit})` : '') + ` · ${aggregateLabels[q.metrics[0]!.aggregation]}` + (q.window ? ` · ${q.window.scope === 'beforeDisplayFilter' ? text.runningBefore : text.runningFiltered}` : '');
   const yInverse = metric.preferredDirection === 'lower' && !q.window && !['count', 'countDistinct', 'sum'].includes(q.metrics[0]!.aggregation);
-  return { kind, title, description: `${title}. ${xLabel}; ${yLabel}. ${r.rows.length} ${text.rowsExact}.`, xLabel, yLabel, categories, xFieldId: x.id, xOrdered: x.ordered, ...(seriesLabel ? { seriesLabel } : {}), ...(yInverse ? { yInverse: true } : {}),
-    series: [...series.values()].map(s => ({ id: s.id, label: [...series.values()].some(other => other.id !== s.id && other.label === s.label) ? `${s.label} (${s.id})` : s.label, dimensions: s.dimensions, values: categories.map(c => s.cells.get(c.key) ?? null), valueLabels: categories.map(c => s.labels.get(c.key) ?? c.label) })) };
+  // Rankings compared only across partitions (two seasons) keep one colour per driver/team; tones tell the seasons apart.
+  const itemColors = kind === 'bar' && !x.ordered && series.size > 1 && groups.every(key => partitions.has(key));
+  const named = [...series.values()].map(s => ({ id: s.id, label: [...series.values()].some(other => other.id !== s.id && other.label === s.label) ? `${s.label} (${s.id})` : s.label, dimensions: s.dimensions, values: categories.map(c => s.cells.get(c.key) ?? null), valueLabels: categories.map(c => s.labels.get(c.key) ?? c.label) }));
+  return { kind, title, description: `${title}. ${xLabel}; ${yLabel}. ${r.rows.length} ${text.rowsExact}.`, xLabel, yLabel, categories, xFieldId: x.id, xOrdered: x.ordered, ...(seriesLabel ? { seriesLabel } : {}), ...(yInverse ? { yInverse: true } : {}), ...(itemColors ? { itemColors } : {}),
+    series: itemColors ? withTones(named) : named };
 }
 
 export function exportResult(d: DatasetDescriptor, q: QueryRequest, r: QueryResult, title: string): ExportArtifact[] {

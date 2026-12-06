@@ -40,9 +40,9 @@ test('save modal traps keyboard focus, Escape cancels without mutation, and rest
     assert.ok(dialog.contains(document.activeElement));
     const last = [...dialog.querySelectorAll('button')].at(-1); last.focus();
     await act(async () => last.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true })));
-    assert.equal(document.activeElement, dialog.querySelector('input'));
+    assert.ok(document.activeElement === dialog.querySelector('input'));
     await act(async () => document.activeElement.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))); await settle();
-    assert.equal(document.querySelector('[role=dialog]'), null); assert.equal(document.activeElement, trigger);
+    assert.ok(!document.querySelector('[role=dialog]')); assert.ok(document.activeElement === trigger);
     assert.deepEqual(await store.models.list(), []);
     await click('Save'); await click('Confirm');
     await click('Bar'); await click('Saved analyses');

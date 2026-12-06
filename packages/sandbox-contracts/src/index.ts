@@ -45,6 +45,9 @@ export interface MetricDescriptor {
   supportsRunningSum: boolean;
   /** Presentation hint: 'lower' means smaller values are better (e.g. positions); charts may invert the axis. */
   preferredDirection?: 'higher' | 'lower';
+  /** Presentation hint for signed measures (gains/losses): what values above and below zero mean.
+   * A scatter with this metric on Y marks the zero line and names each side. */
+  zeroLabels?: { positive: LocalizedText; negative: LocalizedText };
 }
 export interface SourceAttribution {
   name: string;

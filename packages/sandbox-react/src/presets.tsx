@@ -9,7 +9,7 @@ export function PresetGallery({ presets, saved, locale, t, open, onToggle, onApp
   onApply: (preset: AnalysisPreset) => void; onOpenSaved: (id: string) => void; activeId?: string; activeSavedId?: string; disabled: boolean; targetRef?: (element: HTMLElement | null) => void;
 }) {
   return <details ref={targetRef} className="rds-sb-presets" open={open} onToggle={e => { if (e.currentTarget.open !== open) onToggle(e.currentTarget.open); }}>
-    <summary><span>{t('presetsTitle')}</span><small className="rds-sb-muted">{t('presetsHint')}</small></summary>
+    <summary><span>{t('presetsTitle')}</span></summary>
     {open && <div className="rds-sb-preset-grid">
       {presets.map(preset => <button key={preset.id} type="button" className="rds-sb-preset" title={localize(preset.description, locale)} aria-pressed={activeId === preset.id} disabled={disabled} onClick={() => onApply(preset)}>
         <Icon name={preset.icon ?? preset.visualization.kind} />

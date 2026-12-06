@@ -33,7 +33,7 @@ export function Modal({ label, onClose, children, alert = false, variant }: { la
 }
 
 export function ConfirmDialog({ t, kind, detail, onAnswer }: { t: Translate; kind: 'discardChanges' | 'deleteModel'; detail: string; onAnswer: (ok: boolean) => void }) {
-  return <Modal alert label={t(kind)} onClose={() => onAnswer(false)}><h3>{t(kind)}</h3><p>{detail}</p><div className="rds-sb-dialog-actions"><button type="button" onClick={() => onAnswer(true)}>{t('confirm')}</button><button type="button" onClick={() => onAnswer(false)}>{t('cancel')}</button></div></Modal>;
+  return <Modal alert label={t(kind)} onClose={() => onAnswer(false)}><h3>{t(kind)}</h3><p>{detail}</p><div className="rds-sb-dialog-actions"><button type="button" className="rds-sb-cancel" onClick={() => onAnswer(false)}>{t('cancel')}</button><button type="button" className="rds-sb-primary" onClick={() => onAnswer(true)}>{t('confirm')}</button></div></Modal>;
 }
 
 export interface SaveChoices { asNew: boolean; name: string; saveFilters: boolean; saveDataSelection: boolean }
@@ -46,7 +46,7 @@ export function SaveDialog({ t, uid, currentTitle, value, onChange, onConfirm, o
     <label className="rds-sb-check"><input type="checkbox" checked={value.saveFilters} onChange={e => onChange({ ...value, saveFilters: e.target.checked })} />{t('saveFiltersOption')}</label>
     <label className="rds-sb-check"><input type="checkbox" checked={value.saveDataSelection} onChange={e => onChange({ ...value, saveDataSelection: e.target.checked })} />{t('saveDataSelectionOption')}</label>
     <p className="rds-sb-muted">{t('latest')}</p>
-    <div className="rds-sb-dialog-actions"><button type="button" disabled={value.asNew && !value.name.trim()} onClick={onConfirm}>{t('confirm')}</button><button type="button" onClick={onCancel}>{t('cancel')}</button></div>
+    <div className="rds-sb-dialog-actions"><button type="button" className="rds-sb-cancel" onClick={onCancel}>{t('cancel')}</button><button type="button" className="rds-sb-primary" disabled={value.asNew && !value.name.trim()} onClick={onConfirm}>{t('confirm')}</button></div>
   </Modal>;
 }
 
@@ -60,7 +60,7 @@ export function ImageExportDialog({ t, pie, value, onChange, onExport, onCancel,
     <label className="rds-sb-check"><input type="checkbox" checked={value.legend} onChange={e => onChange({ ...value, legend: e.target.checked })} />{t('imageLegend')}</label>
     {pie && <label className="rds-sb-check"><input type="checkbox" checked={value.labels} onChange={e => onChange({ ...value, labels: e.target.checked })} />{t('imageLabels')}</label>}
     <p className="rds-sb-muted">{t('imageHelp')}</p>
-    <div className="rds-sb-dialog-actions"><button type="button" onClick={onCancel}>{t('cancel')}</button><button type="button" onClick={onExport}>{t('export')}</button></div>
+    <div className="rds-sb-dialog-actions"><button type="button" className="rds-sb-cancel" onClick={onCancel}>{t('cancel')}</button><button type="button" className="rds-sb-primary" onClick={onExport}>{t('export')}</button></div>
   </Modal>;
 }
 
@@ -69,6 +69,6 @@ export function TableExportDialog({ t, manifest, onManifest, onExport, onCancel 
     <h3>{t('export')} CSV</h3>
     <label className="rds-sb-check"><input type="checkbox" checked={manifest} onChange={e => onManifest(e.target.checked)} />{t('includeManifest')}</label>
     <p className="rds-sb-muted">{t('manifestHelp')}</p>
-    <div className="rds-sb-dialog-actions"><button type="button" onClick={onCancel}>{t('cancel')}</button><button type="button" onClick={onExport}>{t('export')}</button></div>
+    <div className="rds-sb-dialog-actions"><button type="button" className="rds-sb-cancel" onClick={onCancel}>{t('cancel')}</button><button type="button" className="rds-sb-primary" onClick={onExport}>{t('export')}</button></div>
   </Modal>;
 }

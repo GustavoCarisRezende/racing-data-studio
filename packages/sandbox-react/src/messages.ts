@@ -2,7 +2,7 @@
 const en = {
   // Layout and navigation
   sandbox: 'Data sandbox', configuration: 'Settings', configure: 'Settings', result: 'Result', loading: 'Loading…', updating: 'Updating…',
-  presetsTitle: 'Ready-made and saved analyses', presetsHint: 'Start from a ready-made one or open one you saved (★).', savedByYou: 'Saved by you', presetApplied: 'Analysis ready. Adjust the filters or settings as you like.', presetUnavailable: 'This analysis is not available for the imported data.',
+  presetsTitle: 'Analyses', chartNotes: 'About this chart', savedByYou: 'Saved by you', presetUnavailable: 'This analysis is not available for the imported data.',
   datasets: 'Datasets', dataset: 'Dataset', empty: 'No imported data yet. Import a season to start analysing.', noFields: 'No compatible measures are available.', chooseDataset: 'Choose an available dataset to begin.',
   visualizationType: 'Chart type', fields: 'What to show', sectionCalculation: 'Calculation', sectionAppearance: 'Appearance', comparisonSection: 'Comparison',
   // Fields
@@ -69,7 +69,7 @@ const en = {
 type Key = keyof typeof en;
 const pt: Record<Key, string> = {
   sandbox: 'Sandbox de dados', configuration: 'Configurações', configure: 'Configurar', result: 'Resultado', loading: 'Carregando…', updating: 'Atualizando…',
-  presetsTitle: 'Análises prontas e salvas', presetsHint: 'Comece por uma pronta ou abra uma que você salvou (★).', savedByYou: 'Salva por você', presetApplied: 'Análise pronta. Ajuste os filtros ou configurações como quiser.', presetUnavailable: 'Esta análise não está disponível para os dados importados.',
+  presetsTitle: 'Análises', chartNotes: 'Sobre este gráfico', savedByYou: 'Salva por você', presetUnavailable: 'Esta análise não está disponível para os dados importados.',
   datasets: 'Conjuntos de dados', dataset: 'Conjunto de dados', empty: 'Ainda não há dados importados. Importe uma temporada para começar a analisar.', noFields: 'Não há medidas compatíveis disponíveis.', chooseDataset: 'Escolha um conjunto de dados disponível para começar.',
   visualizationType: 'Tipo de gráfico', fields: 'O que mostrar', sectionCalculation: 'Cálculo', sectionAppearance: 'Aparência', comparisonSection: 'Comparação',
   x: 'Eixo X', metric: 'Medida', aggregation: 'Cálculo', aggregationFunction: 'Como combinar os valores', series: 'Uma série por', comparison: 'Comparar por', none: 'Nenhum',

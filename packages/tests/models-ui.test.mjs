@@ -132,7 +132,7 @@ test('legacy deletion is optional, revision guarded, and returns to the models l
     const remove = document.querySelector('[aria-label="Delete analysis: Legacy"]');
     assert.equal(remove.disabled, false);
     await act(async () => remove.click()); await settle();
-    assert.deepEqual([...document.querySelectorAll('[role=alertdialog] button')].map(b => b.textContent), ['Confirm', 'Cancel']);
+    assert.deepEqual([...document.querySelectorAll('[role=alertdialog] button')].map(b => b.textContent), ['Cancel', 'Confirm']);
     await click('Cancel'); assert.ok(document.querySelector('.rds-sb-models')); assert.equal(deleted, undefined);
     await act(async () => document.querySelector('[aria-label="Delete analysis: Legacy"]').click()); await settle();
     await click('Confirm'); assert.deepEqual(deleted, ['legacy-one', 'rev-1']); assert.ok(document.querySelector('.rds-sb-models')); assert.ok(!document.querySelector('[aria-label="Delete analysis: Legacy"]'));
@@ -155,7 +155,7 @@ test('new visualization resets a saved configuration, with cancellable discard a
     await act(async () => root.render(createElement(Sandbox, { provider, store }))); await settle();
     const originalTitle = document.querySelector('.rds-sb-title input').value;
     await click('Save');
-    assert.deepEqual([...document.querySelectorAll('[role=dialog] .rds-sb-dialog-actions button')].map(b => b.textContent), ['Confirm', 'Cancel']);
+    assert.deepEqual([...document.querySelectorAll('[role=dialog] .rds-sb-dialog-actions button')].map(b => b.textContent), ['Cancel', 'Confirm']);
     assert.equal(document.querySelectorAll('[role=dialog] input[type=radio]').length, 0);
     assert.ok(!document.querySelector('[role=dialog]').textContent.includes('Save as a new analysis'));
     assert.ok(document.querySelector('[role=dialog] .rds-sb-save-name input'));
@@ -166,7 +166,7 @@ test('new visualization resets a saved configuration, with cancellable discard a
     await act(async () => editTitle.click()); await settle();
     const input = document.querySelector('.rds-sb-title input');
     assert.equal(input.readOnly, false);
-    assert.equal(document.activeElement, input);
+    assert.ok(document.activeElement === input);
     const setValue = Object.getOwnPropertyDescriptor(dom.window.HTMLInputElement.prototype, 'value').set;
     await act(async () => { setValue.call(input, 'Changed title'); input.dispatchEvent(new dom.window.Event('input', { bubbles: true })); }); await settle();
     await click('Save');
@@ -179,14 +179,14 @@ test('new visualization resets a saved configuration, with cancellable discard a
     assert.equal((await store.models.list())[0].title, 'Changed title');
     await act(async () => { setValue.call(input, 'Unsaved title'); input.dispatchEvent(new dom.window.Event('input', { bubbles: true })); }); await settle();
     await click('Saved analyses'); await click('New blank analysis');
-    assert.deepEqual([...document.querySelectorAll('[role=alertdialog] button')].map(b => b.textContent), ['Confirm', 'Cancel']);
+    assert.deepEqual([...document.querySelectorAll('[role=alertdialog] button')].map(b => b.textContent), ['Cancel', 'Confirm']);
     await click('Cancel'); assert.ok(document.querySelector('.rds-sb-models')); assert.equal(input.value, 'Unsaved title');
     await click('New blank analysis'); await click('Confirm');
     assert.equal(document.querySelector('.rds-sb-title input').value, originalTitle);
     assert.equal(document.querySelector('.rds-sb-title input').readOnly, false);
     await click('Save');
     assert.equal(document.querySelectorAll('[role=dialog] input[type=radio]').length, 0, 'new visualization is not linked to the saved model');
-    assert.deepEqual([...document.querySelectorAll('[role=dialog] .rds-sb-dialog-actions button')].map(b => b.textContent), ['Confirm', 'Cancel']);
+    assert.deepEqual([...document.querySelectorAll('[role=dialog] .rds-sb-dialog-actions button')].map(b => b.textContent), ['Cancel', 'Confirm']);
   } finally {
     await act(async () => root.unmount()); dom.window.close();
     for (const [key, value] of old) { if (value) Object.defineProperty(globalThis, key, value); else delete globalThis[key]; }
