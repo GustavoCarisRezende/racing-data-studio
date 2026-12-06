@@ -75,23 +75,25 @@ test('season details mirror the Explore shape, with a mid-season driver swap in 
 test('demo store works with the real analysis store and its validation', async () => {
   const backend = createDemoBackend('', quiet);
   const store = createStore((cmd, args) => backend.invoke(cmd, args));
-  const list = await store.modelsV3.list();
-  assert.deepEqual(list.map(m => m.id).sort(), ['f1-default-cumulative', 'f1-default-driver-team', 'f1-default-teams']);
+  const native = () => backend.invoke('f1_models_v3_list');
+  assert.deepEqual((await native()).map(m => m.id).sort(), ['f1-default-cumulative', 'f1-default-driver-team', 'f1-default-teams']);
+  assert.deepEqual(await store.modelsV3.list(), [], 'untouched seeded records are not listed: presets replaced them');
   assert.equal((await store.models.list()).length, 2);
   const loaded = await store.modelsV3.load('f1-default-cumulative');
   const copy = { ...structuredClone(loaded), id: 'demo-copy', revision: null, title: 'Copy' };
   const saved = await store.modelsV3.save(copy, null);
   assert.match(saved.revision, /^[0-9a-f]{32}$/);
+  assert.deepEqual((await store.modelsV3.list()).map(m => m.id), ['demo-copy']);
   const resaved = await store.modelsV3.save({ ...saved, title: 'Copy 2' }, saved.revision);
   assert.notEqual(resaved.revision, saved.revision);
   await assert.rejects(store.modelsV3.save({ ...saved, title: 'Stale' }, saved.revision), e => e.code === 'CONFLICT');
   await store.modelsV3.delete({ id: 'demo-copy', expectedRevision: resaved.revision });
-  assert.equal((await store.modelsV3.list()).length, 3);
+  assert.equal((await store.modelsV3.list()).length, 0);
 
-  const teams = (await store.modelsV3.list()).find(m => m.id === 'f1-default-teams');
+  const teams = (await native()).find(m => m.id === 'f1-default-teams');
   await store.modelsV3.delete({ id: 'f1-default-teams', expectedRevision: teams.revision });
   assert.equal(await backend.invoke('f1_models_restore_defaults'), 1);
-  assert.equal((await store.modelsV3.list()).length, 3);
+  assert.equal((await native()).length, 3);
 });
 
 test('sync imports a new season with phases in native order and rejects a concurrent sync', async () => {

@@ -23,6 +23,11 @@ export const f1Presets: AnalysisPreset[] = [
     visualization: { ...base, kind: 'pie', x: 'team', series: null, unifyEvents: false, pie: { version: 1, order: 'desc', showLegend: true, showLabels: true } } },
   { id: 'f1-points-table', icon: 'table', title: text('Points table', 'Tabela de pontos'), description: text('Exact points per driver, sortable and exportable to CSV.', 'Pontos exatos por piloto, ordenáveis e exportáveis em CSV.'),
     visualization: { ...base, kind: 'table', x: 'driver', series: null, unifyEvents: false, table: { version: 1, columns: ['driver', 'season', 'points'], sort: { columnId: 'points', direction: 'desc' } } } },
+  // These two replace the old editable database defaults (see default-models.ts); the third was identical to "Share of points".
+  { id: 'f1-driver-team-table', icon: 'table', title: text('Points by driver and team', 'Pontos por piloto e equipe'), description: text('Points of each driver, split by the team they drove for.', 'Pontos de cada piloto, separados pela equipe em que correu.'),
+    visualization: { ...base, kind: 'table', x: 'driver', series: 'team', unifyEvents: false, table: { version: 1, columns: ['driver', 'team', 'season', 'points'], sort: { columnId: 'points', direction: 'desc' } } } },
+  { id: 'f1-cumulative-bars', icon: 'bar', title: text('Cumulative in bars', 'Acumulado em barras'), description: text('Cumulative points after each event, as bars. Best with a few drivers selected.', 'Pontos acumulados após cada evento, em barras. Melhor com poucos pilotos selecionados.'),
+    visualization: { ...base, kind: 'bar' }, calculationProfileId: 'driver-all-sessions-v1' },
 ];
 
 /** One event's results as a table, opened from the Events screen. */

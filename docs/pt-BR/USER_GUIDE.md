@@ -126,12 +126,16 @@ aparece quando algo difere da versão salva.
 
 ### Comece por uma análise pronta
 
-A galeria recolhível **Análises prontas** oferece: Evolução do campeonato, Ranking de pilotos,
-Ranking de equipes, Pontos por rodada, Largada × chegada, Posições ganhas, Divisão dos pontos e
-Tabela de pontos. Escolher uma mantém as temporadas selecionadas e redefine os outros filtros;
+A galeria **Análises prontas e salvas** (você pode recolhê-la) oferece: Evolução do campeonato, Ranking de pilotos,
+Ranking de equipes, Pontos por rodada, Largada × chegada, Posições ganhas, Divisão dos
+pontos, Tabela de pontos, Pontos por piloto e equipe e Acumulado em barras. Elas são fixas: você
+pode ajustar e salvar uma cópia sua, mas não alterar nem excluir as originais. Escolher uma mantém as temporadas selecionadas e redefine os outros filtros;
 se houver alterações não salvas, o app pergunta antes. Na primeira visita, **Evolução do
 campeonato** abre automaticamente; se os dados não permitirem (por exemplo, faltam horários das
 sessões), o app começa discretamente pela visualização padrão.
+
+As análises que você salva aparecem na mesma galeria, com uma estrela (★): um clique abre. Para
+excluir uma, use **Análises salvas**.
 
 ### Filtros
 
@@ -206,9 +210,9 @@ simples e normalmente oferece um botão para corrigir: remover o filtro incompat
 
 ## Salvar e exportar
 
-**Análises salvas** lista suas análises e as padrão; clique em um cartão para abri-lo, use a
+**Análises salvas** lista as análises que você salvou; clique em um cartão para abri-lo, use a
 lixeira para excluir (com confirmação) ou comece uma **Nova análise em branco**. **Mais opções**
-atualiza a lista ou restaura análises padrão ausentes sem sobrescrever as suas.
+atualiza a lista.
 
 **Salvar** pergunta se você quer atualizar a análise aberta ou salvar uma nova (nomes com até
 30 caracteres), e se deve **Lembrar filtros** e **Lembrar temporadas selecionadas**. Uma análise

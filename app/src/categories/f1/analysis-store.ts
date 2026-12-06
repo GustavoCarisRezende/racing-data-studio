@@ -1,6 +1,7 @@
 import { assertAnalysisList, parseAnalysisDocument, parseModelDocument, parseSavedModelDocument, SandboxError } from '@rds/sandbox-contracts';
 import type { AnalysisDocument, AnalysisStore, SandboxErrorCode } from '@rds/sandbox-contracts';
 import { descriptor } from './analysis-provider';
+import { withoutUntouchedDefaults } from './default-models';
 
 type Invoke = <T>(command: string, args?: Record<string, unknown>) => Promise<T>;
 const abort = (signal?: AbortSignal) => { if (signal?.aborted) throw new SandboxError('ABORTED', 'Aborted'); };
@@ -18,7 +19,7 @@ export function createF1AnalysisStore(invoke: Invoke): AnalysisStore {
   return {
     modelsV3: {
       documentVersion: 3,
-      async list(signal) { const result = await call<unknown>(invoke, 'f1_models_v3_list', {}, signal); assertAnalysisList(result); return result; },
+      async list(signal) { const result = await call<unknown>(invoke, 'f1_models_v3_list', {}, signal); assertAnalysisList(result); return withoutUntouchedDefaults(result, id => call<unknown>(invoke, 'f1_model_v3_load', { id }, signal)); },
       async load(id, signal) { const doc = parseSavedModelDocument(await call<unknown>(invoke, 'f1_model_v3_load', { id }, signal), descriptor); if (doc.id !== id) throw new SandboxError('INVALID_CONTRACT', 'Identity mismatch'); return doc; },
       async save(document, expectedRevision, signal) {
         const parsed = parseSavedModelDocument(document, descriptor);

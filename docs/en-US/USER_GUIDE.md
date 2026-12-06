@@ -123,12 +123,16 @@ when something differs from the saved version.
 
 ### Start from a ready-made analysis
 
-The collapsible **Ready-made analyses** gallery offers: Championship battle, Driver ranking,
-Team ranking, Points per round, Grid vs finish, Positions gained, Share of points and Points
-table. Choosing one keeps the selected seasons and resets the other filters; if you have
+The **Ready-made and saved analyses** gallery (you can collapse it) offers: Championship battle, Driver ranking,
+Team ranking, Points per round, Grid vs finish, Positions gained, Share of points, Points
+table, Points by driver and team, and Cumulative in bars. They are fixed: you can adjust one and
+save your own copy, but not change or delete the originals. Choosing one keeps the selected seasons and resets the other filters; if you have
 unsaved changes, the app asks first. On your first visit, **Championship battle** opens
 automatically; if your data cannot support it (for example, session times are missing), the
 app quietly starts from the default view instead.
+
+Analyses you save appear in the same gallery with a star (★): one click opens them. To delete
+one, use **Saved analyses**.
 
 ### Filters
 
@@ -201,9 +205,9 @@ total** or **Start a new analysis**.
 
 ## Saving and exporting
 
-**Saved analyses** lists your analyses and the defaults; click a card to open it, use the bin
+**Saved analyses** lists the analyses you saved; click a card to open it, use the bin
 to delete it (with confirmation), or start a **New blank analysis**. **More options** refreshes
-the list or restores missing default analyses without overwriting yours.
+the list.
 
 **Save** asks whether to update the open analysis or save a new one (names up to 30
 characters), and whether to **Remember filters** and **Remember selected seasons**. A saved
