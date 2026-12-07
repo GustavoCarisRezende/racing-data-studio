@@ -32,27 +32,27 @@ test('save modal traps keyboard focus, Escape cancels without mutation, and rest
   const app = await mount();
   try {
     const { click, settle, dom, store } = app;
-    const trigger = [...document.querySelectorAll('button')].find(b => b.textContent === 'Save model');
-    trigger.focus(); await click('Save model');
+    const trigger = [...document.querySelectorAll('button')].find(b => b.textContent === 'Save');
+    trigger.focus(); await click('Save');
     const dialog = document.querySelector('[role=dialog]');
     assert.ok(dialog); assert.equal(dialog.getAttribute('aria-modal'), 'true');
     assert.ok(document.querySelector('.rds-sb-layout').hasAttribute('inert'));
     assert.ok(dialog.contains(document.activeElement));
     const last = [...dialog.querySelectorAll('button')].at(-1); last.focus();
     await act(async () => last.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true })));
-    assert.equal(document.activeElement, dialog.querySelector('input'));
+    assert.ok(document.activeElement === dialog.querySelector('input'));
     await act(async () => document.activeElement.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))); await settle();
-    assert.equal(document.querySelector('[role=dialog]'), null); assert.equal(document.activeElement, trigger);
+    assert.ok(!document.querySelector('[role=dialog]')); assert.ok(document.activeElement === trigger);
     assert.deepEqual(await store.models.list(), []);
-    await click('Save model'); await click('Confirm');
-    await click('Bar'); await click('Saved models');
+    await click('Save'); await click('Confirm');
+    await click('Bar'); await click('Saved analyses');
     await act(async () => document.querySelector('.rds-sb-model-open').click()); await settle();
     assert.ok(document.querySelector('[role=alertdialog]'));
     assert.ok(document.querySelector('.rds-sb-layout').hasAttribute('inert'));
     await click('Cancel');
     assert.equal([...document.querySelectorAll('.rds-sb-chart-types button')].find(b => b.textContent === 'Bar').getAttribute('aria-pressed'), 'true');
-    await click('Saved models');
-    await act(async () => document.querySelector('button[aria-label^="Delete model:"]').click()); await settle();
+    await click('Saved analyses');
+    await act(async () => document.querySelector('button[aria-label^="Delete analysis:"]').click()); await settle();
     assert.ok(document.querySelector('[role=alertdialog]')); await click('Cancel');
     assert.equal((await store.models.list()).length, 1);
   } finally { await app.close(); }
@@ -64,7 +64,7 @@ for (const [saveFilters, saveDataSelection] of [[true, true], [false, false], [t
     try {
       const { click, filter, store, queries, settle } = app;
       await filter('Campaign', '2023'); await filter('Plot', 'North');
-      await click('Save model');
+      await click('Save');
       const dialog = document.querySelector('[role=dialog]');
       const checks = [...dialog.querySelectorAll('input[type=checkbox]')];
       if (!saveFilters) await act(async () => checks[0].click());
@@ -78,7 +78,7 @@ for (const [saveFilters, saveDataSelection] of [[true, true], [false, false], [t
       if (!saveDataSelection) assert.deepEqual(saved.binding.partitionIds, []);
       await filter('Campaign', '2023'); await filter('Campaign', '2024');
       await filter('Plot', 'North'); await filter('Plot', 'South');
-      await click('Saved models');
+      await click('Saved analyses');
       await act(async () => document.querySelector('.rds-sb-model-open').click()); await settle();
       if (document.querySelector('[role=alertdialog]')) await click('Confirm');
       const filters = queries.at(-1).filters;
@@ -104,14 +104,14 @@ test('legacy pinned analyses remain accessible from the unified models panel', a
   const settle = async () => { for (let i = 0; i < 2; i++) await act(async () => { await delay(120); }); };
   try {
     await act(async () => root.render(createElement(Sandbox, { provider, store }))); await settle();
-    await act(async () => [...document.querySelectorAll('button')].find(b => b.textContent === 'Saved models').click()); await settle();
+    await act(async () => [...document.querySelectorAll('button')].find(b => b.textContent === 'Saved analyses').click()); await settle();
     assert.equal(document.querySelector('.rds-sb-model-open').textContent, 'Historical');
-    assert.ok(document.querySelector('button[aria-label^="Delete model:"]').disabled, 'v1 store has no delete capability');
-    assert.ok(document.querySelector('.rds-sb-legacy-note').textContent.includes('Deletion is unavailable'));
+    assert.ok(document.querySelector('button[aria-label^="Delete analysis:"]').disabled, 'v1 store has no delete capability');
+    assert.ok(document.querySelector('.rds-sb-legacy-note').textContent.includes('Older analyses cannot be deleted'));
     await act(async () => document.querySelector('.rds-sb-model-open').click()); await settle();
     assert.equal(resolved.at(-1).policy, 'pinned');
     assert.equal(document.querySelector('.rds-sb-title input').value, 'Historical');
-    await act(async () => [...document.querySelectorAll('button')].find(b => b.textContent === 'Save model').click()); await settle();
+    await act(async () => [...document.querySelectorAll('button')].find(b => b.textContent === 'Save').click()); await settle();
     await act(async () => [...document.querySelectorAll('[role=dialog] button')].find(b => b.textContent === 'Confirm').click()); await settle();
     assert.equal((await store.models.list()).length, 1);
     assert.equal((await store.list()).length, 1, 'saving as a model preserves the pinned analysis');
@@ -132,7 +132,7 @@ for (const saveDataSelection of [true, false]) test(`partition binding restorati
   const settle = async () => { for (let i = 0; i < 2; i++) await act(async () => { await delay(120); }); };
   try {
     await act(async () => root.render(createElement(Sandbox, { provider, store, selection: { policy: 'latest', partitionIds: ['2024'] } }))); await settle();
-    await act(async () => [...document.querySelectorAll('button')].find(b => b.textContent === 'Saved models').click()); await settle();
+    await act(async () => [...document.querySelectorAll('button')].find(b => b.textContent === 'Saved analyses').click()); await settle();
     await act(async () => document.querySelector('.rds-sb-model-open').click()); await settle();
     assert.deepEqual(resolved.at(-1).partitionIds, [saveDataSelection ? '2023' : '2024']);
   } finally { await act(async () => root.unmount()); dom.window.close(); for (const [key, value] of old) { if (value) Object.defineProperty(globalThis, key, value); else delete globalThis[key]; } }

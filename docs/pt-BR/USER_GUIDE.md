@@ -1,166 +1,309 @@
 # Guia de uso — Racing Data Studio
 
-Este guia apresenta as funções disponíveis no aplicativo desktop. Dados da fonte podem estar incompletos. Consulte o [guia de testes e contribuições](BETA.md) para instalação e participação. A interface em navegador não substitui o aplicativo desktop para importar e analisar dados locais.
+Este guia explica como usar o aplicativo desktop. Os dados vêm de uma fonte externa e podem
+estar incompletos. O Início mostra a classificação oficial da fonte, quando disponível; as análises
+são exploratórias e **não são classificação oficial**.
+Consulte o [guia de testes e contribuições](BETA.md) para instalação.
+
+> As capturas usam dados sintéticos: pilotos, equipes e resultados são fictícios.
 
 ## Índice
 
-1. [Começar e navegar](#começar-e-navegar)
-2. [Importar e atualizar temporadas](#importar-e-atualizar-temporadas)
-3. [Explorar eventos](#explorar-eventos)
-4. [Gerenciar snapshots](#gerenciar-snapshots)
-5. [Sandbox: filtros e visualizações](#sandbox-filtros-e-visualizações)
-6. [Métricas e interpretação](#métricas-e-interpretação)
-7. [Modelos e análises salvas](#modelos-e-análises-salvas)
-8. [Exportar](#exportar)
-9. [Receitas rápidas](#receitas-rápidas)
-10. [Dados locais, reset e privacidade](#dados-locais-reset-e-privacidade)
-11. [Problemas frequentes](#problemas-frequentes)
+1. [Como navegar](#como-navegar)
+2. [Início](#início)
+3. [Dados: importar temporadas e gerenciar versões](#dados-importar-temporadas-e-gerenciar-versões)
+4. [Eventos](#eventos)
+5. [Análises](#análises)
+6. [Como ler os números](#como-ler-os-números)
+7. [Salvar e exportar](#salvar-e-exportar)
+8. [Receitas rápidas](#receitas-rápidas)
+9. [Dados locais, backup, reset e privacidade](#dados-locais-backup-reset-e-privacidade)
+10. [Problemas frequentes](#problemas-frequentes)
 
-## Começar e navegar
+## Como navegar
 
-1. Abra o aplicativo desktop e selecione **Fórmula 1**, a categoria funcional.
-2. O tutorial inicial é opcional: acompanhe os destaques ou escolha **Pular tutorial**. Para reiniciá-lo, abra o menu de três linhas à direita do seletor de idioma e escolha **Como usar o sistema**. Se houver edições não salvas, confirme antes de reiniciar o tutorial.
-3. Escolha **Português (Brasil)** ou **English (US)** no cabeçalho. A escolha atual não é mantida entre reinícios.
-4. Use as abas **Sandbox de dados**, **Explorar eventos**, **Gerenciar sincronizações**, **Gerenciar snapshots** e **Fonte dos dados**. Volte à tela inicial por **Categorias**.
+1. Abra o app e escolha **Fórmula 1** (por enquanto, a única categoria funcional). Volte à
+   lista de categorias por **← Categorias**.
+2. A Fórmula 1 tem quatro seções: **Início**, **Análises**, **Eventos** e **Dados**. Trocar de
+   seção mantém a análise aberta como está.
+3. Escolha **Português (Brasil)** ou **English (US)** no cabeçalho. A escolha é lembrada na
+   próxima vez que você abrir o app.
+4. O app lembra onde você está: os botões **Voltar** e **Avançar** do navegador/mouse
+   alternam entre as telas. Se você sair da Fórmula 1 com alterações não salvas em uma
+   análise, o app pergunta antes de descartá-las.
+5. O tutorial opcional (14 passos curtos) aparece no primeiro acesso. Use **Pular tutorial**
+   para sair; reabra-o pelo menu do cabeçalho (três linhas, ao lado do idioma) em
+   **Como usar o app**.
 
-Na tela inicial, `Ctrl+K` ou `⌘K` foca a busca; `Esc` retira o foco. Nas abas F1, use setas, `Home` e `End`. No desktop, `F11` alterna tela cheia. O tutorial pode ser dispensado e reaberto; sua marca de conclusão fica localmente no dispositivo.
+Atalhos: na lista de categorias, `Ctrl+K`/`⌘K` foca a busca e `Esc` sai dela; nas abas das
+seções, use setas, `Home` e `End`; no desktop, `F11` alterna a tela cheia.
 
-### Zoom e ajuste da área de trabalho
+**Zoom.** `Ctrl +`/`Ctrl =`, `Ctrl −` e `Ctrl 0` (ou `⌘` no macOS) aumentam, diminuem ou
+redefinem o zoom entre 70% e 200%; o nível é lembrado. **Ajustar à janela**, no menu do
+cabeçalho, escolhe uma escala legível entre 85% e 100% uma vez; conteúdo longo ainda pode
+exigir rolagem. O zoom muda só a apresentação, nunca os dados.
 
-No desktop, use **Ctrl + / Ctrl =**, **Ctrl −** e **Ctrl 0** para aumentar,
-diminuir ou redefinir o zoom (**⌘** também funciona no macOS). O menu do cabeçalho
-mostra a porcentagem e lembra o nível escolhido entre aberturas.
-**Ajustar à janela** procura uma escala legível entre 85% e 100%, priorizando a
-visualização do Sandbox. Só executa quando acionado; conteúdo longo pode continuar
-exigindo rolagem. O zoom manual vai de 70% a 200%. Isso muda a apresentação, não os dados.
+## Início
 
-## Importar e atualizar temporadas
+No primeiro acesso, o Início mostra um único cartão: **Importar temporada <ano anterior>**
+baixa essa temporada com um clique, e **Escolher outra temporada** abre **Dados**. Nada é
+baixado até você clicar.
 
-Em **Gerenciar sincronizações**, pesquise um ano no seletor e confirme a opção desejada. Marque **Apenas temporadas não sincronizadas** se quiser restringir a lista a anos ainda não importados; o filtro depende do carregamento dos dados locais. Clique em **Importar** ou, para um ano já salvo, **Atualizar**.
+Depois de importar, o Início mostra uma temporada por vez:
 
-A importação requer internet e consulta calendário e resultados de corridas e sprints da Jolpica. A tela mostra andamento por etapa e posição de página, não porcentagem; aguarde a conclusão antes de iniciar outra sincronização. Em caso de erro, abra **Detalhes técnicos**. Se o catálogo remoto estiver indisponível, a lista alternativa de anos é apenas uma ajuda, não uma garantia de dados disponíveis.
+![Início](../images/pt-BR/home.png)
 
-Uma sincronização bem-sucedida cria e ativa um novo snapshot, mesmo se o conteúdo for igual ao anterior; nesse caso a data de origem pode permanecer igual. Uma falha preserva as capturas anteriores. Atualizações que pareçam reduzir a cobertura anterior podem ser recusadas, inclusive se a fonte fez uma correção legítima. A validação não garante que a fonte esteja completa.
+- **Classificação**, à esquerda: a tabela completa de **Pilotos** ou **Equipes** (**Equipes** a partir de 1958,
+  quando esse campeonato começou). Troque a
+  temporada no seletor ao lado do título; o resto da tela acompanha. A tabela é a
+  **classificação oficial** publicada pela fonte, baixada junto com a temporada. Versões
+  importadas antes desse recurso mostram a soma dos resultados, com um aviso e o botão
+  **Atualizar para buscar a classificação oficial**.
+- **Comece uma análise**: as análises prontas, abertas em **Análises** já com essa temporada.
+- **Última corrida**, com os dez primeiros e seus pontos, e **Próxima corrida**, com a contagem
+  de dias e a programação do fim de semana no horário do seu computador. Quando a temporada
+  termina, o segundo cartão mostra os títulos e os destaques: quem mais venceu, subiu ao pódio
+  e largou em 1º (como na imagem acima).
+- **Vencedores corrida a corrida**: clique em uma rodada para abrir o evento em **Eventos**.
+- Na temporada atual, **Atualizar**, acima da tabela, busca novos resultados.
 
-A importação é manual. Temporadas em andamento ou futuras podem ter calendário sem resultados. A hora local de gravação e a data de origem exibida em UTC têm significados diferentes; datas e horários dos eventos e dos dados de análise são apresentados sem conversão de fuso pelo aplicativo.
+## Dados: importar temporadas e gerenciar versões
 
-## Explorar eventos
+![Dados](../images/pt-BR/data.png)
 
-Em **Explorar eventos**, escolha uma temporada já importada. A lista usa o **snapshot ativo** dessa temporada. Pesquise por nome de evento, circuito ou rodada; selecione um evento para ver seus detalhes e resultados.
+### Importar ou atualizar uma temporada
 
-Quando houver resultados de sprint, alterne entre **Corrida** e **Sprint**. A tabela mostra posição, piloto, equipe, pontos e status conforme a fonte; valores ausentes aparecem como traço. Linhas podem receber foco pelas setas, `Home` e `End`. Um evento pode aparecer como **Pendente** por ser futuro ou não ter resultados locais; isso não prova se a fonte já os publicou. O aviso de possível desatualização pode ser dispensado e reaparecer quando os dados mudarem.
+1. Abra **Dados**. À esquerda ficam as suas temporadas; a escolhida aparece à direita, com
+   **Atualizar temporada** e as versões salvas.
+2. Para trazer mais uma, use **Importar outra temporada**: escolha um ano na lista pesquisável
+   (marque **Só temporadas ainda não importadas** para esconder os que você já tem) e clique em
+   **Importar**. O app baixa calendário, resultados de corrida e sprint e a classificação
+   oficial da Jolpica F1. O progresso aparece por etapa; aguarde o fim.
 
-## Gerenciar snapshots
+A internet só é necessária para importar ou atualizar; todo o resto funciona offline. Se a
+lista online de temporadas não responder, o app mostra uma lista local de anos, que não
+garante que a fonte tenha dados para eles. Temporadas atuais ou futuras podem ter calendário
+ainda sem resultados: atualize depois. Se uma importação falhar, seus dados existentes são
+mantidos; abra **Detalhes técnicos** para ver o erro. Uma atualização que pareça remover dados
+anteriores pode ser recusada, mesmo que a fonte tenha feito uma correção legítima.
 
-Um **snapshot** é uma captura local de uma temporada. A lista apresenta capturas mais novas primeiro; o indicador verde **Ativa** identifica a usada na exploração, que não precisa ser a primeira da lista.
+### Versões de uma temporada
 
-| Ação | Resultado |
+Cada importação ou atualização bem-sucedida salva uma nova **versão** da temporada e passa a
+usá-la, mesmo quando nada mudou. As versões anteriores são mantidas para você poder voltar.
+**Versões salvas** lista as da temporada escolhida, da mais nova para a mais antiga; a marcada como
+**Em uso** alimenta Eventos, Início e novas análises.
+
+| Ação | O que faz |
 |---|---|
-| **Tornar ativa** | Seleciona uma captura existente sem copiar seus dados. |
-| **Renomear** | Altera somente o nome exibido, não os dados nem o ID. |
-| **Restaurar** | Com confirmação, valida uma captura anterior, cria uma cópia e a torna ativa. Restaurar a já ativa pode não criar cópia. |
-| **Excluir** | Com confirmação, remove permanentemente a captura não ativa e suas páginas. A ativa é protegida contra exclusão. |
-| **Criar cópias por evento** | No Linux, cria arquivos suplementares a partir da captura selecionada; não restaura o banco. |
+| **Usar esta versão** | Passa a usar essa versão, sem copiar nada. |
+| **Mais → Renomear** | Muda só o nome exibido (até 80 caracteres, único na temporada, sem diferenciar maiúsculas). Nomes automáticos como “Versão #3” são reservados. |
+| **Mais → Restaurar como nova cópia** | Verifica a versão anterior, copia-a como nova versão e a coloca em uso. Todas as versões são mantidas. |
+| **Mais → Salvar cópias por evento (Linux)** | Só no Linux: grava arquivos extras por evento em `categories/f1/events/<ano>-<rodada>/`. Não são backup e o app não os usa para restaurar. |
+| **Excluir** (ícone de lixeira) | Após confirmação, remove a versão permanentemente. A versão em uso não pode ser excluída. Se análises salvas antigas dependerem dessa versão, a confirmação as lista e elas também são excluídas; se a lista mudar, o app pergunta de novo. |
 
-Nomes são aparados e aceitam até **80 caracteres**, sem caracteres de controle; devem ser únicos na temporada, sem diferenciar maiúsculas de minúsculas. O nome automático `Snapshot #<ID>` é reservado. Confirmar o próprio nome automático sem nome personalizado não altera os metadados.
+O horário do salvamento local e a data na fonte (em UTC) têm significados diferentes. As datas
+dos eventos aparecem como informadas, sem conversão de fuso; só **Próxima corrida**, no Início,
+usa o horário do seu computador.
 
-**Antes de excluir:** se houver análises legadas vinculadas à captura, o diálogo lista seus nomes. Confirmar exclui o snapshot e as análises listadas. Se a lista mudar, o aplicativo mostra a versão atualizada e pede nova confirmação.
+Ao fim de cada operação em **Dados**, uma janela diz se deu certo (verde) ou não (vermelho).
 
-## Sandbox: filtros e visualizações
+### Backup e fonte dos dados
 
-O Sandbox permite explorar os resultados locais. Na área à esquerda, **Modelos** abre o gerenciamento; os filtros selecionam temporadas, pilotos, equipes, rodadas e sessões. No centro fica o resultado; no modo **Editar**, o painel à direita contém a configuração. **Visualizar** oculta a edição; volte a **Editar** para alterar campos e opções.
+**Backup → Criar backup** salva um único arquivo ZIP com todas as temporadas, versões e
+análises salvas da F1 (nome sugerido `rds-F1_YYYYMMDDhhmm.zip`, aberto em Documentos quando
+disponível). **Restaurar backup** aceita esse ZIP (ou o arquivo `.sqlite` de dentro dele), verifica o
+arquivo e, após confirmação, **substitui** todos os dados atuais da F1. Preferências, arquivos
+exportados e cópias por evento não entram no backup. O cartão **Fonte dos dados** mostra a
+fonte, a licença e os termos.
 
-A interface usa superfícies escuras e controles destacados; confira os rótulos e o estado marcado das caixas, não apenas a cor. As opções disponíveis variam conforme o contexto.
+## Eventos
 
-### Escolher dados e filtros
+![Eventos](../images/pt-BR/events.png)
 
-- Escolha uma ou mais temporadas importadas e, se desejado, use **Comparar temporadas** para adicionar outra. As séries mantêm a identidade da temporada.
-- Os filtros rápidos de pilotos, equipes, rodadas e sessões têm pesquisa e caixas de seleção. Escolha valores ou use **Todos · sem restrição** para remover a restrição daquele campo.
-- Em **Filtros avançados**, escolha um campo e um operador disponível, como seleção de valores, texto, intervalo, nulo ou não nulo. Filtros diferentes são combinados por **E**; valores de uma mesma seleção, por **OU**. Adicionar outro filtro para o mesmo campo substitui o anterior.
-- **Limpar** remove filtros do usuário, mas mantém a seleção principal e eventuais restrições obrigatórias da visão. Nos filtros avançados de texto de piloto/equipe, a comparação é com o ID da fonte; use os filtros rápidos para pesquisar nomes.
-- A seleção de temporadas aceita até 20 valores; listas de filtros carregam opções em páginas e podem ter limites. Se uma consulta exceder o limite, refine os filtros em vez de presumir que os dados foram amostrados.
+Escolha uma temporada importada (a versão em uso) e busque eventos por nome, circuito ou
+rodada. Selecione um evento para ver posição, piloto, equipe, pontos e status como informados;
+valores ausentes aparecem como traço. Alterne entre **Corrida** e **Sprint** quando houver
+resultados de sprint. **Analisar este evento** abre em **Análises** um gráfico de pontos por
+piloto nesse evento.
 
-### Configurar tabela e gráficos
+Um evento marcado como **Pendente** é futuro ou não tem resultados na sua cópia; isso não diz
+se a fonte já os publicou. Um aviso sobre resultados possivelmente ausentes pode ser
+dispensado e voltar quando os dados mudarem.
 
-Escolha **Tabela**, **Linha**, **Barras**, **Pizza** ou **Dispersão** pelos controles da visualização. No painel direito, selecione os campos disponíveis de dimensão/eixo, métrica, agregação, séries, comparação e dimensões adicionais. A disponibilidade depende dos dados e da configuração; o aplicativo pode ajustar um eixo incompatível ao mudar de gráfico.
+## Análises
 
-- **Tabela:** escolha, oculte e reordene colunas com arrastar, botões ou `Alt+↑`/`Alt+↓`. Os cabeçalhos permitem ordenar; a página mostra 50 linhas por vez. O resumo da tabela refaz a consulta no novo agrupamento, não soma as linhas já apresentadas.
-- **Linha e barras:** usam eixo e agrupamentos compatíveis. Se houver séries demais, a tela pode omitir algumas e avisar. A legenda pode ser unificada ou separada por temporada; seus itens permitem filtrar séries.
-- **Pizza:** escolha ordenação, legenda e rótulos e, se desejar, agrupe fatias pequenas em **Outros**. Precisa de valores não negativos e total positivo. **Outros** soma valores de fatias, não recalcula a média da união.
-- **Dispersão:** compara duas métricas numéricas, uma em cada eixo, com agregações próprias. Valores ausentes são omitidos; cada ponto representa o agrupamento escolhido, não necessariamente uma ocorrência individual.
+![Evolução do campeonato](../images/pt-BR/analysis.png)
 
-Em **Comportamento dos gráficos**, **Unificar Eventos** só atua quando corrida e sprint estão explicitamente selecionadas. Valores simples são recalculados das ocorrências; acumulados usam o último valor cronológico, não a soma de dois acumulados. **Unificar Legendas** muda a apresentação das séries, não os dados. Leia avisos e proveniência para saber quais capturas foram usadas.
+O gráfico vem primeiro. Acima dele ficam o título da análise e as ações: **Análises salvas**,
+**Salvar**, **Exportar** e **Configurar** (mostra ou esconde o painel de configurações à
+direita, que começa oculto; o app lembra se você o deixou aberto). Clique no título (ou no lápis) para renomear; o aviso **Alterações ainda não salvas**
+aparece quando algo difere da versão salva.
 
-## Métricas e interpretação
+### Comece por uma análise pronta
 
-| Métrica | Como interpretar |
+A galeria **Análises** (você pode recolhê-la) oferece: Evolução do campeonato, Ranking de pilotos,
+Ranking de equipes, Pontos por rodada, Largada × ganhos, Posições ganhas, Divisão dos
+pontos, Tabela de pontos, Pontos por piloto e equipe e Acumulado em barras. Elas são fixas: você
+pode ajustar e salvar uma cópia sua, mas não alterar nem excluir as originais. Escolher uma mantém as temporadas selecionadas e redefine os outros filtros;
+se houver alterações não salvas, o app pergunta antes. Quando você abre Análises por conta própria pela primeira
+vez depois de iniciar o app, aparece a **Evolução do campeonato**; se os dados não permitirem (por exemplo, faltam horários das
+sessões), o app começa discretamente pela visualização padrão.
+
+As análises que você salva aparecem na mesma galeria, com uma estrela (★): um clique abre. Para
+excluir uma, use **Análises salvas**.
+
+### Filtros
+
+Os filtros são chips: **Temporada**, **Pilotos**, **Equipes**, **Rodadas** e **Sessões**. Clique em
+um chip para abri-lo, busque e marque valores; o chip mostra o que está selecionado.
+**Todos · sem restrição** remove aquele filtro. **Mais filtros** abre um diálogo com outros campos
+e condições (texto, intervalo, ausente/presente). Filtros diferentes se combinam com E; valores
+dentro do mesmo filtro, com OU. **Limpar filtros** remove seus filtros, mas mantém as temporadas
+selecionadas.
+
+É possível selecionar até 20 temporadas. As listas de filtro mostram até 1.000 valores e
+permitem marcar 200.
+
+### Tipo de gráfico e configurações
+
+Escolha **Linha**, **Barra**, **Tabela**, **Pizza** ou **Dispersão** acima do gráfico. O painel
+**Configurar** é agrupado em:
+
+- **O que mostrar** — eixo X/linhas, medida (inclusive **Pontos acumulados no campeonato**), uma
+  série por e detalhamentos extras.
+- **Cálculo** — como combinar os valores (soma, média, mínimo, máximo) e, quando possível,
+  **Acumular ao longo do eixo X** (acumulado).
+- **Comparação** — **Comparar temporadas** mantém cada temporada como série própria; a mesma
+  rodada em duas temporadas pode ser outro evento.
+- **Aparência** — somar corrida e sprint por evento (só quando as duas sessões estão
+  selecionadas), uma entrada de legenda por item e **Usar cores das equipes**.
+
+Opções da tabela (colunas, ordenação, **Reagrupar tabela**) e da pizza (ordem, legenda, rótulos,
+agrupar fatias pequenas em “Outros”) aparecem no painel quando fazem sentido.
+
+Enquanto novos resultados carregam, o gráfico anterior continua visível, esmaecido, com
+**Atualizando…**. Se uma combinação não funcionar, a mensagem explica o motivo em linguagem
+simples e normalmente oferece um botão para corrigir: remover o filtro incompatível,
+**Ver como tabela**, **Desligar o acumulado** ou **Começar uma nova análise**.
+
+### Como ler os gráficos
+
+- Linhas e barras usam cores aproximadas das equipes (companheiros de equipe se distinguem por
+  linhas tracejadas ou pontilhadas); as demais séries usam uma paleta fixa.
+- Ao passar o mouse sobre um gráfico de linha, todas as séries daquela rodada aparecem, da
+  melhor para a pior. A legenda também é ordenada por valor; clicar nos itens filtra as séries (nos rankings, a
+  legenda lista os pilotos ou equipes do ranking). Os itens ativos ficam destacados, e cliques
+  só na legenda não contam como alteração não salva.
+- Nos rankings com mais de uma temporada, cada piloto ou equipe mantém sua cor: a temporada mais
+  recente aparece na cor cheia e as outras ficam mais apagadas (exemplo abaixo).
+- **Largada × ganhos** mostra cada piloto pelo nome: quanto mais à direita, melhor ele larga; acima
+  da linha do zero, ganha posições até a chegada; abaixo, perde.
+- O botão **?**, no canto superior direito do gráfico, guarda observações sobre os dados.
+- Acima do gráfico, etiquetas dizem o que cada eixo e as cores representam (por exemplo
+  **Eixo X: Rodada · Eixo Y: Pontos · Cores: Piloto**); a legenda tem um título e a imagem
+  exportada repete essas informações no cabeçalho.
+- Medidas de posição (largada ou chegada) são desenhadas com P1 no topo.
+- Barras de pilotos ou equipes viram um ranking horizontal ordenado, com rótulos de valor.
+- Eixos longos (mais de 30 categorias) podem receber zoom na tela.
+- Valores comuns a todas as séries (por exemplo, a temporada quando só uma está selecionada)
+  ficam fora dos rótulos.
+
+![Ranking de pilotos em duas temporadas](../images/pt-BR/ranking.png)
+
+## Como ler os números
+
+| Medida | Significado |
 |---|---|
-| **Pontos** | Soma, média, mínimo ou máximo dos pontos informados. Um ponto desconhecido pode tornar o agregado desconhecido. |
-| **Posição de largada** | Média, mínimo ou máximo das largadas; grid zero é tratado como desconhecido. |
-| **Posição final** | Média, mínimo ou máximo das posições informadas; não é classificação de campeonato. |
-| **Saldo de posições** | Largada menos posição final; positivo indica ganho de posições, não número de ultrapassagens. Se faltar uma posição, o saldo é desconhecido. |
-| **Voltas completadas** | Soma, média, mínimo ou máximo; zero voltas é um valor válido. |
-| **Ocorrências de resultado** | Contagem de resultados incluídos na consulta, não soma de pontos. |
+| **Pontos** | Soma, média, mínimo ou máximo dos pontos informados. |
+| **Pontos acumulados no campeonato** | Pontos somados evento a evento, na ordem do calendário. Filtros de rodada e sessão só escondem pontos: eventos anteriores continuam contando. Exige data e hora claras das sessões. |
+| **Posição de largada** / **Posição final** | Média, mínimo ou máximo por sessão; largada 0 conta como desconhecida. Não é posição no campeonato. |
+| **Saldo de posições** | Largada menos posição final; positivo indica posições ganhas, não número de ultrapassagens. |
+| **Voltas completadas** | Soma, média, mínimo ou máximo; zero voltas é válido. |
+| **Ocorrências de resultado** | Quantos resultados entram na consulta, não pontos. |
 
-Posições exigem identificação da sessão no agrupamento. Os pontos são agregados com precisão decimal; gráficos usam aproximações para desenho, enquanto a tabela permite consultar valores exatos. Dados ausentes não viram automaticamente zero. Resultados e acumulados **não são classificações oficiais**: não aplicam necessariamente descartes, penalidades e regras históricas.
+- Resultados e acumulados **não são classificação oficial**: punições, descartes e regras
+  históricas não são necessariamente aplicados.
+- Valores ausentes não são zero, e as linhas não ligam lacunas.
+- Gráficos usam números arredondados; a **Tabela** e o CSV mostram valores exatos.
+- Uma consulta retorna no máximo 5.000 linhas agrupadas; se houver dados demais, selecione
+  menos temporadas, pilotos ou equipes. Os resultados nunca são amostrados em silêncio.
+- **Fonte dos dados e versões**, abaixo do gráfico, mostra a fonte e quais versões das
+  temporadas foram usadas.
 
-O acumulado simples considera a população filtrada. A métrica **Pontos após o evento** usa um perfil cronológico; filtros de rodada/sessão podem recortar a exibição sem cortar o histórico calculado. Ao agrupar por equipe, o valor continua sendo do piloto, não um total acumulado da equipe. Horários ausentes ou ambíguos podem impedir o cálculo; lacunas não são sempre preenchidas.
+## Salvar e exportar
 
-## Modelos e análises salvas
+**Análises salvas** lista as análises que você salvou; clique em um cartão para abri-lo, use a
+lixeira para excluir (com confirmação) ou comece uma **Nova análise em branco**. **Mais opções**
+atualiza a lista.
 
-Abra **Modelos** à esquerda para criar uma visualização, abrir, editar ou excluir registros. Uma nova visualização começa desvinculada do modelo anterior. O lápis junto ao título permite editá-lo; alterações não salvas são sinalizadas e ações que possam descartá-las pedem confirmação.
+**Salvar** pergunta se você quer atualizar a análise aberta ou salvar uma nova (nomes com até
+30 caracteres), e se deve **Lembrar filtros** e **Lembrar temporadas selecionadas**. Uma análise
+salva guarda configurações, não dados: ela abre com as versões das temporadas em uso no momento.
+Se outra alteração entrar em conflito, o app avisa em vez de sobrescrever.
 
-Em **Salvar modelo**, quando há um modelo selecionado, escolha atualizá-lo ou criar outro. Sem modelo selecionado, o diálogo cria um novo diretamente, sem uma opção de escolha redundante. O diálogo permite escolher se **filtros** e **seleção de dados** serão salvos: ao desmarcar uma opção, essa parte não é restaurada a partir do modelo; ao abrir no mesmo conjunto, a seleção ou filtros atuais podem ser mantidos. O campo de nome de modelos novos tem limite de 30 caracteres. Salvar configurações não salva uma cópia dos dados.
+**Exportar** (a janela de salvar abre na pasta Downloads):
 
-Os modelos usam a política chamada `latest`: ao abrir, ela resolve os **snapshots ativos** no escopo escolhido, mesmo que sejam históricos. A consulta aberta mantém essa seleção; para usar uma nova seleção ativa, reabra o modelo ou a aba. **Restaurar padrões** adiciona apenas modelos padrão ausentes, sem sobrescrever os existentes. Conflitos de edição são informados em vez de sobrescritos silenciosamente; atualize e reabra a versão atual.
+- **Gráficos** — PNG (padrão) ou SVG, com fundo **Claro** (padrão, para documentos e slides),
+  **Escuro** ou **Transparente**. A imagem inclui o título, uma linha resumindo os filtros, a
+  legenda e um rodapé com a fonte dos dados e a licença (CC BY-NC-SA 4.0).
+- **Tabela** — um CSV com todas as linhas filtradas, na ordem e com as colunas visíveis, não só
+  a página atual. Opcionalmente, salve também um arquivo de detalhes (JSON) com filtros, versões
+  dos dados e fontes. Textos que poderiam ser lidos como fórmula de planilha são protegidos.
 
-Análises legadas aparecem no gerenciamento e podem ser abertas ou excluídas com confirmação. Elas apontam a snapshots específicos. Modelos reutilizáveis resolvem o snapshot ativo ao abrir. O Sandbox pede confirmação ao trocar de aba ou voltar a **Categorias** quando há edições pendentes.
-
-## Exportar
-
-A exportação exige resultado completo. Em **Tabela**, exporte um **CSV** com todas as linhas filtradas, na ordem e com as colunas visíveis, não só a página atual. Em gráficos de linha, barras, pizza ou dispersão, escolha **SVG** ou **PNG** e as opções de legenda/rótulos oferecidas.
-
-No diálogo de opções de exportação, **Cancelar** fica à esquerda e **Exportar** à direita. Em seguida, escolha destino e nome no seletor do sistema. Cancelar o seletor não salva o arquivo; o aplicativo não sobrescreve silenciosamente um arquivo existente. Marque **Incluir manifesto de proveniência (JSON)** para salvar os filtros, as revisões dos snapshots e as fontes ao lado do CSV, em um arquivo `.manifest.json`. CSV protege textos que possam ser interpretados como fórmulas; células vazias podem representar tanto texto vazio quanto dados ausentes.
+Você escolhe o destino no diálogo do sistema; cancelar não salva nada, e arquivos existentes não
+são substituídos. Confira a licença dos dados antes de compartilhar.
 
 ## Receitas rápidas
 
-1. **Ver uma corrida:** importe o ano em **Gerenciar sincronizações** → abra **Explorar eventos** → escolha temporada e evento → alterne corrida/sprint se houver dados.
-2. **Comparar pilotos:** no Sandbox, escolha temporada, filtre pilotos e selecione Linha ou Barras → escolha pontos e dimensão de piloto → leia avisos e confira números na tabela.
-3. **Comparar duas temporadas:** importe ambas → selecione as temporadas ou use **Comparar temporadas** → escolha piloto/equipe e métrica → preserve a identificação do ano nas séries.
-4. **Voltar a dados anteriores:** em **Gerenciar snapshots**, escolha uma captura e use **Tornar ativa**; reabra o modelo para resolver a seleção ativa. Para criar uma nova cópia ativa, use **Restaurar**.
-5. **Reutilizar e compartilhar:** ajuste filtros e visualização → dê um título e salve um modelo → exporte CSV para números ou SVG/PNG para imagem. Confira licença e privacidade antes de compartilhar.
+1. **Ver uma corrida:** **Dados** → importe o ano → **Eventos** → escolha o evento → alterne
+   Corrida/Sprint.
+2. **Acompanhar o campeonato:** **Análises** → **Evolução do campeonato** → use o chip **Pilotos**
+   para focar em alguns pilotos.
+3. **Comparar duas temporadas:** importe as duas → marque-as no chip **Temporada** (ou
+   **Configurar → Comparação → Comparar temporadas**) → escolha uma medida.
+4. **Analisar um evento:** **Eventos** → escolha o evento → **Analisar este evento**.
+5. **Voltar a dados anteriores:** **Dados** → escolha a temporada → **Usar esta versão**; reabra a análise
+   para usá-la.
+6. **Compartilhar um gráfico:** ajuste-o → **Salvar** → **Exportar** → PNG, fundo claro.
 
-## Dados locais, reset e privacidade
+## Dados locais, backup, reset e privacidade
 
-Os dados, modelos e snapshots ficam no dispositivo. Importar e atualizar usa rede. No Linux o banco costuma estar em `~/.local/share/org.racingdatastudio.app/categories/f1.sqlite`, ou sob `$XDG_DATA_HOME/org.racingdatastudio.app`.
+Temporadas, versões e análises salvas ficam neste dispositivo; a rede só é usada para consultar
+a lista de temporadas e quando você importa ou atualiza. No Linux, o banco normalmente fica em
+`~/.local/share/org.racingdatastudio.app/categories/f1.sqlite` (ou sob
+`$XDG_DATA_HOME/org.racingdatastudio.app`); no Windows, fica em
+`%APPDATA%\org.racingdatastudio.app`. Use **Dados → Backup** para guardar uma cópia em
+outro lugar.
 
-Em **Gerenciar snapshots**, use **Criar Backup** para guardar temporadas, snapshots, modelos e análises salvas em um ZIP. O seletor abre em Documentos quando essa pasta está disponível. O nome sugerido segue o padrão `rds-F1_YYYYMMDDhhmm.zip`, com a data e a hora locais. **Restaurar Backup** aceita o ZIP sem extrair e também abre os backups anteriores em `.sqlite`. O app valida o arquivo e substitui o banco da F1 após confirmação. Guarde o backup fora das pastas do aplicativo. Preferências, imagens exportadas e cópias por evento ficam fora desse backup.
+**Restaurar Configurações Padrão**, no menu do cabeçalho, reinicia o app e **apaga
+permanentemente** todos os seus dados locais: temporadas, versões, análises salvas, preferências
+cópias por evento e a cópia guardada antes de uma atualização. Arquivos exportados para outros locais são mantidos. Veja os
+[detalhes do reset](DESKTOP_USABILITY.md#reset-nativo-e-limpeza-de-desenvolvimento-no-linux).
 
-O menu de três linhas oferece **Restaurar Configurações Padrão** no desktop. Confirmar prepara reinício e exclusão permanente de dados locais, snapshots, modelos, preferências e armazenamento local do app; cancelar não apaga. Arquivos exportados fora das pastas do aplicativo não são removidos. Se o reset falhar ao preparar a remoção, o aplicativo recupera os dados movidos. Se falhar ao apagar arquivos antigos após concluir o reset, o aplicativo abre e retoma a limpeza na próxima inicialização. O script `scripts/reset-local-data.py` é ferramenta separada de desenvolvimento Linux; consulte [detalhes e precauções](DESKTOP_USABILITY.md#reset-nativo-e-limpeza-de-desenvolvimento-no-linux) antes de usá-lo.
-
-Dados Jolpica têm [termos próprios](https://github.com/jolpica/jolpica-f1/blob/main/TERMS.md), incluindo atribuição, CC BY-NC-SA 4.0 e uso não comercial. Não envie banco pessoal, credenciais ou dados sensíveis ao relatar problemas; anonimize capturas e logs.
+Os dados da Jolpica têm [termos próprios](https://github.com/jolpica/jolpica-f1/blob/main/TERMS.md),
+incluindo atribuição, CC BY-NC-SA 4.0 e uso não comercial. Ao relatar problemas, não envie
+bancos pessoais nem dados sensíveis; anonimize capturas de tela e logs.
 
 ## Problemas frequentes
 
-### Atualizações do aplicativo
+**Atualizações do aplicativo.** Em instalações compatíveis, o app procura atualizações sozinho
+logo após abrir e a cada seis horas, e avisa quando há uma. Você também pode abrir o menu do
+cabeçalho → **Verificar atualizações** e marcar ali **Baixar atualizações automaticamente**. A instalação ainda exige **Instalar e reiniciar** e confirmação;
+salve seu trabalho e espere as importações terminarem antes. Atualizações mantêm os dados
+importados e as análises salvas. Builds locais sem assinatura e instalações MSI não se atualizam
+sozinhas; veja o [estado de releases e do atualizador](RELEASING.md).
 
-Em instalações desktop compatíveis, abra o menu do cabeçalho e escolha
-**Verificar atualizações**. Você pode ativar o download automático; instalar ainda
-exige **Instalar e reiniciar** e confirmação. Salve edições pendentes e finalize a
-sincronização antes. Atualizações preservam dados importados e modelos salvos.
-Builds locais sem assinatura e instalações MSI não se atualizam sozinhos nesta
-integração inicial. Veja o [estado das releases e updater](RELEASING.md) para
-ativação e limites; o AppImage de teste anterior não contém este updater.
-
-| Situação | O que verificar |
+| Situação | O que tentar |
 |---|---|
-| Catálogo indisponível | Verifique a conexão e tente mais tarde; anos alternativos não garantem disponibilidade. |
-| Falha na sincronização | Leia **Detalhes técnicos**, aguarde e tente novamente. Capturas anteriores são preservadas; a fonte pode impor limites. |
-| Sem snapshot ou sem resultados | Importe uma temporada no desktop; eventos futuros ou incompletos podem ter apenas calendário. |
-| Gráfico vazio ou limite atingido | Confira métrica, datas e filtros; tente tabela ou reduza temporadas e categorias. Valores ausentes não são zeros. |
-| Pizza inválida | Escolha valores não negativos com total positivo ou use tabela/barras. |
-| Acumulado indisponível | A fonte pode não fornecer horários suficientes para uma ordem inequívoca; tente outra métrica. |
-| Modelo em conflito ou análise não abre | Atualize a lista e reabra; uma análise antiga exige que suas capturas originais ainda existam. |
-| Exportação falhou | Verifique resultado completo, tamanho, permissão de escrita e nome ainda não existente; tente novamente. |
+| Lista de temporadas indisponível | Confira a conexão e tente mais tarde; a lista local de anos não garante que haja dados. |
+| Importação falhou | Abra **Detalhes técnicos**, aguarde e tente de novo. Suas versões são mantidas. |
+| Sem resultados | Importe a temporada em **Dados**; eventos futuros ou incompletos podem ter só calendário. |
+| “Há dados demais” | Selecione menos temporadas, pilotos ou equipes, ou use **Ver como tabela**. |
+| Acumulado indisponível | Algumas sessões não têm data/hora claras; use **Desligar o acumulado** ou outra medida. |
+| Pizza não pode ser desenhada | A pizza precisa de valores não negativos com total positivo; use barras ou a tabela. |
+| Dados da análise não estão mais disponíveis | A versão da temporada foi removida ou substituída; use **Começar uma nova análise**. |
+| Exportação falhou | Confira a permissão de escrita e escolha um nome que ainda não exista; tente de novo. |
 
-Para contribuir, pesquise relatos existentes e use o [modelo de issue](models/CONTRIBUTION_TEMPLATE.md); instruções completas estão no [guia de testes](BETA.md#como-contribuir-sem-programar).
+Para contribuir, procure relatos existentes e use o [modelo de issue](models/CONTRIBUTION_TEMPLATE.md);
+veja também o [guia de testes](BETA.md#como-contribuir-sem-programar).

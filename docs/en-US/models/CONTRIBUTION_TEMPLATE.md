@@ -1,6 +1,6 @@
 # Contribution template
 
-Copy only the relevant category and fields into a [new issue](https://github.com/GustavoCarisRezende/racing-data-studio/issues/new). Search existing issues first. Do not include personal data, credentials or user databases; review and anonymize screenshots and logs.
+Copy only the relevant category and fields into a [new issue](https://github.com/GustavoCarisRezende/racing-data-studio/issues/new). Search existing issues first. Do not include personal data, credentials or user databases; review and anonymize screenshots and logs. Contributions follow the [contribution terms](../../../CONTRIBUTING.md).
 
 - [ ] Bug/error
 - [ ] Improvement

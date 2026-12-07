@@ -66,8 +66,15 @@ pub async fn f1_export_text(app: tauri::AppHandle, kind: String, content: String
         }
     }
     let bytes = if binary { decode_export_image(&kind, &content)? } else { content.into_bytes() };
+    let directory = app.path().download_dir().ok().filter(|path| path.is_dir())
+        .or_else(|| app.path().home_dir().ok().filter(|path| path.is_dir()));
     tauri::async_runtime::spawn_blocking(move || {
-        let selected = app.dialog().file().set_file_name(name).add_filter(filter, &[extension]).blocking_save_file();
+        let dialog = app.dialog().file();
+        let dialog = match directory {
+            Some(directory) => dialog.set_directory(directory),
+            None => dialog,
+        };
+        let selected = dialog.set_file_name(name).add_filter(filter, &[extension]).blocking_save_file();
         match selected {
             None => Ok(false),
             Some(selected) => {
@@ -199,9 +206,10 @@ pub async fn f1_sync(app: tauri::AppHandle, state: tauri::State<'_, Arc<SyncStat
         let _guard = guard;
         let _file_lock = acquire_file_lock(&data_dir)?;
         let pages = jolpica::download(year, |phase, offset| _guard.0.set(year, phase, offset))?;
+        let standings = jolpica::download_standings(year, |phase, offset| _guard.0.set(year, phase, offset));
         _guard.0.set(year, "saving", 0);
         let mut repo = F1Repository::open(&data_dir).map_err(|e| e.to_string())?;
-        repo.save(year, &pages).map_err(|e| e.to_string())
+        repo.save_with_standings(year, &pages, &standings).map_err(|e| e.to_string())
     }).await.map_err(|e| format!("Synchronization worker failed: {e}"))?
 }
 

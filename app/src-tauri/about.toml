@@ -5,3 +5,7 @@ accepted = [
 ]
 ignore-build-dependencies = true
 ignore-dev-dependencies = true
+
+# The application itself; dependencies must still match the list above.
+[racing-data-studio]
+accepted = ["PolyForm-Noncommercial-1.0.0"]

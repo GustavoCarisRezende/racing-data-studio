@@ -1,15 +1,13 @@
 export const TUTORIAL_STORAGE_KEY = 'racing-data-studio.tutorial.v1';
-export const TUTORIAL_VERSION = 1;
+/** Version 2: tour of the Home / Data / Events / Analyses layout. Completing v1 shows the new tour once. */
+export const TUTORIAL_VERSION = 2;
 export function tutorialStorage(): Storage | undefined {
   try { return globalThis.localStorage; } catch { return undefined; }
 }
 
 export type TutorialStep =
-  | 'welcome' | 'category' | 'sync-intro' | 'sync-tab' | 'sync-content' | 'sync-year' | 'sync-run'
-  | 'snapshot-content' | 'snapshots-tab' | 'snapshots-content'
-  | 'source-tab' | 'source-content' | 'explore-tab' | 'explore-content' | 'sandbox-tab'
-  | 'models' | 'filters' | 'seasons' | 'chart-types' | 'mode-switch'
-  | 'fields' | 'behavior' | 'visualization-title' | 'save' | 'export' | 'finish';
+  | 'welcome' | 'category' | 'home' | 'data-tab' | 'data-content' | 'events-tab' | 'events-content'
+  | 'analysis-tab' | 'presets' | 'filters' | 'chart-types' | 'config-toggle' | 'save' | 'finish';
 export type TutorialState = { step: TutorialStep | null; status: 'idle' | 'active' | 'completed' | 'skipped' };
 export type TutorialAction =
   | { type: 'start' }
@@ -30,16 +28,6 @@ export function tutorialReducer(state: TutorialState, action: TutorialAction): T
     case 'dismiss': return initialTutorialState;
   }
 }
-export function afterSyncExplanation(hasLocalSnapshots: boolean): TutorialStep {
-  return hasLocalSnapshots ? 'snapshot-content' : 'sync-year';
-}
-export function afterYearSelection(selectedYear: number, suggestedYear: number, suggestionAvailable: boolean): TutorialStep | null {
-  return selectedYear === suggestedYear || !suggestionAvailable ? 'sync-run' : null;
-}
-export function afterSyncResult(success: boolean): TutorialStep | null {
-  return success ? 'snapshot-content' : null;
-}
-
 export function readTutorialStatus(storage: Pick<Storage, 'getItem'> | null | undefined): 'eligible' | 'completed' | 'skipped' {
   try {
     const value = storage?.getItem(TUTORIAL_STORAGE_KEY);

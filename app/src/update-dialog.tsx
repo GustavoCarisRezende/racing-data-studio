@@ -13,7 +13,7 @@ const labels = {
     downloading: 'Downloading and verifying the update…', ready: 'Update downloaded and signature verified.',
     installing: 'Installing the update…', error: 'Could not complete the update. Check your connection and try again.',
     protected: 'Save or finish your edits and other operations before installing.',
-    confirm: 'The application will close to install this update and restart. Your imported data and saved templates will be preserved.',
+    confirm: 'The application will close to install this update and restart. Your imported data and saved analyses will be preserved.',
     version: 'Current version', newVersion: 'New version', storage: 'Could not save this preference.',
     signature: 'The update signature could not be verified. Nothing was installed.',
     tooLarge: 'The update exceeds the allowed download size. Nothing was installed.',
@@ -27,7 +27,7 @@ const labels = {
     downloading: 'Baixando e verificando a atualização…', ready: 'Atualização baixada e assinatura verificada.',
     installing: 'Instalando a atualização…', error: 'Não foi possível concluir a atualização. Verifique sua conexão e tente novamente.',
     protected: 'Salve ou finalize suas edições e outras operações antes de instalar.',
-    confirm: 'O aplicativo será fechado para instalar a atualização e reiniciado. Seus dados importados e modelos salvos serão preservados.',
+    confirm: 'O aplicativo será fechado para instalar a atualização e reiniciado. Seus dados importados e análises salvas serão preservados.',
     version: 'Versão atual', newVersion: 'Nova versão', storage: 'Não foi possível salvar esta preferência.',
     signature: 'Não foi possível verificar a assinatura da atualização. Nada foi instalado.',
     tooLarge: 'A atualização ultrapassa o tamanho permitido para download. Nada foi instalado.',
@@ -129,13 +129,13 @@ export function UpdateDialog({ locale, open, onClose, onOpen, dirty, blocked }: 
       {(localError || phase === 'error') && <p role="alert">{operationBlocked || status?.error === 'UPDATE_SYNC_BUSY' ? t.protected : status?.error === 'UPDATE_SIGNATURE_INVALID' ? t.signature : status?.error === 'UPDATE_TOO_LARGE' ? t.tooLarge : t.error}</p>}
       {(dirty || blocked) && <p>{t.protected}</p>}
       {confirm && <p role="alert">{t.confirm}</p>}
-      <div className="update-actions">
+      <div className="dialog-actions">
+        <button type="button" className="dialog-cancel" ref={cancel} disabled={phase === 'installing'} onClick={close}>{confirm ? t.later : t.close}</button>
         {phase === 'ready'
-          ? <button type="button" disabled={!canInstallUpdate(status, dirty, blocked)} onClick={() => void install()}>{t.install}</button>
+          ? <button type="button" className="dialog-confirm" disabled={!canInstallUpdate(status, dirty, blocked)} onClick={() => void install()}>{t.install}</button>
           : phase === 'available' || (phase === 'error' && status?.version)
-            ? <button type="button" disabled={busy} onClick={() => void manualDownload()}>{t.download}</button>
-            : <button type="button" disabled={!status?.enabled || busy} onClick={() => void check()}>{t.check}</button>}
-        <button type="button" ref={cancel} disabled={phase === 'installing'} onClick={close}>{confirm ? t.later : t.close}</button>
+            ? <button type="button" className="dialog-confirm" disabled={busy} onClick={() => void manualDownload()}>{t.download}</button>
+            : <button type="button" className="dialog-confirm" disabled={!status?.enabled || busy} onClick={() => void check()}>{t.check}</button>}
       </div>
     </dialog>
   </>;

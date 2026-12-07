@@ -11,6 +11,8 @@ use std::{
 use zip::{write::SimpleFileOptions, CompressionMethod, ZipArchive, ZipWriter};
 
 const APPLICATION_ID: i32 = 0x52445346; // RDSF
+/// Backups made before official standings existed; the only change is one new table.
+const UPGRADABLE_VERSION: u32 = 10;
 const DATABASE_NAME: &str = "f1.sqlite";
 type Result<T> = std::result::Result<T, Box<dyn Error>>;
 
@@ -63,6 +65,17 @@ fn validate(backup: &Connection, reference: &Connection) -> Result<()> {
     if check != "ok" || backup.prepare("PRAGMA foreign_key_check")?.exists([])? {
         return Err("BACKUP_CORRUPT".into());
     }
+    Ok(())
+}
+
+/// Exact copy of the database, replacing an earlier one only once it is complete.
+pub(super) fn keep_before_update(source: &Connection, path: &Path) -> Result<()> {
+    let file = tempfile::NamedTempFile::new_in(path.parent().ok_or("BACKUP_INVALID_PATH")?)?;
+    let mut destination = Connection::open(file.path())?;
+    copy(source, &mut destination)?;
+    drop(destination);
+    file.as_file().sync_all()?;
+    file.persist(path)?;
     Ok(())
 }
 
@@ -126,6 +139,17 @@ fn restore_sqlite(destination: &mut Connection, path: &Path) -> Result<()> {
     let mut source = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NOFOLLOW)?;
     source.pragma_update(None, "trusted_schema", false)?;
     let transaction = source.transaction()?;
+    let version: u32 = transaction.pragma_query_value(None, "user_version", |row| row.get(0))?;
+    if version == UPGRADABLE_VERSION {
+        // Upgrade a private copy; it must then match the current schema exactly.
+        let file = tempfile::NamedTempFile::new()?;
+        let mut upgraded = Connection::open(file.path())?;
+        copy(&transaction, &mut upgraded)?;
+        upgraded.pragma_update(None, "trusted_schema", false)?;
+        super::repository::migrate(&mut upgraded).map_err(|_| "BACKUP_INCOMPATIBLE")?;
+        validate(&upgraded, destination)?;
+        return copy(&upgraded, destination);
+    }
     validate(&transaction, destination)?;
     copy(&transaction, destination)
 }

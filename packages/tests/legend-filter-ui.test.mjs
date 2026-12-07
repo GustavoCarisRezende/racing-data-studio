@@ -4,7 +4,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { JSDOM } from 'jsdom';
 import { act, createElement } from 'react';
 import { Sandbox } from '@rds/sandbox-react';
-import { EChartsRenderer, renderExportSvg, toEChartsOption } from '@rds/sandbox-echarts';
+import { EChartsRenderer, renderExportSvg, seriesVisual, toEChartsOption } from '@rds/sandbox-echarts';
 import { syntheticF1 } from './f1-fixture.mjs';
 
 test('legend and facet share identity selections after filtered queries', async () => {
@@ -46,7 +46,7 @@ test('legend and facet share identity selections after filtered queries', async 
     };
     await selectFacet('Season', ['2024', '2025']);
     await selectFacet('Sessions', ['Race', 'Sprint']);
-    const unify = [...document.querySelectorAll('label')].find(label => label.textContent === 'Unify events').querySelector('input');
+    const unify = [...document.querySelectorAll('label')].find(label => label.textContent === 'Combine race and sprint per event').querySelector('input');
     assert.equal(unify.checked, true);
     await click(unify);
     const selectedContext = queries.at(-1).filters.filter(f => f.fieldId !== 'driver');
@@ -75,7 +75,8 @@ test('legend and facet share identity selections after filtered queries', async 
     gate = { promise: new Promise(resolve => { release = resolve; }) };
     await act(async () => { legend()[0].click(); await delay(140); });
     assert.deepEqual(snapshot(), before, 'legend remains mounted and unchanged while the query is pending');
-    assert.ok(legend().every(button => button.disabled));
+    assert.ok(legend().every(button => !button.disabled), 'the legend stays steady and usable (no flicker) while the query is pending');
+    assert.equal(legend()[0].getAttribute('aria-pressed'), 'true', 'the chosen item is highlighted immediately');
     gate = undefined;
     await act(async () => { release(); await delay(120); });
     await settle();
@@ -87,11 +88,12 @@ test('legend and facet share identity selections after filtered queries', async 
     for (const [index, series] of chart.series.entries()) {
       const baselineIndex = reference.series.findIndex(item => item.id === series.id);
       assert.ok(baselineIndex >= 0);
-      assert.equal(option.series[index].itemStyle.color, palette[baselineIndex]);
-      assert.equal(option.series[index].lineStyle.type, baselineIndex % 2 ? 'dashed' : 'solid');
+      const visual = seriesVisual({ paletteIndex: baselineIndex }, index);
+      assert.equal(option.series[index].itemStyle.color, visual.color, 'colour follows the stable reference index');
+      assert.equal(JSON.stringify(option.series[index].lineStyle.type), JSON.stringify(['solid', 'dashed', 'dotted', [10, 4, 2, 4]][visual.variant]));
     }
     const exported = renderExportSvg(styled, { showLegend: true, showLabels: true }).svg;
-    for (const series of styled.series) assert.ok(exported.includes(`stroke="${palette[series.paletteIndex]}"`));
+    for (const series of styled.series) assert.ok(exported.includes(`stroke="${seriesVisual(series, 0).color}"`));
     assert.deepEqual(queries.at(-1).filters.find(f => f.fieldId === 'driver').values, [firstDriver]);
     assert.deepEqual(queries.at(-1).filters.filter(f => f.fieldId !== 'driver'), selectedContext);
     assert.ok(legend().some(button => button.lastChild.textContent === names[1]), 'unselected identity remains available after query');
@@ -115,23 +117,20 @@ test('legend and facet share identity selections after filtered queries', async 
     await click(legend().find(button => button.lastChild.textContent === names[1]));
     await click(legend().find(button => button.lastChild.textContent === names[1]));
     assert.equal(queries.at(-1).filters.some(f => f.fieldId === 'driver'), false, 'removing last identity restores all');
-    await click([...document.querySelectorAll('.rds-sb-mode button')].find(button => button.textContent === 'View mode'));
-    assert.ok(legend().every(button => button.disabled), 'view mode cannot change filters');
-    const countInViewMode = queries.length;
-    await act(async () => rendererProps.legendSelection.onToggle(rendererProps.legendSelection.options[0].value)); await settle();
-    assert.equal(queries.length, countInViewMode, 'callback is guarded even if renderer invokes it');
-    await click([...document.querySelectorAll('.rds-sb-mode button')].find(button => button.textContent === 'Edit mode'));
-    await click(document.querySelector('.rds-sb-advanced summary'));
-    await click([...document.querySelectorAll('.rds-sb-advanced summary')].find(node => node.textContent === 'Add filter'));
+    await act(async () => rendererProps.legendSelection.onToggle('not-a-facet-value')); await settle();
+    assert.equal(queries.at(-1).filters.some(f => f.fieldId === 'driver'), false, 'the callback ignores values that are not facet options');
+    await click(document.querySelector('.rds-sb-chip-button'));
+    await click([...document.querySelectorAll('[role=dialog] summary')].find(node => node.textContent === 'Add filter'));
     const choose = async (label, value) => {
-      const select = [...document.querySelectorAll('.rds-sb-advanced label')].find(node => node.firstChild?.textContent === label).querySelector('select');
+      const select = [...document.querySelectorAll('[role=dialog] label')].find(node => node.firstChild?.textContent === label).querySelector('select');
       await act(async () => { select.value = value; select.dispatchEvent(new dom.window.Event('change', { bubbles: true })); }); await settle();
     };
     await choose('Field', 'driver');
-    await choose('Operator', 'contains');
-    const input = [...document.querySelectorAll('.rds-sb-advanced label')].find(node => node.firstChild?.textContent === 'Contains literal text').querySelector('input');
+    await choose('Condition', 'contains');
+    const input = [...document.querySelectorAll('[role=dialog] label')].find(node => node.firstChild?.textContent === 'Contains text').querySelector('input');
     await act(async () => { Object.getOwnPropertyDescriptor(dom.window.HTMLInputElement.prototype, 'value').set.call(input, 'ana'); input.dispatchEvent(new dom.window.Event('input', { bubbles: true })); }); await settle();
-    await click([...document.querySelectorAll('.rds-sb-advanced button')].find(button => button.textContent === 'Apply filter'));
+    await click([...document.querySelectorAll('[role=dialog] button')].find(button => button.textContent === 'Apply filter'));
+    await click([...document.querySelectorAll('[role=dialog] button')].find(button => button.textContent === 'Close'));
     assert.equal(queries.at(-1).filters.find(f => f.fieldId === 'driver').op, 'contains');
     await click(legend().find(button => button.lastChild.textContent === names[1]));
     assert.equal(queries.at(-1).filters.find(f => f.fieldId === 'driver').op, 'in', 'legend replaces advanced operator');

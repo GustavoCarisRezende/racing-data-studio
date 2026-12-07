@@ -2,7 +2,6 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { assertFacetPage } from '@rds/sandbox-contracts';
 import type { DatasetDescriptor, FacetPage, FieldDescriptor, Filter, LocalizedText, ResolvedSelection, SandboxDataProvider, Scalar } from '@rds/sandbox-contracts';
 import { fieldValueLabel, localize } from '@rds/sandbox-core';
-import { Icon } from './icons.js';
 import type { Translate } from './messages.js';
 
 /** Stable request context: changing this field's own membership never resets its list. */
@@ -45,7 +44,19 @@ export function QuickFilters({ descriptor: d, selection, provider, filters, onCh
   const multi = d.capabilities.multiSelection;
   const base: { fieldId: string; label?: LocalizedText }[] = d.presentation?.filters ?? d.fields.filter(f => f.role === 'dimension' && f.filters.includes('in') && f.id !== d.presentation?.primaryFilterFieldId).map(f => ({ fieldId: f.id }));
   const fields = multi ? [{ fieldId: multi.fieldId }, ...base.filter(f => f.fieldId !== multi.fieldId)] : base;
-  return <div className="rds-sb-quick-filters">{fields.map(item => {
+  const container = useRef<HTMLDivElement>(null);
+  // Chips behave like popovers: a click elsewhere or Escape closes the open one.
+  useEffect(() => {
+    if (!expanded) return;
+    const owner = container.current?.ownerDocument;
+    if (!owner) return;
+    const close = (event: Event) => {
+      if (event.type === 'keydown' ? (event as KeyboardEvent).key === 'Escape' : !(event.target instanceof Node && [...(container.current?.querySelectorAll('.rds-sb-quick-filter[open]') ?? [])].some(node => node.contains(event.target as Node)))) onExpand(null);
+    };
+    owner.addEventListener('pointerdown', close); owner.addEventListener('keydown', close);
+    return () => { owner.removeEventListener('pointerdown', close); owner.removeEventListener('keydown', close); };
+  }, [expanded, onExpand]);
+  return <div ref={container} className="rds-sb-quick-filters">{fields.map(item => {
     const field = d.fields.find(f => f.id === item.fieldId);
     return field && field.availability !== 'unavailable' && provider.facet ? <QuickFacet key={field.id} descriptor={d} selection={selection} provider={provider} field={field} label={item.label ? localize(item.label, locale) : localize(field.label, locale)} filters={filters} onChange={onChange} locale={locale} t={t} open={expanded === field.id} onOpen={onExpand} disabled={disabled} targetRef={multi && field.id === multi.fieldId ? primaryTarget : undefined} /> : null;
   })}</div>;
@@ -65,13 +76,14 @@ function QuickFacet({ descriptor, selection, provider, field, label, filters, on
   const choices = [...chosen.filter(value => !options.page?.values.some(item => item.value === value)).map(value => ({ value, label: options.known.get(JSON.stringify(value)) ?? fieldValueLabel(field, value, locale), count: undefined })), ...(options.page?.values ?? [])];
   const setChosen = (values: Exclude<Scalar, null>[]) => onChange([...filters.filter(f => f.fieldId !== field.id), ...(values.length ? [{ fieldId: field.id, op: 'in' as const, values }] : [])]);
   const selectedLabels = chosen.map(value => field.labelField && !options.known.has(JSON.stringify(value)) ? '' : fieldValueLabel(field, value, locale, options.known.get(JSON.stringify(value))));
+  const named = selectedLabels.filter(Boolean);
+  const chipValue = !chosen.length ? (filter ? '•' : t('all')) : named.length === chosen.length && chosen.length <= 2 ? named.join(', ') : `${chosen.length}`;
   return <details ref={targetRef} className="rds-sb-quick-filter" open={open} onToggle={e => {
     if (e.currentTarget.open && !open) onOpen(field.id);
     if (!e.currentTarget.open && open) onOpen(null);
   }}>
-    <summary><Icon name="filter" /><span>{label}</span><span className="rds-sb-filter-count">{chosen.length || (filter ? '•' : t('all'))}</span></summary>
-    {chosen.length > 0 && <p className="rds-sb-selection-summary" title={selectedLabels.filter(Boolean).join(', ')}>{selectedLabels.some(Boolean) ? selectedLabels.filter(Boolean).slice(0, 2).join(', ') : `${chosen.length} ${t('selected')}`}{chosen.length > 2 && selectedLabels.some(Boolean) ? ` +${chosen.length - 2}` : ''}</p>}
-    {open && <div className="rds-sb-filter-body">
+    <summary title={selectedLabels.filter(Boolean).join(', ') || undefined} className={chosen.length || filter ? 'rds-sb-chip-active' : undefined}><span>{label}</span><span className="rds-sb-filter-count">{chipValue}</span></summary>
+    {open && <div className="rds-sb-filter-body" role="group" aria-label={label}>
       <label className="rds-sb-sr" htmlFor={`${uid}-search`}>{t('search')}: {label}</label>
       <input id={`${uid}-search`} type="search" placeholder={`${t('search')}: ${label.toLocaleLowerCase(locale)}`} value={search} maxLength={300} onChange={e => setSearch(e.target.value)} />
       <button className="rds-sb-all" type="button" aria-pressed={!filter} disabled={disabled} onClick={() => setChosen([])}>{t('all')} · {t('noRestriction')}</button>

@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 
 type Result<T> = std::result::Result<T, Box<dyn Error>>;
 type AnalysisImport = (i64, u16, String, String);
-const SCHEMA_VERSION: i64 = 10;
+const SCHEMA_VERSION: i64 = 11;
 
 pub struct F1Repository {
     // Future F1 queries and transactional writes belong here, never in the shell.
@@ -17,6 +17,12 @@ impl F1Repository {
         let category_dir = app_data_dir.join("categories");
         fs::create_dir_all(&category_dir)?;
         let mut connection = Connection::open(category_dir.join("f1.sqlite"))?;
+        // Older app versions cannot open an upgraded database, so keep a way back. Best effort:
+        // a full disk must not stop the app from opening.
+        let version: i64 = connection.pragma_query_value(None, "user_version", |row| row.get(0))?;
+        if version > 0 && version < SCHEMA_VERSION {
+            let _ = super::backup::keep_before_update(&connection, &category_dir.join(format!("f1-before-update-v{version}.sqlite")));
+        }
         migrate(&mut connection)?;
         Ok(Self { connection })
     }
@@ -29,7 +35,11 @@ impl F1Repository {
         super::backup::restore(&mut self.connection, path)
     }
 
-    pub fn save(&mut self, year: u16, pages: &[super::jolpica::Page]) -> Result<()> {
+    #[cfg(test)]
+    pub fn save(&mut self, year: u16, pages: &[super::jolpica::Page]) -> Result<()> { self.save_with_standings(year, pages, &[]) }
+
+    /// `standings` may be empty: they complement the import and never block it.
+    pub fn save_with_standings(&mut self, year: u16, pages: &[super::jolpica::Page], standings: &[super::jolpica::Page]) -> Result<()> {
         let coverage = super::jolpica::validate_pages(year, pages)?;
         let tx = self.connection.transaction_with_behavior(TransactionBehavior::Immediate)?;
         // Integrity/reduction checks always compare against the latest stored import,
@@ -62,6 +72,16 @@ impl F1Repository {
         let id = tx.last_insert_rowid();
         for page in pages {
             tx.execute("INSERT INTO f1_import_pages(import_id, endpoint, page_offset, payload) VALUES (?1, ?2, ?3, ?4)", rusqlite::params![id, page.endpoint, page.offset as i64, page.payload])?;
+        }
+        for endpoint in super::jolpica::STANDINGS {
+            if super::jolpica::read_standings(year, endpoint, standings).is_some() {
+                for page in standings.iter().filter(|p| p.endpoint == endpoint) {
+                    tx.execute("INSERT INTO f1_standings_pages(import_id, endpoint, page_offset, payload) VALUES (?1, ?2, ?3, ?4)", rusqlite::params![id, endpoint, page.offset as i64, page.payload])?;
+                }
+            } else if source_at.is_some() {
+                // Same results as the previous version: its standings still apply.
+                copy_standings(&tx, previous, id, endpoint)?;
+            }
         }
         tx.execute("INSERT INTO f1_active_snapshots(season_year,snapshot_id) VALUES(?1,?2) ON CONFLICT(season_year) DO UPDATE SET snapshot_id=excluded.snapshot_id", rusqlite::params![year,id])?;
         tx.commit()?;
@@ -354,6 +374,7 @@ impl F1Repository {
         for page in pages {
             tx.execute("INSERT INTO f1_import_pages(import_id, endpoint, page_offset, payload) VALUES (?1, ?2, ?3, ?4)", rusqlite::params![new_id, page.endpoint, page.offset as i64, page.payload])?;
         }
+        for endpoint in super::jolpica::STANDINGS { copy_standings(&tx, Some(id), new_id, endpoint)?; }
         tx.execute("INSERT INTO f1_active_snapshots(season_year,snapshot_id) VALUES(?1,?2) ON CONFLICT(season_year) DO UPDATE SET snapshot_id=excluded.snapshot_id", rusqlite::params![year,new_id])?;
         tx.commit()?;
         Ok(())
@@ -380,11 +401,28 @@ impl F1Repository {
                 }
             }
         }
-        Ok(serde_json::json!({"calendar": calendar, "results": results}))
+        let mut pages = Vec::new();
+        for endpoint in super::jolpica::STANDINGS {
+            let mut stmt = self.connection.prepare("SELECT page_offset, payload FROM f1_standings_pages WHERE import_id = ?1 AND endpoint = ?2 ORDER BY page_offset")?;
+            for row in stmt.query_map(rusqlite::params![id, endpoint], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?)))? {
+                let (offset, payload) = row?;
+                pages.push(super::jolpica::Page { endpoint, offset: usize::try_from(offset)?, payload });
+            }
+        }
+        let standings = serde_json::json!({
+            "drivers": super::jolpica::read_standings(year, "driverstandings", &pages),
+            "constructors": super::jolpica::read_standings(year, "constructorstandings", &pages),
+        });
+        Ok(serde_json::json!({"calendar": calendar, "results": results, "standings": standings}))
     }
 }
 
-fn migrate(connection: &mut Connection) -> Result<()> {
+fn copy_standings(connection: &Connection, from: Option<i64>, to: i64, endpoint: &str) -> Result<()> {
+    connection.execute("INSERT INTO f1_standings_pages(import_id, endpoint, page_offset, payload) SELECT ?2, endpoint, page_offset, payload FROM f1_standings_pages WHERE import_id = ?1 AND endpoint = ?3", rusqlite::params![from, to, endpoint])?;
+    Ok(())
+}
+
+pub(super) fn migrate(connection: &mut Connection) -> Result<()> {
     connection.execute_batch("PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;")?;
     let tx = connection.transaction_with_behavior(TransactionBehavior::Immediate)?;
     let version: i64 = tx.pragma_query_value(None, "user_version", |row| row.get(0))?;
@@ -433,6 +471,10 @@ fn migrate(connection: &mut Connection) -> Result<()> {
     if version < 10 {
         tx.execute_batch(include_str!("migrations/010_active_snapshot.sql"))?;
         tx.pragma_update(None, "user_version", 10)?;
+    }
+    if version < 11 {
+        tx.execute_batch(include_str!("migrations/011_standings.sql"))?;
+        tx.pragma_update(None, "user_version", 11)?;
     }
     tx.commit()?;
     Ok(())
@@ -556,6 +598,56 @@ mod tests {
         assert_eq!(repo.snapshots(2024).unwrap(), expected);
         assert_eq!(repo.saved_load("pinned").unwrap(), saved);
         assert_eq!(repo.models_v3_list().unwrap(), models);
+    }
+
+    #[test]
+    fn opening_an_older_database_keeps_a_copy_the_previous_version_can_use() {
+        use super::super::jolpica::fixtures::season;
+        let files = tempfile::tempdir().unwrap();
+        let database = files.path().join("categories/f1.sqlite");
+        let copy = files.path().join("categories/f1-before-update-v10.sqlite");
+        let downgrade = || Connection::open(&database).unwrap().execute_batch("DROP TABLE f1_standings_pages; PRAGMA user_version=10;").unwrap();
+        let mut repo = F1Repository::open(files.path()).unwrap();
+        repo.save(2024, &season(&[1], &["a"])).unwrap();
+        drop(repo);
+        assert!(!copy.exists(), "new and current databases need no copy");
+        downgrade();
+        let mut repo = F1Repository::open(files.path()).unwrap();
+        assert_eq!(repo.connection.pragma_query_value(None, "user_version", |r| r.get::<_, i64>(0)).unwrap(), SCHEMA_VERSION);
+        let count = |path: &Path| { let db = Connection::open(path).unwrap(); (db.pragma_query_value(None, "user_version", |r| r.get::<_, i64>(0)).unwrap(), db.query_row("SELECT count(*) FROM f1_imports", [], |r| r.get::<_, i64>(0)).unwrap(), db.query_row("SELECT count(*) FROM sqlite_schema WHERE name='f1_standings_pages'", [], |r| r.get::<_, i64>(0)).unwrap()) };
+        assert_eq!(count(&copy), (10, 1, 0));
+        // Going back, importing more and updating again must refresh the copy.
+        repo.save(2024, &season(&[1, 2], &["a"])).unwrap();
+        drop(repo);
+        downgrade();
+        F1Repository::open(files.path()).unwrap();
+        assert_eq!(count(&copy), (10, 2, 0));
+        // Putting the copy back is all an older version needs.
+        fs::rename(&copy, &database).unwrap();
+        assert_eq!(count(&database), (10, 2, 0));
+    }
+
+    #[test]
+    fn backup_from_schema_ten_is_upgraded_and_a_modified_one_is_rejected() {
+        use super::super::jolpica::fixtures::season;
+        let files = tempfile::tempdir().unwrap();
+        let mut source = F1Repository::open(&files.path().join("source")).unwrap();
+        source.save(2024, &season(&[1], &["a"])).unwrap();
+        let expected = source.snapshots(2024).unwrap();
+        let old = files.path().join("old.sqlite");
+        {
+            let mut db = Connection::open(&old).unwrap();
+            rusqlite::backup::Backup::new(&source.connection, &mut db).unwrap().run_to_completion(100, std::time::Duration::ZERO, None).unwrap();
+            db.execute_batch("DROP TABLE f1_standings_pages; PRAGMA user_version=10; PRAGMA application_id=0x52445346;").unwrap();
+        }
+        let mut target = F1Repository::open(&files.path().join("target")).unwrap();
+        target.restore_backup(&old).unwrap();
+        assert_eq!(target.snapshots(2024).unwrap(), expected);
+        assert!(target.details(2024).unwrap()["standings"]["drivers"].is_null());
+        assert_eq!(target.connection.pragma_query_value(None, "user_version", |r| r.get::<_, i64>(0)).unwrap(), SCHEMA_VERSION);
+        Connection::open(&old).unwrap().execute_batch("CREATE TABLE extra(id INTEGER)").unwrap();
+        assert!(target.restore_backup(&old).is_err());
+        assert_eq!(target.snapshots(2024).unwrap(), expected);
     }
 
     #[test]
@@ -710,7 +802,7 @@ mod tests {
         migrate(&mut db).unwrap();
         migrate(&mut db).unwrap();
         assert_eq!(db.query_row("SELECT year FROM seasons", [], |r| r.get::<_, i64>(0)).unwrap(), 2024);
-        assert_eq!(db.pragma_query_value(None, "user_version", |r| r.get::<_, i64>(0)).unwrap(), 10);
+        assert_eq!(db.pragma_query_value(None, "user_version", |r| r.get::<_, i64>(0)).unwrap(), 11);
     }
 
     #[test]
@@ -747,7 +839,7 @@ mod tests {
         db.execute("INSERT INTO f1_imports(id, season_year, imported_at) VALUES (7, 2024, '2024-01-01T00:00:00Z')", []).unwrap();
         db.execute("INSERT INTO f1_import_pages VALUES (7, 'races', 0, 'original')", []).unwrap();
         migrate(&mut db).unwrap(); migrate(&mut db).unwrap();
-        assert_eq!(db.pragma_query_value(None, "user_version", |r| r.get::<_, i64>(0)).unwrap(), 10);
+        assert_eq!(db.pragma_query_value(None, "user_version", |r| r.get::<_, i64>(0)).unwrap(), 11);
         assert_eq!(db.query_row("SELECT payload FROM f1_import_pages WHERE import_id=7", [], |r| r.get::<_, String>(0)).unwrap(), "original");
         assert_eq!(db.query_row("SELECT count(*) FROM f1_saved_analyses", [], |r| r.get::<_, i64>(0)).unwrap(), 0);
     }
@@ -1054,6 +1146,37 @@ mod tests {
         assert_eq!(snapshots[0]["dataAt"], source_at);
         drop(repo);
         fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn standings_are_optional_follow_their_version_and_survive_identical_updates() {
+        use super::super::jolpica::fixtures::{season, standings};
+        let mut db = Connection::open_in_memory().unwrap();
+        migrate(&mut db).unwrap();
+        let mut repo = F1Repository { connection: db };
+        let pages = season(&[1, 2], &["a", "b"]);
+        let count = |repo: &F1Repository| repo.connection.query_row("SELECT count(*) FROM f1_standings_pages", [], |r| r.get::<_, i64>(0)).unwrap();
+        repo.save(2024, &pages).unwrap();
+        assert!(repo.details(2024).unwrap()["standings"]["drivers"].is_null());
+        let official = vec![standings("driverstandings", 0, 2, &[("b", "1", "9"), ("a", "2", "8")]), standings("constructorstandings", 0, 0, &[])];
+        repo.save_with_standings(2024, &pages, &official).unwrap();
+        let details = repo.details(2024).unwrap();
+        assert_eq!(details["standings"]["drivers"]["entries"][0]["Driver"]["driverId"], "b");
+        assert!(details["standings"]["constructors"].is_null());
+        // Identical results without standings keep the previous table; changed results do not.
+        repo.save(2024, &pages).unwrap();
+        assert_eq!(repo.details(2024).unwrap()["standings"], details["standings"]);
+        let with_standings: i64 = repo.connection.query_row("SELECT MAX(id) FROM f1_imports", [], |r| r.get(0)).unwrap();
+        repo.save(2024, &season(&[1, 2], &["a", "b", "c"])).unwrap();
+        assert!(repo.details(2024).unwrap()["standings"]["drivers"].is_null());
+        repo.restore(2024, with_standings).unwrap();
+        assert_eq!(repo.details(2024).unwrap()["standings"], details["standings"]);
+        // Damaged standings are ignored, and deleting a version removes its rows.
+        repo.connection.execute("UPDATE f1_standings_pages SET payload='damaged' WHERE import_id=(SELECT MAX(id) FROM f1_imports)", []).unwrap();
+        assert!(repo.details(2024).unwrap()["standings"]["drivers"].is_null());
+        let before = count(&repo);
+        repo.delete_snapshot(2024, with_standings, &[]).unwrap();
+        assert_eq!(count(&repo), before - 1);
     }
 
     #[test]

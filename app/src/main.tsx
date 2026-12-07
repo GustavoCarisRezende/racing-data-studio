@@ -15,9 +15,34 @@ import { ZoomControls } from './zoom-controls';
 import { compactCategoryViewport } from './viewport-layout';
 import './style.css';
 
+const LOCALE_KEY = 'racing-data-studio.locale';
+/** Saved choice first, then the system language. */
+export function initialLocale(): Locale {
+  try { const saved = globalThis.localStorage?.getItem(LOCALE_KEY); if (saved === 'pt-BR' || saved === 'en-US') return saved; } catch { /* storage unavailable */ }
+  return navigator.language.toLowerCase().startsWith('pt') ? 'pt-BR' : 'en-US';
+}
+export type Route = { category: string | null; section?: string };
+/** `#/f1/analysis` → { category: 'f1', section: 'analysis' }. Unknown categories fall back to the category list. */
+export function parseRoute(hash: string): Route {
+  const [category, section] = hash.replace(/^#\/?/, '').split('/').filter(Boolean);
+  const module = categories.find(item => item.id === category);
+  if (!module) return { category: null };
+  return { category: module.id, ...(section && module.sections?.includes(section) ? { section } : {}) };
+}
+export const routeHash = (route: Route) => route.category ? `#/${route.category}${route.section ? `/${route.section}` : ''}` : '#/';
+
 export function App() {
-  const [locale, setLocale] = useState<Locale>(() => navigator.language.toLowerCase().startsWith('pt') ? 'pt-BR' : 'en-US');
-  const [activeId, setActiveId] = useState<string | null>(null);
+  const [locale, setLocaleState] = useState<Locale>(initialLocale);
+  const setLocale = (next: Locale) => { setLocaleState(next); try { globalThis.localStorage?.setItem(LOCALE_KEY, next); } catch { /* keep in memory */ } };
+  const [route, setRouteState] = useState<Route>(() => parseRoute(window.location.hash));
+  const activeId = route.category;
+  const routeRef = useRef(route); routeRef.current = route;
+  const setRoute = (next: Route, replace = false) => {
+    setRouteState(next);
+    const hash = routeHash(next);
+    if (window.location.hash !== hash) { try { window.history[replace ? 'replaceState' : 'pushState'](null, '', hash); } catch { /* history unavailable */ } }
+  };
+  const setActiveId = (id: string | null) => setRoute({ category: id });
   const [query, setQuery] = useState('');
   const [shellError, setShellError] = useState('');
   const [tutorial, dispatchTutorial] = useReducer(tutorialReducer, initialTutorialState);
@@ -111,6 +136,22 @@ export function App() {
     else proceed();
   };
   const leaveCategory = () => { setActiveId(null); setDirty(false); setHasLocalSnapshots(false); };
+  const dirtyRef = useRef(dirty); dirtyRef.current = dirty;
+  // Browser/mouse back and forward follow the URL; leaving unsaved work still asks first.
+  useEffect(() => {
+    const onPop = () => {
+      const next = parseRoute(window.location.hash);
+      const previous = routeRef.current;
+      if (dirtyRef.current && next.category !== previous.category) {
+        try { window.history.pushState(null, '', routeHash(previous)); } catch { /* ignore */ }
+        setPendingNavigation(() => () => { setDirty(false); setRoute(next); });
+        return;
+      }
+      setRouteState(next);
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
   const cancelReset = () => {
     if (resetBusyRef.current) return;
     setResetError(false);
@@ -130,28 +171,18 @@ export function App() {
     }
   };
   const continueWithoutTarget = (step: TutorialStep) => {
-    if (step === 'category') { setActiveId('f1'); dispatchTutorial({ type: 'advance', step: 'sync-intro' }); return; }
-    const next: Partial<Record<TutorialStep, TutorialStep>> = {
-      'sync-tab': 'sync-content', 'sync-year': 'snapshot-content', 'sync-run': 'snapshot-content',
-      'snapshots-tab': 'snapshots-content', 'source-tab': 'source-content',
-      'explore-tab': 'explore-content', 'sandbox-tab': 'models',
-    };
+    if (step === 'category') { setActiveId('f1'); dispatchTutorial({ type: 'advance', step: 'home' }); return; }
+    const next: Partial<Record<TutorialStep, TutorialStep>> = { 'data-tab': 'data-content', 'events-tab': 'events-content', 'analysis-tab': 'presets' };
     dispatchTutorial({ type: 'advance', step: next[step] ?? nextTutorialStep(step) ?? 'finish' });
   };
+  // Going back re-opens the screen the previous step explains.
   const backTutorial = (step: TutorialStep) => {
     if (step === 'category') {
       confirmNavigation(() => { leaveCategory(); dispatchTutorial({ type: 'back', step }); }); return;
     }
-    const target = ({
-      'sync-tab': 'f1-sync-tab', 'sync-content': 'f1-sync-tab', 'sync-year': 'f1-sync-tab', 'sync-run': 'f1-sync-tab',
-      'snapshot-content': 'f1-sync-tab', 'snapshots-tab': 'f1-snapshots-tab', 'snapshots-content': 'f1-snapshots-tab',
-      'source-tab': 'f1-source-tab', 'source-content': 'f1-source-tab',
-      'explore-tab': 'f1-explore-tab', 'explore-content': 'f1-explore-tab',
-      'sandbox-tab': 'f1-sandbox-tab', models: 'f1-sandbox-tab', filters: 'f1-sandbox-tab',
-      seasons: 'f1-sandbox-tab', 'chart-types': 'f1-sandbox-tab', 'mode-switch': 'f1-sandbox-tab',
-      fields: 'f1-sandbox-tab', behavior: 'f1-sandbox-tab', 'visualization-title': 'f1-sandbox-tab', save: 'f1-sandbox-tab', export: 'f1-sandbox-tab',
-    } as Partial<Record<TutorialStep, string>>)[step];
-    if (target) tutorialTarget(target)?.click();
+    const tab = ({ home: 'f1-home-tab', 'data-tab': 'f1-home-tab', 'data-content': 'f1-data-tab', 'events-tab': 'f1-data-tab', 'events-content': 'f1-events-tab', 'analysis-tab': 'f1-events-tab',
+      presets: 'f1-analysis-tab', filters: 'f1-analysis-tab', 'chart-types': 'f1-analysis-tab', 'config-toggle': 'f1-analysis-tab', save: 'f1-analysis-tab' } as Partial<Record<TutorialStep, string>>)[step];
+    if (tab) tutorialTarget(tab)?.click();
     dispatchTutorial({ type: 'back', step });
   };
   useEffect(() => {
@@ -189,14 +220,14 @@ export function App() {
         </div>
       </div>
       <details ref={menuRef} className="tutorial-menu" onKeyDown={(event) => { if (event.key === 'Escape') event.currentTarget.open = false; }}>
-        <summary aria-label={locale === 'pt-BR' ? 'Abrir menu' : 'Open menu'} title={locale === 'pt-BR' ? 'Menu' : 'Menu'}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg></summary>
+        <summary aria-label={t('openMenu')} title={t('menu')}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg></summary>
         <div className="tutorial-menu-options">
           <ZoomControls locale={locale} onZoomChange={onZoomChange} />
           <hr />
-          <button type="button" onClick={(event) => { event.currentTarget.closest('details')?.removeAttribute('open'); beginRestart(); }}>{locale === 'pt-BR' ? 'Como usar o sistema' : 'How to use the system'}</button>
+          <button type="button" onClick={(event) => { event.currentTarget.closest('details')?.removeAttribute('open'); beginRestart(); }}>{t('howToUse')}</button>
           <button type="button" disabled={!desktop} onClick={(event) => {
             event.currentTarget.closest('details')?.removeAttribute('open'); setUpdatesOpen(true);
-          }}>{locale === 'pt-BR' ? 'Verificar atualizações' : 'Check for updates'}</button>
+          }}>{t('checkUpdates')}</button>
           <hr />
           <button className="reset-menu-option" type="button" disabled={!desktop} title={!desktop ? t('resetDesktopOnly') : undefined} onClick={(event) => {
             event.currentTarget.closest('details')?.removeAttribute('open');
@@ -210,7 +241,7 @@ export function App() {
     <main className="main">
       <img className="background-art" src={background} alt="" aria-hidden="true" />
       {resetStatus && <div className="content" role="alert">{t(resetStatus === 'rolledBack' ? 'resetRolledBack' : 'resetCleanupPending')} <button type="button" onClick={() => setResetStatus(null)}>{t('close')}</button></div>}
-      <div className="content">{active ? <div className="module-screen"><button className="back" type="button" onClick={() => confirmNavigation(leaveCategory)}>{t('back')}</button><active.Screen t={t} locale={locale} confirmNavigation={confirmNavigation} tutorial={{ step: tutorial.step, onStep: setTutorialStep, onTarget: registerTutorialTarget, onDirtyChange: setDirty, onLocalSnapshotsChange: setHasLocalSnapshots, hasLocalSnapshots }} /></div> : <>
+      <div className="content">{active ? <div className="module-screen"><button className="back" type="button" onClick={() => confirmNavigation(leaveCategory)}>{t('back')}</button><active.Screen t={t} locale={locale} confirmNavigation={confirmNavigation} section={route.section} onSectionChange={(section) => setRoute({ category: active.id, section })} tutorial={{ step: tutorial.step, onStep: setTutorialStep, onTarget: registerTutorialTarget, onDirtyChange: setDirty, onLocalSnapshotsChange: setHasLocalSnapshots, hasLocalSnapshots }} /></div> : <>
         <section className="intro" aria-labelledby="categories-heading">
           <img className="intro-mark" src={categoryMark} alt="" aria-hidden="true" />
           <div className="intro-copy"><h1 id="categories-heading">{t('intro')}</h1><p>{t('subtitle')}</p></div>
@@ -221,7 +252,7 @@ export function App() {
           <kbd>Ctrl + K</kbd>
         </div>
         <section className="category-list" aria-label={t('intro')}>
-          {filteredCategories.map((category) => <button className="category-card" key={category.id} type="button" data-tutorial-target={`category-${category.id}`} onClick={() => { setActiveId(category.id); setDirty(false); if (tutorial.step === 'category') dispatchTutorial({ type: 'advance', step: 'sync-intro' }); }} aria-label={t(category.openLabel)} aria-describedby={`category-${category.id}-description`}>
+          {filteredCategories.map((category) => <button className="category-card" key={category.id} type="button" data-tutorial-target={`category-${category.id}`} onClick={() => { setActiveId(category.id); setDirty(false); if (tutorial.step === 'category') dispatchTutorial({ type: 'advance', step: 'home' }); }} aria-label={t(category.openLabel)} aria-describedby={`category-${category.id}-description`}>
             <span className="card-accent" aria-hidden="true" /><category.Icon /><span className="card-divider" aria-hidden="true" />
             <span className="card-copy"><strong>{t(category.name)}</strong><span id={`category-${category.id}-description`}>{t(category.description)}</span></span>
             <svg className="card-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
@@ -239,7 +270,7 @@ export function App() {
     </footer>
     {shellError && <p className="shell-error" role="alert">{shellError}</p>}
     <OnboardingTour state={tutorial} locale={locale} dispatch={dispatchTutorial} targetElement={tutorialTarget} hasLocalSnapshots={hasLocalSnapshots} onMissingTarget={continueWithoutTarget} onBack={backTutorial} />
-    <dialog ref={dialogRef} aria-labelledby="about-title"><h2 id="about-title">{t('title')}</h2><h3>{t('aboutPurpose')}</h3><p>{t('aboutPurposeText')}</p><h3>{t('aboutStart')}</h3><p>{t('aboutStartText')}</p><h3>{t('aboutData')}</h3><p>{t('aboutDataText')}</p><h3>{t('aboutContribute')}</h3><p>{t('aboutContributeText')}</p><h3>{t('aboutLicenses')}</h3><p>{t('aboutLicensesText')}</p><button type="button" onClick={() => dialogRef.current?.close()}>{t('close')}</button></dialog>
+    <dialog ref={dialogRef} aria-labelledby="about-title"><h2 id="about-title">{t('title')}</h2><h3>{t('aboutPurpose')}</h3><p>{t('aboutPurposeText')}</p><h3>{t('aboutStart')}</h3><p>{t('aboutStartText')}</p><h3>{t('aboutData')}</h3><p>{t('aboutDataText')}</p><h3>{t('aboutContribute')}</h3><p>{t('aboutContributeText')}</p><h3>{t('aboutLicenses')}</h3><p>{t('aboutLicensesText')}</p><div className="dialog-actions"><button type="button" className="dialog-cancel" onClick={() => dialogRef.current?.close()}>{t('close')}</button></div></dialog>
     <RestartConfirmation open={confirmRestart || pendingNavigation !== null} locale={locale} navigation={pendingNavigation !== null}
       onCancel={() => { setPendingNavigation(null); setConfirmRestart(false); }}
       onConfirm={() => {
@@ -251,13 +282,22 @@ export function App() {
       <p id="reset-description">{t('resetWarning')}</p>
       {resetBusy && <p className="reset-status" role="status">{t('resetPending')}</p>}
       {resetError && <p className="reset-error" role="alert">{t('resetError')}</p>}
-      <div className="reset-dialog-actions">
-        <button className="danger" type="button" disabled={resetBusy} onClick={() => void resetApplication()}>{resetBusy ? t('resetPending') : t('resetConfirm')}</button>
-        <button ref={resetCancelRef} type="button" disabled={resetBusy} onClick={cancelReset}>{t('cancel')}</button>
+      <div className="dialog-actions">
+        <button ref={resetCancelRef} className="dialog-cancel" type="button" disabled={resetBusy} onClick={cancelReset}>{t('cancel')}</button>
+        <button className="dialog-confirm" type="button" disabled={resetBusy} onClick={() => void resetApplication()}>{resetBusy ? t('resetPending') : t('resetConfirm')}</button>
       </div>
     </dialog>
   </div>;
 }
 
-const rootElement = document.getElementById('root');
-if (rootElement) createRoot(rootElement).render(<StrictMode><App /></StrictMode>);
+async function start() {
+  // Development only: `?demo` (or `?demo=empty`) simulates the desktop backend with synthetic data (`&lang=en` for English names).
+  if (import.meta.env.DEV) {
+    const query = new URLSearchParams(window.location.search);
+    const mode = query.get('demo');
+    if (mode !== null) { const { installDemoIpc } = await import('./dev/demo-ipc'); installDemoIpc(mode, query.get('lang') === 'en'); }
+  }
+  const rootElement = document.getElementById('root');
+  if (rootElement) createRoot(rootElement).render(<StrictMode><App /></StrictMode>);
+}
+void start();

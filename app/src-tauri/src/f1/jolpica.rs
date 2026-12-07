@@ -321,6 +321,81 @@ pub fn download<F: FnMut(&'static str, usize)>(year: u16, mut progress: F) -> Re
     Ok(pages)
 }
 
+pub(crate) const STANDINGS: [&str; 2] = ["driverstandings", "constructorstandings"];
+
+/// Walk the pages of one official standings table. Returns the source pages plus the
+/// round they refer to and all entries, or no entries when nothing was published
+/// (future seasons; constructors before 1958).
+fn collect_standings<F>(year: u16, endpoint: &'static str, mut fetch: F) -> Result<(Vec<Page>, Option<u16>, Vec<Value>), String>
+where F: FnMut(usize) -> Result<String, String> {
+    let (list_key, id_path) = if endpoint == "driverstandings" { ("DriverStandings", "/Driver/driverId") } else { ("ConstructorStandings", "/Constructor/constructorId") };
+    let season = year.to_string();
+    let mut pages = Vec::new();
+    let mut entries: Vec<Value> = Vec::new();
+    let mut round = None;
+    let mut expected_total = None;
+    let mut seen = HashSet::new();
+    loop {
+        let offset = entries.len();
+        let payload = fetch(offset)?;
+        if payload.len() as u64 > MAX_PAGE_BYTES { return Err("Standings page too large".into()); }
+        let root: Value = serde_json::from_str(&payload).map_err(|e| format!("Invalid JSON: {e}"))?;
+        let data = root.get("MRData").ok_or("Missing MRData")?;
+        let total = number(data, "total")?;
+        if data.get("series").and_then(Value::as_str) != Some("f1") || number(data, "offset")? != offset || total > 1000 || expected_total.is_some_and(|v| v != total) { return Err("Inconsistent standings pagination".into()); }
+        expected_total = Some(total);
+        let table = data.get("StandingsTable").ok_or("Missing StandingsTable")?;
+        if table.get("season").and_then(Value::as_str) != Some(&season) { return Err("Unexpected standings season".into()); }
+        let lists = table.get("StandingsLists").and_then(Value::as_array).ok_or("Missing standings")?;
+        if lists.len() != usize::from(total > 0) { return Err("Unexpected number of standings".into()); }
+        if let Some(list) = lists.first() {
+            let list_round = list.get("round").and_then(Value::as_str).and_then(|s| s.parse::<u16>().ok()).filter(|n| *n > 0).ok_or("Invalid standings round")?;
+            if list.get("season").and_then(Value::as_str) != Some(&season) || round.is_some_and(|r| r != list_round) { return Err("Inconsistent standings".into()); }
+            round = Some(list_round);
+            let rows = list.get(list_key).and_then(Value::as_array).filter(|r| !r.is_empty()).ok_or("Missing standings rows")?;
+            for row in rows {
+                let id = row.pointer(id_path).and_then(Value::as_str).filter(|s| !s.is_empty()).ok_or("Incomplete standings row")?;
+                let points = row.get("points").and_then(Value::as_str).and_then(|s| s.parse::<f64>().ok());
+                if row.get("positionText").and_then(Value::as_str).is_none() || !points.is_some_and(f64::is_finite) { return Err("Incomplete standings row".into()); }
+                if !seen.insert(id.to_owned()) { return Err("Duplicate standings row".into()); }
+                entries.push(row.clone());
+            }
+        }
+        if entries.len() > total { return Err("Incomplete standings page".into()); }
+        pages.push(Page { endpoint, offset, payload });
+        if entries.len() == total { return Ok((pages, round, entries)); }
+    }
+}
+
+/// Read stored standings pages; `None` when absent, empty or invalid.
+pub(crate) fn read_standings(year: u16, endpoint: &'static str, pages: &[Page]) -> Option<Value> {
+    let selected: Vec<_> = pages.iter().filter(|p| p.endpoint == endpoint).collect();
+    let mut index = 0;
+    let (_, round, entries) = collect_standings(year, endpoint, |offset| {
+        let page = selected.get(index).filter(|p| p.offset == offset).ok_or("Missing standings page")?;
+        index += 1;
+        Ok(page.payload.clone())
+    }).ok()?;
+    if index != selected.len() { return None; }
+    Some(serde_json::json!({"round": round?.to_string(), "entries": entries}))
+}
+
+/// Official standings are a complement: a failure here must never fail the import.
+pub fn download_standings<F: FnMut(&'static str, usize)>(year: u16, mut progress: F) -> Vec<Page> {
+    let Ok(client) = client() else { return Vec::new() };
+    let mut pages = Vec::new();
+    for endpoint in STANDINGS {
+        match collect_standings(year, endpoint, |offset| {
+            progress("standings", offset);
+            fetch(&client, &format!("https://api.jolpi.ca/ergast/f1/{year}/{endpoint}.json?limit=100&offset={offset}"))
+        }) {
+            Ok((collected, _, _)) => pages.extend(collected),
+            Err(_) => break,
+        }
+    }
+    pages
+}
+
 #[cfg(test)]
 pub(crate) mod fixtures {
     use super::*;
@@ -337,6 +412,12 @@ pub(crate) mod fixtures {
     }
     pub fn page(endpoint: &'static str, offset: usize, total: usize, races: Vec<Value>) -> Page {
         Page { endpoint, offset, payload: json!({"MRData":{"series":"f1","limit":"100","offset":offset.to_string(),"total":total.to_string(),"RaceTable":{"season":"2024","Races":races}}}).to_string() }
+    }
+    pub fn standings(endpoint: &'static str, offset: usize, total: usize, rows: &[(&str, &str, &str)]) -> Page {
+        let (list, entity, id) = if endpoint == "driverstandings" { ("DriverStandings", "Driver", "driverId") } else { ("ConstructorStandings", "Constructor", "constructorId") };
+        let rows: Vec<_> = rows.iter().map(|(name, position, points)| json!({"positionText":position,"points":points,"wins":"0",entity:{id:name}})).collect();
+        let lists = if total == 0 { json!([]) } else { json!([{"season":"2024","round":"1",list:rows}]) };
+        Page { endpoint, offset, payload: json!({"MRData":{"series":"f1","limit":"100","offset":offset.to_string(),"total":total.to_string(),"StandingsTable":{"season":"2024","round":"1","StandingsLists":lists}}}).to_string() }
     }
     pub fn season(rounds: &[u16], drivers: &[&str]) -> Vec<Page> {
         let results = if drivers.is_empty() { vec![] } else { vec![result_race(1, "results", drivers)] };
@@ -393,6 +474,32 @@ mod tests {
         let coverage = validate_pages(2024, &pages).unwrap();
         assert_eq!(coverage.race_results.get(&1), Some(&2));
         assert!(!coverage.race_results.contains_key(&2)); // Future or unavailable, not an error.
+    }
+
+    #[test]
+    fn standings_join_pages_and_reject_wrong_or_partial_data() {
+        let pages = vec![standings("driverstandings", 0, 3, &[("a", "1", "34.5"), ("b", "2", "20")]), standings("driverstandings", 2, 3, &[("c", "-", "0")])];
+        let table = read_standings(2024, "driverstandings", &pages).unwrap();
+        assert_eq!(table["round"], "1");
+        assert_eq!(table["entries"].as_array().unwrap().len(), 3);
+        assert!(read_standings(2023, "driverstandings", &pages).is_none());
+        assert!(read_standings(2024, "constructorstandings", &pages).is_none());
+        assert!(read_standings(2024, "driverstandings", &pages[..1]).is_none());
+        assert!(read_standings(2024, "constructorstandings", &[standings("constructorstandings", 0, 0, &[])]).is_none());
+        assert!(read_standings(2024, "driverstandings", &[standings("driverstandings", 0, 2, &[("a", "1", "1"), ("a", "2", "1")])]).is_none());
+        assert!(read_standings(2024, "driverstandings", &[standings("driverstandings", 0, 1, &[("a", "1", "NaN")])]).is_none());
+    }
+
+    #[test]
+    #[ignore = "uses the public Jolpica API"]
+    fn live_standings_match_the_reader() {
+        // 1952 needs two pages; constructors had no championship before 1958.
+        for (year, teams, champion) in [(1952, false, "ascari"), (1988, true, "senna")] {
+            let pages = download_standings(year, |_, _| {});
+            let drivers = read_standings(year, "driverstandings", &pages).unwrap();
+            assert_eq!(drivers["entries"][0]["Driver"]["driverId"], champion);
+            assert_eq!(read_standings(year, "constructorstandings", &pages).is_some(), teams);
+        }
     }
 
     #[test]

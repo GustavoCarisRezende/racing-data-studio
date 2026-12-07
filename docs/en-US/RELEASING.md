@@ -2,7 +2,7 @@
 
 ## Implementation status
 
-Implemented in the working tree:
+What exists today:
 
 - Explicit application icons for Linux and Windows packaging.
 - A manually triggered/tag-triggered GitHub Actions candidate build for Linux x64
@@ -21,7 +21,7 @@ Implemented in the working tree:
 **Production activation still requires the maintainer's public key and signing
 secrets.** Without a public key, local builds do not check the network for updates.
 Debug builds, raw Linux executables, non-x64 platforms, and MSI installations do
-not self-update in this initial integration. AppImage and Windows NSIS are supported
+not self-update. AppImage and Windows NSIS are supported
 targets; MSI remains a manual installer to avoid unvalidated MSI→EXE migrations.
 Windows builds, GitHub workflows, and actual signed cross-version installation
 must still be validated on their target systems before public distribution.
@@ -38,9 +38,8 @@ downloads for testers.
 
 ## Local Linux test build
 
-See [Linux test build instructions](LINUX_TEST_BUILD.md). The initial local test
-artifact was compiled as `0.1.0`, before adopting the public beta numbering.
-It is not a release and cannot automatically update. Local builds use the host's
+See [Linux test build instructions](LINUX_TEST_BUILD.md). A local build
+is not a release and cannot update itself. Local builds use the host's
 system-library baseline; the CI Linux candidate uses Ubuntu 22.04.
 
 From the repository root, after installing the prerequisites in
@@ -75,13 +74,13 @@ required. Replace broken source links with a location serving the exact version.
 
 ## Versioning
 
-Public name: **Racing Data Studio 0.0.1 Beta**.
-Technical version/tag: `0.0.1-beta.1` / `v0.0.1-beta.1`.
-Use `beta.2`, `beta.3`, etc., followed by `0.0.1` for the stable release.
+Public name: **Racing Data Studio 0.0.2 Beta**. The GitHub release is titled with the technical version.
+Technical version/tag: `0.0.2-beta.1` / `v0.0.2-beta.1`.
+Use `beta.2`, `beta.3`, etc., followed by `0.0.2` for the stable release.
 
 ```sh
-python3 -B scripts/release.py version 0.0.1-beta.1
-python3 -B scripts/release.py check --version 0.0.1-beta.1
+python3 -B scripts/release.py version 0.0.2-beta.1
+python3 -B scripts/release.py check --version 0.0.2-beta.1
 python3 -B -m unittest discover -s scripts/tests -v
 ```
 
@@ -91,8 +90,6 @@ unchanged. The candidate workflow checks that a tag matches all application
 versions. Creating/pushing a tag is an explicit publication-process action;
 these instructions do not create one automatically.
 
-`0.0.1-beta.1` is lower than the old development version `0.1.0`; existing
-development installations cannot discover it through a normal upgrade comparison.
 Beta builds produce the `*-setup.exe` installer with NSIS for per-user
 installation and automatic updates. The MSI (WiX) is reserved for stable
 versions because WiX requires numeric version components. It has a fixed
@@ -130,7 +127,7 @@ updater-ready. Private keys must never be committed or sent to the application.
 Use public GitHub Releases for immutable, version-specific artifact URLs:
 
 ```text
-https://github.com/GustavoCarisRezende/racing-data-studio/releases/download/v0.0.1-beta.1/<asset>
+https://github.com/GustavoCarisRezende/racing-data-studio/releases/download/v0.0.2-beta.1/<asset>
 ```
 
 Keep separate static manifests in a dedicated `updates` branch:
@@ -146,16 +143,18 @@ creates or updates a channel manifest after the release is published. Do not use
 No GitHub token belongs in a publicly distributed app.
 
 1. Commit reviewed code and push an existing version tag matching every application
-   manifest. Do not tag an uncommitted working tree.
+   manifest. Do not tag an uncommitted working tree. First write `docs/releases/<tag>.md`: it becomes
+   the release notes and also appears, as plain text, in the app's update dialog, so avoid bold text
+   and Markdown links. Tag after merging into `main`. Pushing the tag also starts an unsigned
+   **Build desktop candidate** run (environment `candidate-build`).
 2. Run **Prepare signed release draft**, selecting that tag. It builds both
    platforms, verifies candidate checksums, signs artifacts, and creates a draft.
    It refuses to overwrite an existing release. Review the draft and release notes.
 3. Test installation/update, then explicitly publish the draft as a pre-release
    for beta (the workflow never publishes it).
 4. Run **Promote published release to update channel** from the matching version
-   ref, selecting the tag/channel. For `v0.0.1-beta.1`, use `main` while the
-   application manifests still report `0.0.1-beta.1`. The updated workflow uses
-   Ubuntu 24.04 to install Minisign. It downloads published assets, checks metadata,
+   ref, selecting the tag/channel. For `v0.0.2-beta.1`, use `main` while the
+   application manifests still report `0.0.2-beta.1`. The workflow downloads published assets, checks metadata,
    verifies signatures using minisign and the trusted public key, verifies the
    signed version, rejects non-increasing versions, and pushes only the complete
    channel JSON. Promotions are serialized. A stable release may also be promoted
@@ -165,7 +164,7 @@ For local manifest preparation, with `minisign` installed and
 `TAURI_UPDATER_PUBLIC_KEY` set:
 
 ```sh
-python3 -B scripts/update-feed.py --version 0.0.1-beta.1 --channel beta \
+python3 -B scripts/update-feed.py --version 0.0.2-beta.1 --channel beta \
   --assets downloaded-release-assets --release-json published-release.json \
   --previous previous-beta.json --output beta.candidate.json
 ```
@@ -193,7 +192,7 @@ not restored across restarts. A verification failure never becomes installable.
 Automatic download defaults off and is stored locally when enabled. Installation
 is never automatic: open the update dialog, save pending edits, select
 **Install and restart**, then confirm. Windows exits when launching the installer;
-Linux replaces the writable AppImage and restarts. Imported data, templates, and
+Linux replaces the writable AppImage and restarts. Imported data, saved analyses, and
 preferences are not reset. Linux needs write access to the AppImage location.
 Offline checks fail without blocking local use or opening unsolicited dialogs.
 
@@ -208,13 +207,13 @@ on the disposable runner.
 On Linux x64, the following test takes two increasing AppImage versions signed
 with the same disposable key. It verifies that a mismatched version is rejected,
 uses the Tauri updater to replace a disposable copy of the AppImage and reopens
-SQLite to check snapshots and templates.
+SQLite to check versions and saved analyses.
 
 ```sh
 RDS_SMOKE_CURRENT_APPIMAGE=/path/previous-version.AppImage \
 RDS_SMOKE_NEXT_APPIMAGE=/path/new-version.AppImage \
 RDS_SMOKE_CURRENT_VERSION=0.0.1-beta.1 \
-RDS_SMOKE_NEXT_VERSION=0.0.1-beta.2 \
+RDS_SMOKE_NEXT_VERSION=0.0.2-beta.1 \
 RDS_SMOKE_UPDATER_KEY=/path/test-key.pub \
 cargo test --manifest-path app/src-tauri/Cargo.toml --locked \
   updates::tests::installs_signed_appimage_without_changing_local_data -- --ignored --exact

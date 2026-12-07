@@ -119,7 +119,7 @@ test('React selector keeps committed year separate from search and commits throu
   try {
     click(fixture.mount.querySelector('.sync-year-trigger'));
     click(fixture.mount.querySelector('.sync-year-trigger'));
-    assert.equal(fixture.mount.querySelector('[role="combobox"]'), null);
+    assert.ok(!fixture.mount.querySelector('[role="combobox"]'));
     click(fixture.mount.querySelector('.sync-year-trigger'));
     let search = fixture.mount.querySelector('[role="combobox"]');
     assert.ok(search);
@@ -135,7 +135,7 @@ test('React selector keeps committed year separate from search and commits throu
     key(search, 'Enter');
     assert.deepEqual(fixture.calls.selected, [2024]);
     assert.equal(fixture.mount.querySelector('.sync-year-trigger').textContent, '2024');
-    assert.equal(document.activeElement, fixture.mount.querySelector('.sync-year-trigger'));
+    assert.ok(document.activeElement === fixture.mount.querySelector('.sync-year-trigger'));
     assert.equal(fixture.mount.querySelector('button:not(.sync-year-trigger)').disabled, false);
     assert.equal(fixture.calls.imported, 0);
 
@@ -144,7 +144,7 @@ test('React selector keeps committed year separate from search and commits throu
     type(search, '2026');
     click(fixture.mount.querySelector('[role="option"]'));
     assert.deepEqual(fixture.calls.selected, [2024, 2026]);
-    assert.equal(document.activeElement, fixture.mount.querySelector('.sync-year-trigger'));
+    assert.ok(document.activeElement === fixture.mount.querySelector('.sync-year-trigger'));
   } finally {
     fixture.cleanup();
   }
@@ -182,7 +182,7 @@ test('Escape and outside click cancel without changing committed year or enablin
     search = fixture.mount.querySelector('[role="combobox"]');
     assert.equal(search.value, '2024');
     pointerDown(document.querySelector('#outside'));
-    assert.equal(fixture.mount.querySelector('[role="combobox"]'), null);
+    assert.ok(!fixture.mount.querySelector('[role="combobox"]'));
     assert.equal(fixture.mount.querySelector('.sync-year-trigger span').textContent, '2025 · Select a matching year');
     assert.equal(fixture.mount.querySelector('button:not(.sync-year-trigger)').disabled, true);
     fixture.mount.querySelector('button:not(.sync-year-trigger)').dispatchEvent(new MouseEvent('click', { bubbles: true }));
@@ -236,13 +236,13 @@ test('Tab closes without selecting; disabling while open prevents stale option s
     const search = fixture.mount.querySelector('[role="combobox"]');
     type(search, '2024');
     key(search, 'Tab');
-    assert.equal(fixture.mount.querySelector('[role="combobox"]'), null);
+    assert.ok(!fixture.mount.querySelector('[role="combobox"]'));
     assert.deepEqual(fixture.calls.selected, []);
 
     click(fixture.mount.querySelector('.sync-year-trigger'));
     const staleOption = fixture.mount.querySelector('[role="option"]');
     fixture.update({ years: [2026, 2025, 2024, 1950], importedYears: [2025], localLoaded: true, disabled: true });
-    assert.equal(fixture.mount.querySelector('[role="combobox"]'), null);
+    assert.ok(!fixture.mount.querySelector('[role="combobox"]'));
     act(() => staleOption.dispatchEvent(new MouseEvent('click', { bubbles: true })));
     assert.deepEqual(fixture.calls.selected, []);
     assert.equal(fixture.mount.querySelector('button:not(.sync-year-trigger)').disabled, true);
@@ -251,14 +251,13 @@ test('Tab closes without selecting; disabling while open prevents stale option s
   }
 });
 
-test('synchronization metadata stays collapsed while progress and errors remain outside the details element', async () => {
+test('import progress is announced in plain words and errors stay visible with details', async () => {
   const { readFile } = await import('node:fs/promises');
-  const screen = await readFile(new URL('../src/categories/f1/index.tsx', import.meta.url), 'utf8');
-  const syncInfo = screen.indexOf('<details className="sync-info"');
-  const progress = screen.indexOf('{(progress || working) &&');
-  const error = screen.indexOf('{error && <div className="sync-error"');
-  assert.ok(syncInfo > progress && error > syncInfo);
-  assert.doesNotMatch(screen.slice(syncInfo, screen.indexOf('</details>', syncInfo)), /<details[^>]*\bopen\b/);
-  assert.match(screen.slice(progress, syncInfo), /aria-live="polite"/);
-  assert.match(screen.slice(error, screen.indexOf('</div>', error)), /role="alert"/);
+  const data = await readFile(new URL('../src/categories/f1/data-view.tsx', import.meta.url), 'utf8');
+  const home = await readFile(new URL('../src/categories/f1/home-view.tsx', import.meta.url), 'utf8');
+  for (const screen of [data, home]) {
+    assert.match(screen, /className="f1-progress" aria-live="polite"/);
+    assert.match(screen, /seasons\.syncError && <div className="sync-error" role="alert"><strong>\{t\('syncError'\)\}<\/strong><details>/);
+    assert.doesNotMatch(screen, /t\('offset'\)/, 'record offsets are not shown to users');
+  }
 });

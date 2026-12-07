@@ -38,15 +38,15 @@ test('F1 session defaults are explicit for new visualizations and saved race-onl
     assert.equal(option('Sprint').checked, false);
     assert.deepEqual(queries.at(-1).filters.find(f => f.fieldId === 'session').values, ['results']);
     assert.equal(queries.at(-1).unifyEvents, undefined);
-    await click('Save model'); await click('Confirm');
+    await click('Save'); await click('Confirm');
     const saved = await store.modelsV3.load((await store.modelsV3.list())[0].id);
     assert.deepEqual(saved.filters.find(f => f.fieldId === 'session').values, ['results']);
-    await click('Saved models'); await click('New visualization');
+    await click('Saved analyses'); await click('New blank analysis');
     await openFacet();
     assert.equal(option('Race').checked, true);
     assert.equal(option('Sprint').checked, true);
     assert.equal(queries.at(-1).unifyEvents, true);
-    await click('Saved models');
+    await click('Saved analyses');
     await act(async () => document.querySelector('.rds-sb-model-card .rds-sb-model-open').click()); await settle();
     if (document.querySelector('[role="alertdialog"]')) await click('Confirm');
     await openFacet();

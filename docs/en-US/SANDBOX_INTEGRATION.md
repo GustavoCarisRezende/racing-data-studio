@@ -1,14 +1,15 @@
 # Sandbox integration contract — protocol/document v1
 
-## Current behavior
+This contract describes protocol and document v1, still used by older pinned analyses. The F1 host
+also uses v2 and v3:
 
-The v1 contract remains relevant for pinned analyses, but does not describe all extensions. The F1 host also uses v2/v3, `latest` resolves the active snapshot and current export does not produce a manifest.
+- [packages/README.md](packages/README.md) lists every current feature, prop and limit.
+- [SANDBOX_V3_ACCUMULATION.md](SANDBOX_V3_ACCUMULATION.md) covers running totals by profile (v3).
+- [ANALYSIS_RULES.md](ANALYSIS_RULES.md) explains the rules the F1 screen applies.
 
-> Current extensions (v2 queries, latest models, pie/scatter, table and handoff to Terra): [SANDBOX_V2_HANDOFF.md](SANDBOX_V2_HANDOFF.md). This document retains the legacy contract; pinned v1 analyses are not converted into models.
-
-> Cross-session accumulation with multiple post-calculation filters: opt-in contract [SANDBOX_V3_ACCUMULATION.md](SANDBOX_V3_ACCUMULATION.md). It does not change v2 semantics.
-
-Independent library in [`packages/`](../../packages/README.md), integrated by the `app/src/categories/f1/analysis-*` layer. The visual review of 8 November 2026 also adjusted React composition and the F1 adapter, without modifying SQLite, migrations, synchronization or permissions. Visual tests use invented snapshots, not the user's database. See [SANDBOX_UI.md](SANDBOX_UI.md) for panel organization, optional presentation metadata and visual test reproduction.
+In models, `latest` resolves each season's active snapshot. Pinned v1 analyses are never converted
+into models. The library lives in [`packages/`](../../packages/README.md) and is integrated by
+`app/src/categories/f1/analysis-*`.
 
 ## 1. Responsibilities and entry points
 
@@ -35,7 +36,7 @@ No package knows native command names, database paths, tables, sporting entities
 1. In `packages/`, run `npm ci --ignore-scripts` and `npm test`.
 2. Exports point to `dist/`; compile before building the application.
 3. Register **all local packages used** in the workspace/local dependency mechanism chosen by the integration. Do not publish or try to obtain `@rds/*` from the public registry; they are private local packages at version 0.1.0.
-4. Installing a single local package alone does not automatically resolve the other private packages. The integrator must review transitive resolution and the application lockfile when making that change. A controlled Vite alternative is to resolve the four `@rds/*` names to their respective `packages/sandbox-*/dist/index.js` and resolve `@rds/sandbox-react/style.css` to `packages/sandbox-react/src/style.css`. In that case, `npm ci` in `packages/` remains a build prerequisite, ECharts is resolved in the packages workspace and the application must use `resolve.dedupe: ['react', 'react-dom']`. Also review dev server file access scope; do not expose the entire filesystem. This alternative requires validation in the real host build, not yet performed here.
+4. Installing a single local package alone does not automatically resolve the other private packages. The integrator must review transitive resolution and the application lockfile when making that change. A controlled Vite alternative is to resolve the four `@rds/*` names to their respective `packages/sandbox-*/dist/index.js` and resolve `@rds/sandbox-react/style.css` to `packages/sandbox-react/src/style.css`. In that case, `npm ci` in `packages/` remains a build prerequisite, ECharts is resolved in the packages workspace and the application must use `resolve.dedupe: ['react', 'react-dom']`. Also review dev server file access scope; do not expose the entire filesystem. The F1 app uses this alternative (`app/vite.config.ts`).
 5. If using links/aliases from another workspace, deduplicate `react`, `react-dom` and `react/jsx-runtime` to the application's copy. Peers accept React 19; do not load the development React from `packages/` as a second instance in the host bundle.
 6. Do not include jsdom, TypeScript or esbuild in desktop runtime.
 
@@ -202,7 +203,7 @@ A v1 document contains identity, revision, title, dataset versions, resolved sel
 
 The UI validates the return and marks it saved only if the user is still in the same editing state. `list` allows up to 1000 entries; pagination is a future evolution. The in-memory example does not persist across processes and does not prove native store durability. Real data should be saved in the category database, not a central SQLite database created by the library.
 
-Versions are independent: protocol, document, schema, semantics, transformation and data revisions. Documents are limited to 256000 UTF-16 units after serialization; the backend may impose an additional byte limit, without truncation. Do not silently migrate incompatible documents. The implementation at the time accepted v1 and rejected future versions; migrators must be explicitly added and preserve the original document.
+Versions are independent: protocol, document, schema, semantics, transformation and data revisions. Documents are limited to 256000 UTF-16 units after serialization; the backend may impose an additional byte limit, without truncation. Do not silently migrate incompatible documents. Future versions are rejected; migrators must be explicitly added and preserve the original document.
 
 ## 8. Export by the host
 
@@ -213,24 +214,20 @@ interface SandboxHostServices {
 // ExportArtifact: { name, mediaType, text }
 ```
 
-In this legacy contract, the host receives CSV and manifest together; it chooses a destination, asks for confirmation and writes them. Generated names use validated technical IDs, not paths received from the source. Do not grant the UI generic filesystem access. The host must handle overwrite, partial failure, atomicity and cancellation; Promise success means it fulfilled its contract.
+The host receives the CSV and, when the person asks for it, the manifest; it chooses a destination, asks for confirmation and writes them. Generated names use validated technical IDs, not paths received from the source. Do not grant the UI generic filesystem access. The host must handle overwrite, partial failure, atomicity and cancellation; Promise success means it fulfilled its contract.
 
-CSV uses canonical values, with basic formula protection in text cells. Nulls and empty strings cannot be distinguished; the manifest records this limitation. The manifest includes selection, query, metrics, unit, licenses, attribution and warnings. Do not remove real data attribution. There is no PNG/SVG/PDF/XLSX button in this legacy contract. See the current behavior note above for current export differences.
+CSV uses canonical values, with basic formula protection in text cells. Nulls and empty strings cannot be distinguished; the manifest records this limitation. The manifest includes selection, query, metrics, unit, licenses, attribution and warnings. Do not remove real data attribution. Images use the separate `exportImage` service; see [ANALYSIS_RULES.md](ANALYSIS_RULES.md#export).
 
-## 9. Suggested mapping for Terra (not implemented here)
+## 9. How the F1 app implements it
 
-| Method | Suggested category command |
+| Method | Where |
 |---|---|
-| listDatasets | `f1_analysis_catalog` |
-| describeDataset | `f1_analysis_describe` |
-| resolveSelection | `f1_analysis_resolve` |
-| query | `f1_analysis_query` |
-| facet | `f1_analysis_facet` |
-| store.list/load/save | `f1_saved_analyses_list` / `f1_saved_analysis_load` / `f1_saved_analysis_save` |
+| `listDatasets`, `describeDataset`, `resolveSelection` | `analysis-provider.ts`, reading `f1_analysis_catalog` |
+| `query`, `facet` | `analysis-provider.ts`, in memory, reading `f1_analysis_pinned` |
+| v1 store | `f1_analyses_list`, `f1_analysis_load/save/delete` |
+| v3 model store | `f1_models_v3_list`, `f1_model_v3_load/save/delete` |
 
-This mapping belongs to the category adapter, not the packages. Prefer a typed projection of existing snapshots, consistent reads and Rust aggregation. Do not reuse raw `f1_season_details` fragments as a generic contract. Cache can use revisions + transformation version. Do not change import or restoration as a side effect of a query.
-
-For the first F1 integration:
+Queries never change imports or versions. Rules every category adapter must respect:
 
 - Define grain that preserves multiple historical occurrences.
 - Preserve source points, special position, status and team in the result.

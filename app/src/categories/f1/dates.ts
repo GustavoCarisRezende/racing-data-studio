@@ -35,6 +35,9 @@ export function formatTimestamp(value: string | null | undefined, locale: Locale
   return `${dateParts(year, month, day, locale)} ${time}${millis ? `.${String(millis).padStart(3, '0')}` : ''}`;
 }
 
+/** Same instant without seconds, for lists people scan. */
+export const formatMinute = (value: string | null | undefined, locale: Locale): string => formatTimestamp(value, locale).replace(/(\d{2}:\d{2}):\d{2}(\.\d+)?$/, '$1');
+
 // Source-data timestamps remain in UTC; unlike system timestamps, do not
 // convert them to the machine timezone.
 export function formatTimestampUtc(value: string | null | undefined, locale: Locale): string {

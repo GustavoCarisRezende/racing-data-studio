@@ -35,7 +35,7 @@ test('real update dialog requires two clicks to install, blocks dirty edits, and
   const root = createRoot(document.querySelector('#root'));
   const props = { locale: 'en-US', open: true, onClose() {}, onOpen() {}, blocked: false };
   await act(async () => { root.render(React.createElement(UpdateDialog, { ...props, dirty: true })); });
-  assert.equal(document.querySelector('pre img'), null);
+  assert.ok(!document.querySelector('pre img'));
   assert.equal(document.querySelector('pre').textContent, status.notes);
   let install = [...document.querySelectorAll('button')].find(button => button.textContent === 'Install and restart');
   assert.equal(install.disabled, true);

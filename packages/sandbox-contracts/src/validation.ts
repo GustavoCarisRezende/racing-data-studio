@@ -124,6 +124,8 @@ export function assertDataset(value: unknown): asserts value is DatasetDescripto
     if (m.requiredDimensions !== undefined) { ids(m.requiredDimensions, 10); check(m.requiredDimensions.every(key => (m.groupableBy as string[]).includes(key)), 'Required dimension must be groupable'); }
     check(!m.supportsRunningSum || (m.additive && (m.aggregations as string[]).includes('sum')), 'Invalid cumulative metric');
     if (m.unit !== undefined) text(m.unit, 100);
+    if (m.preferredDirection !== undefined) oneOf(m.preferredDirection, ['higher', 'lower']);
+    if (m.zeroLabels !== undefined) { const zero = object(m.zeroLabels); localized(zero.positive); localized(zero.negative); }
     for (const key of m.groupableBy as string[]) check(descriptor.fields.some(f => f.id === key && f.role === 'dimension'), 'Invalid metric dimension');
   }
   const c = object(d.capabilities);

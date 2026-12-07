@@ -15,8 +15,18 @@
 
 ## Mapa do repositório
 
-- `app/src/main.tsx` e arquivos de onboarding: shell, navegação, idioma e tutorial.
-- `app/src/categories/f1/`: telas F1, adapter analítico, store e serviços de exportação.
+- `app/src/main.tsx` e arquivos de onboarding: shell, rotas no hash (`#/f1/<seção>`),
+  idioma lembrado e tutorial de 14 passos (`TUTORIAL_VERSION = 2`).
+- `app/src/categories/f1/index.tsx`: tela F1 com quatro seções (`home`, `analysis`,
+  `events`, `data`); o painel de Análises continua montado ao trocar de seção.
+- `app/src/categories/f1/home-view.tsx`, `data-view.tsx`, `explore.tsx`: resumo do Início
+  (classificação oficial da fonte quando a versão a tem; senão, soma identificada como não oficial), Dados (importação, temporadas, versões, backup, fonte) e Eventos.
+- `app/src/categories/f1/use-f1-seasons.ts`: estado compartilhado de temporadas locais,
+  catálogo e sincronização.
+- `app/src/categories/f1/presets.ts`, `team-colors.ts`: análises prontas e cores aproximadas
+  das equipes (`seriesStyle`); `analysis-*.ts*`: provider, store e tela de Análises.
+- `app/src/dev/`: modo demo no navegador (`?demo`, `?demo=empty`), IPC simulado e dados
+  sintéticos; só desenvolvimento, fora das builds de produção.
 - `app/src-tauri/src/f1/commands.rs`: limite IPC da F1.
 - `app/src-tauri/src/f1/repository.rs`, `jolpica.rs`, `event_archive.rs`:
   persistência, cliente remoto e cópias por evento.
@@ -24,8 +34,15 @@
 - `app/src-tauri/src/{main,desktop,reset}.rs`: registro de comandos e operações desktop.
 - `packages/sandbox-{contracts,core,react,echarts}/`: contratos, transformações,
   UI React e renderer independentes da categoria. O host F1 injeta serviços.
+  `sandbox-react/src/` é dividido em `index.tsx` (estado e layout), `config-panel.tsx`,
+  `presets.tsx`, `dialogs.tsx`, `errors.ts` (problemas em linguagem simples com uma ação de
+  correção), `result-table.tsx`, `quick-filters.tsx` e partes menores; `messages.ts` reúne os textos.
+- O vocabulário da UI difere do código: "versão" = snapshot, "em uso" = ativo,
+  "análise salva" = modelo. Mantenha a linguagem simples nos textos para o usuário.
 - `packages/tests/`, `app/tests/` e testes dos módulos Rust cobrem limites diferentes.
-- `docs/images/` contém capturas compartilhadas com dados sintéticos.
+- `docs/images/<idioma>/` tem as mesmas capturas de 1920×1080 em cada idioma, geradas por
+  `scripts/screenshots.py` com dados sintéticos. `docs/archive/` guarda revisões e handoffs
+  datados; são históricos.
 
 ## Invariantes de dados e protocolo
 
@@ -40,10 +57,10 @@
   novo snapshot mesmo com conteúdo idêntico; restaurar uma captura anterior cria
   nova cópia ativa. Ativar apenas seleciona uma captura existente.
 - Versões de protocolo, documento, transformação e schema são independentes. Preserve
-  os gates de compatibilidade; as migrations SQLite chegam ao schema 10 e rejeitam
+  os gates de compatibilidade; as migrations SQLite chegam ao schema 11 e rejeitam
   versões futuras. Não reinterprete documentos antigos silenciosamente.
 - Preserve a semântica das datas e horas de eventos da fonte: não as converta como
-  horários locais de metadados. Confira formatadores e testes pertinentes.
+  horários locais de metadados (só Próxima corrida, no Início, mostra horário local). Confira formatadores e testes pertinentes.
 - Reset e exclusão são irreversíveis. Execute-os somente com autorização explícita;
   use diretórios XDG isolados e dados descartáveis em testes, nunca banco pessoal.
 - Permissões IPC ficam em `app/src-tauri/capabilities/f1-main.json`; examine também
@@ -53,9 +70,8 @@
 ## UI e validação
 
 - Mantenha o comportamento da UI em português e inglês alinhado, inclusive variantes
-  e diálogos. Confirmações normalmente têm confirmar à esquerda e cancelar à direita;
-  o diálogo de opções de exportação é exceção explícita: Cancelar à esquerda, Exportar
-  à direita. Seletores nativos de arquivos são serviços da plataforma; teste seus limites.
+  e diálogos. Todo diálogo tem Cancelar discreto primeiro e Confirmar sólido por último
+  (veja a [identidade visual](IDENTIDADE_VISUAL.md)). Seletores nativos de arquivos são serviços da plataforma; teste seus limites.
 - Prefira fixtures sintéticas e evite rede real e dados de usuários em capturas/testes.
 - Mantenha assertions de DOM limitadas e compare condições booleanas quando adequado,
   evitando serializar árvores DOM grandes em falhas.

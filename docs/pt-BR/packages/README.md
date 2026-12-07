@@ -3,7 +3,7 @@
 Biblioteca própria do Racing Data Studio, sem imports da aplicação, F1, Tauri,
 SQLite ou fontes de dados. O host F1 em `app/` faz a integração; os pacotes não
 acessam banco/importador. Testes usam somente fixtures. Licença do código e das fixtures:
-[Apache-2.0](../../../LICENSE).
+[Apache-2.0](../../../packages/LICENSE).
 
 ## Pacotes
 
@@ -12,7 +12,7 @@ acessam banco/importador. Testes usam somente fixtures. Licença do código e da
 | `@rds/sandbox-contracts` | Metadados/seleção v1, queries v1/v2/v3, análises fixas v1, modelos latest v2/v3 e validação runtime |
 | `@rds/sandbox-core` | Defaults, configuração, queries, modelo gráfico, valores exatos e CSV + manifesto |
 | `@rds/sandbox-react` | Editor responsivo, filtros, tabela, salvar/abrir por store injetado e i18n |
-| `@rds/sandbox-echarts` | Adapter SVG modular ECharts 6.1.0; linhas, barras, pizza e dispersão |
+| `@rds/sandbox-echarts` | Adapter modular ECharts 6.1.0 (Canvas na tela, SVG nas exportações); linhas, barras, pizza e dispersão |
 
 Os pacotes são privados e ESM, com exports de `dist/`; não são publicados no npm.
 `sandbox-react` não depende do adapter ECharts. React é peer dependency: a aplicação
@@ -64,6 +64,8 @@ import '@rds/sandbox-react/style.css';
   ChartRenderer={EChartsRenderer} // opcional: sem renderer, editor só oferece tabela
   locale="pt-BR"
   selection={selectionRequest}    // opcional: padrão latest, escopo local do provider
+  presetRequest={request}         // opcional: abre uma análise pronta vinda de outra tela
+  initialPresetId="meu-preset"    // opcional: preset de host.presets para a primeira visualização
 />
 ```
 
@@ -74,11 +76,11 @@ Para exemplo executável sem I/O, use `examples/memory-provider.mjs` com
 volátil: persistência entre reinícios é responsabilidade do store real.
 
 Guia de integração completo: [SANDBOX_INTEGRATION.md](../SANDBOX_INTEGRATION.md).
-**Interfaces novas e handoff exato para Terra:** [SANDBOX_V2_HANDOFF.md](../SANDBOX_V2_HANDOFF.md).
 **Acumulado entre sessões com recorte múltiplo, grão extra e opt-in v3:**
 [SANDBOX_V3_ACCUMULATION.md](../SANDBOX_V3_ACCUMULATION.md).
-**UI atual, gestão unificada, pizza e correção de avisos indevidos:**
-[SANDBOX_UI_RECOVERY.md](../SANDBOX_UI_RECOVERY.md).
+Históricos (arquivados): [interfaces e handoff v2](../../archive/pt-BR/SANDBOX_V2_HANDOFF.md),
+[correção da UI de 12 de novembro](../../archive/pt-BR/SANDBOX_UI_RECOVERY.md) e o
+[registro de validação dos pacotes](../../archive/pt-BR/packages/VALIDATION.md).
 Revisão de dependências e CSP: [SECURITY.md](SECURITY.md).
 
 Os modelos v2/v3 aceitam `saveFilters` e `saveDataSelection`, booleanos
@@ -88,6 +90,55 @@ ausência dele, `presentation.primaryFilterFieldId`: seu filtro é salvo e
 restaurado conforme `saveDataSelection`; os demais seguem `saveFilters`.
 Com `saveDataSelection: false`, `binding.partitionIds` é salvo vazio e a
 seleção corrente é mantida ao abrir um modelo do mesmo dataset.
+
+## Presets, estilos de série e apresentação dos gráficos
+
+Acréscimos usados pela tela de Análises redesenhada. Todos são opcionais e retrocompatíveis;
+documentos salvos não mudam.
+
+- **Contratos.** `MetricDescriptor.zeroLabels?: { positive, negative }` nomeia o que fica acima e
+  abaixo de zero em uma dispersão (ganhos e perdas). `MetricDescriptor.preferredDirection?: 'higher' | 'lower'` é uma dica de
+  apresentação (`'lower'` para posições: gráficos podem inverter o eixo). `AnalysisPreset`
+  (`id`, `title`/`description` localizados, `icon` opcional, `visualization`,
+  `calculationProfileId` e `filters` opcionais) descreve uma análise pronta; é validado contra o
+  descriptor ao ser aplicado. `SeriesStyleHint` (`color` em `#rgb`/`#rrggbb`, `variant` 0 sólida,
+  1 tracejada, 2 pontilhada, 3 traço-ponto) é uma dica de cor do host.
+  `SandboxHostServices.presets` mostra a galeria de análises prontas;
+  `SandboxHostServices.seriesStyle` mapeia os valores agrupados de uma série para uma dica (por
+  exemplo, cores das equipes). Ambos são só apresentação.
+- **Props React.** `presetRequest?: { preset, nonce }` pede que o Sandbox abra um preset vindo de
+  outra tela (mude `nonce` para repetir; alterações não salvas são confirmadas antes).
+  `initialPresetId` escolhe um preset de `host.presets` para a primeira visualização intocada; se
+  a primeira consulta dele falhar (por exemplo, por falta de cronologia), o Sandbox volta discretamente ao padrão do dataset.
+  `initialSettingsOpen` e `onSettingsOpenChange` controlam o painel de configurações, e
+  `onAnalysisChosen` informa uma escolha feita na galeria. `@rds/sandbox-react/icons` exporta `Icon`
+  sem carregar o editor. Avisos da consulta e observações do gráfico ficam no botão “?”.
+- **Helpers do núcleo.** `applyVisualizationPatch(descriptor, current, patch)` aplica uma edição e
+  corrige configurações dependentes, retornando a nova spec (com as flags
+  `adjustedToTable`/`pieGrouped`) ou um `VisualizationIssue`.
+  `applyPreset(descriptor, preset, currentFilters)` monta a configuração do preset mantendo o
+  filtro de seleção (por exemplo, temporadas), ou retorna `null`. `styleSeries(model, style)`
+  aplica dicas de cor validadas e dá variantes distintas a séries com a mesma cor.
+  `describeFilters(descriptor, filters, locale)` gera um resumo dos filtros em uma linha (usado
+  nas imagens exportadas). `coreText(locale)` retorna os textos localizados do núcleo.
+- **ChartModel.** `xOrdered` (falso quando o eixo de categorias não tem ordem natural: barras
+  viram ranking), `yInverse` (menor é melhor: eixo de valores invertido), `xInverse` (medida X da
+  dispersão) e `color`/`variant` por série. `itemColors` indica que as cores identificam os itens
+  (pilotos, equipes), não as séries: rankings separados só por partição usam o `tone` de cada série
+  (0 é a cor cheia) e os pontos da dispersão apontam para `categories`. `zeroLine` nomeia os dois
+  lados do zero em uma dispersão.
+- **Adapter ECharts.** Exporta `CHART_PALETTE` (12 cores validadas; além disso, os estilos de linha
+  se alternam), `CHART_THEMES` (`dark`/`light`), `seriesVisual`, `shade`, `seriesRank` e
+  `orderedLegend` (legenda do melhor para o pior). `EChartsRenderer` aceita `theme` e `labels`;
+  na tela, atualiza uma única instância do gráfico, usa tooltip por eixo listando todas as séries
+  da melhor para a pior, rótulos no fim das linhas com até 12 séries e zoom para eixos com mais de
+  30 categorias. `toEChartsOption(model, { theme, locale, interactive })` mantém a interação
+  desligada por padrão.
+- **Exportação de imagem.** `exportChartImage`/`ImageExportOptions` (e `ChartExportOptions` em
+  `sandbox-react`) aceitam `background` (`'light'` padrão, `'dark'`, `'transparent'`),
+  `subtitle` (por exemplo, resumo dos filtros) e `footer` (por exemplo, atribuição e licença). A
+  imagem acrescenta cabeçalho escapado, grade de legenda em quatro colunas e o rodapé ao redor do
+  SVG do ECharts.
 
 ## Funcionalidades efetivas
 
@@ -120,16 +171,21 @@ seleção corrente é mantida ao abrir um modelo do mesmo dataset.
   o ano/dimensão selecionada na identidade de grupos. Não limitada a duas temporadas.
 - Colunas selecionáveis e reordenáveis por teclado, ordenação decimal exata antes da
   paginação. Configuração `table.version: 1` persistida nos modelos v2/v3, nunca em v1.
-- A UI exporta a tabela como um único CSV UTF-8; gráficos podem ser exportados
-  como SVG ou PNG pelo serviço injetado. As funções de núcleo que geram manifesto
-  continuam disponíveis para consumidores existentes.
+- A UI exporta a tabela como CSV UTF-8 (mais um manifesto JSON de detalhes opcional
+  quando `host.supportsExportManifest` está definido); gráficos podem ser exportados
+  como PNG ou SVG, com fundo claro, escuro ou transparente, pelo serviço injetado.
 - PT-BR e en-US; metadata traduzível, formatação exata de decimais, datas sem desvio
   de fuso e controles nativos por teclado. Trocar idioma não limpa a análise.
-- Três painéis 20/60/20 em containers ≥1100px; dois em ≥750px; empilhados abaixo
-  disso. O host amplia o canvas da sandbox sem alterar as demais telas.
-- Seleção principal e presets reais via `presentation`, filtros diretos de
-  dimensões, configuração somente à direita e preview recolhível.
-- Botões dos cinco gráficos no topo, sem seletor de tipo duplicado. Modelos padrão
+- Layout com o gráfico em primeiro lugar: cabeçalho com título editável, aviso de
+  alterações não salvas e ações Análises salvas / Salvar / Exportar / Configurar;
+  galeria opcional de análises prontas; chips de filtro que abrem como popovers e o
+  diálogo Mais filtros. O painel de configurações (O que mostrar, Cálculo, Comparação,
+  Aparência) fica ao lado do resultado em containers ≥900px e abaixo dele nos demais;
+  Configurar o mostra ou esconde. Não há modos Visualizar/Editar separados.
+- Seleção principal e visões do dataset via `presentation`; enquanto uma nova consulta
+  roda, o resultado anterior continua visível, esmaecido. Erros são mensagens em
+  linguagem simples com no máximo uma ação de correção.
+- Botões dos cinco gráficos acima do resultado, sem seletor de tipo duplicado. Modelos padrão
   persistidos e modelos do usuário compartilham um gerenciador; restauração de
   padrões ausentes só por ação explícita/capacidade do host e com lista atualizada.
 - Medidas calculadas usam `RunningSumProfile.measureLabel` no mesmo seletor de
