@@ -17,6 +17,12 @@ impl F1Repository {
         let category_dir = app_data_dir.join("categories");
         fs::create_dir_all(&category_dir)?;
         let mut connection = Connection::open(category_dir.join("f1.sqlite"))?;
+        // Older app versions cannot open an upgraded database, so keep a way back. Best effort:
+        // a full disk must not stop the app from opening.
+        let version: i64 = connection.pragma_query_value(None, "user_version", |row| row.get(0))?;
+        if version > 0 && version < SCHEMA_VERSION {
+            let _ = super::backup::keep_before_update(&connection, &category_dir.join(format!("f1-before-update-v{version}.sqlite")));
+        }
         migrate(&mut connection)?;
         Ok(Self { connection })
     }
@@ -592,6 +598,33 @@ mod tests {
         assert_eq!(repo.snapshots(2024).unwrap(), expected);
         assert_eq!(repo.saved_load("pinned").unwrap(), saved);
         assert_eq!(repo.models_v3_list().unwrap(), models);
+    }
+
+    #[test]
+    fn opening_an_older_database_keeps_a_copy_the_previous_version_can_use() {
+        use super::super::jolpica::fixtures::season;
+        let files = tempfile::tempdir().unwrap();
+        let database = files.path().join("categories/f1.sqlite");
+        let copy = files.path().join("categories/f1-before-update-v10.sqlite");
+        let downgrade = || Connection::open(&database).unwrap().execute_batch("DROP TABLE f1_standings_pages; PRAGMA user_version=10;").unwrap();
+        let mut repo = F1Repository::open(files.path()).unwrap();
+        repo.save(2024, &season(&[1], &["a"])).unwrap();
+        drop(repo);
+        assert!(!copy.exists(), "new and current databases need no copy");
+        downgrade();
+        let mut repo = F1Repository::open(files.path()).unwrap();
+        assert_eq!(repo.connection.pragma_query_value(None, "user_version", |r| r.get::<_, i64>(0)).unwrap(), SCHEMA_VERSION);
+        let count = |path: &Path| { let db = Connection::open(path).unwrap(); (db.pragma_query_value(None, "user_version", |r| r.get::<_, i64>(0)).unwrap(), db.query_row("SELECT count(*) FROM f1_imports", [], |r| r.get::<_, i64>(0)).unwrap(), db.query_row("SELECT count(*) FROM sqlite_schema WHERE name='f1_standings_pages'", [], |r| r.get::<_, i64>(0)).unwrap()) };
+        assert_eq!(count(&copy), (10, 1, 0));
+        // Going back, importing more and updating again must refresh the copy.
+        repo.save(2024, &season(&[1, 2], &["a"])).unwrap();
+        drop(repo);
+        downgrade();
+        F1Repository::open(files.path()).unwrap();
+        assert_eq!(count(&copy), (10, 2, 0));
+        // Putting the copy back is all an older version needs.
+        fs::rename(&copy, &database).unwrap();
+        assert_eq!(count(&database), (10, 2, 0));
     }
 
     #[test]

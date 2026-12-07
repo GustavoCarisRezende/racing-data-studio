@@ -68,6 +68,17 @@ fn validate(backup: &Connection, reference: &Connection) -> Result<()> {
     Ok(())
 }
 
+/// Exact copy of the database, replacing an earlier one only once it is complete.
+pub(super) fn keep_before_update(source: &Connection, path: &Path) -> Result<()> {
+    let file = tempfile::NamedTempFile::new_in(path.parent().ok_or("BACKUP_INVALID_PATH")?)?;
+    let mut destination = Connection::open(file.path())?;
+    copy(source, &mut destination)?;
+    drop(destination);
+    file.as_file().sync_all()?;
+    file.persist(path)?;
+    Ok(())
+}
+
 pub(super) fn export(source: &Connection, path: &Path) -> Result<()> {
     let parent = path.parent().ok_or("BACKUP_INVALID_PATH")?;
     let database = tempfile::NamedTempFile::new_in(parent)?;
