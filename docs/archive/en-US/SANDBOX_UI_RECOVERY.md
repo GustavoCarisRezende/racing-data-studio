@@ -1,5 +1,7 @@
 # Sandbox — functional/visual correction of 12 November 2026
 
+> **Archived document / Documento arquivado.** Historical record; it may not match the current app. / Registro histórico; pode não corresponder ao app atual.
+
 ## Current behavior
 
 Unified model management and profiles selected as metrics remain relevant. Layout and control details may have evolved; check the code and later reviews.

@@ -29,14 +29,14 @@ Data and configuration arrive as untrusted JSON through trusted adapters. A mali
 - The protocol has no SQL, expression language, user regex, HTML, image URLs or raw ECharts options.
 - Strings render as React/SVG text. ECharts tooltips use `richText`, not HTML. There are no clickable source-provided links.
 - Results are checked against requestId, selection token, schema, types, limits, groups and identities. Export and charts reject incomplete results.
-- CSV prefixes an apostrophe to textual cells that spreadsheets might execute; behavior in each spreadsheet application still needs testing. Nulls and empty strings are indistinguishable in CSV. The current F1 flow does not export a manifest.
+- CSV prefixes an apostrophe to textual cells that spreadsheets might execute; behavior in each spreadsheet application still needs testing. Nulls and empty strings are indistinguishable in CSV. The F1 app can also save a details file (manifest).
 - The UI does not send data, selections or analyses to network, logs or storage. Provider, store and host determine actual I/O and must be audited separately.
 
 The backend must repeat validation. The UI is not an authorization boundary. In Tauri, new commands need minimal capabilities; no generic SQL, filesystem or URL permission should be granted to the library.
 
 ## CSP and offline
 
-The core does not require Workers, WASM, `eval`, inline scripts, a CDN, remote fonts or `unsafe-eval`. CSS is an external file. ECharts is imported through `core/charts/components/renderers`, with line/bar/pie/scatter and SVG registered.
+The core does not require Workers, WASM, `eval`, inline scripts, a CDN, remote fonts or `unsafe-eval`. CSS is an external file. ECharts is imported through `core/charts/components/renderers`, with line/bar/pie/scatter and both renderers registered: Canvas on screen, SVG for exports and as a fallback.
 
 Image export uses a Blob to rasterize SVG; the host CSP allows `blob:` in images. This **does not establish compatibility with Tauri CSP**. ECharts/zrender manipulate the DOM and styles at runtime; the actual distribution needs testing with the existing policy, WebKitGTK and local assets. Do not enable `unsafe-inline`, `unsafe-eval`, remote hosts or `*` merely to work around errors. jsdom/SSR do not apply the host CSP.
 
@@ -54,9 +54,9 @@ Test the built application offline and inspect console/network. The renderer nev
 > This product includes software developed at
 > The Apache Software Foundation (https://www.apache.org/).
 
-When distributing these packages separately, also include the root Apache-2.0 `LICENSE`. They are currently private and there is no publication/release process. The notice generator assists with the current tree; it is not a complete license scanner or a replacement for an SBOM and final bundle review.
+When distributing these packages separately, also include the Apache-2.0 `packages/LICENSE`. They are currently private and there is no publication/release process. The notice generator assists with the current tree; it is not a complete license scanner or a replacement for an SBOM and final bundle review.
 
-Synthetic test data is Apache-2.0. This does not change real dataset licenses: the provider must declare attribution/license/limitations in displayed metadata. The current F1 flow exports CSV or images without a manifest; attribution and license must be preserved when sharing data. Jolpica data does not become Apache-2.0.
+Synthetic test data is Apache-2.0. This does not change real dataset licenses: the provider must declare attribution/license/limitations in displayed metadata. The F1 app exports images with attribution and a CSV with an optional manifest; attribution and license must be preserved when sharing data. Jolpica data does not become Apache-2.0.
 
 ## Before release
 

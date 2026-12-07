@@ -1,5 +1,7 @@
 # Integração F1 da sandbox v2 — estado parcial
 
+> **Archived document / Documento arquivado.** Historical record; it may not match the current app. / Registro histórico; pode não corresponder ao app atual.
+
 ## Comportamento atual
 
 O adapter F1 e os perfis v3 estão integrados; modelos `latest` resolvem snapshots ativos. Referências a bloqueios e ausência de validação abaixo são registros das etapas indicadas, não necessariamente pendências atuais.

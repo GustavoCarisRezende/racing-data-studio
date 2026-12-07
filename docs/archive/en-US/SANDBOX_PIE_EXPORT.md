@@ -1,5 +1,7 @@
 # Pie charts and export
 
+> **Archived document / Documento arquivado.** Historical record; it may not match the current app. / Registro histórico; pode não corresponder ao app atual.
+
 ## Current behavior
 
 Pie charts, CSV and SVG/PNG are available when compatible. The current host exports a CSV (with an optional JSON details file) or a PNG/SVG image, without JPEG. Images default to PNG on a light background (dark and transparent are also offered) and include the title, a filter summary, a legend grid and a source/licence footer. The historical sections below describe an earlier flow.

@@ -15,7 +15,7 @@ import type { TutorialBridge } from '../../onboarding';
 /** F1 wording for generic sandbox labels. */
 const f1SandboxMessages: Record<Locale, Partial<Record<MessageKey, string>>> = {
   'pt-BR': { compareSelections: 'Comparar temporadas', comparisonSelection: 'Comparar com a temporada', needComparisonData: 'Importe pelo menos duas temporadas para compará-las.', seriesColors: 'Usar cores das equipes', chartHelp: 'Exploração dos resultados, não classificação oficial. O gráfico usa valores arredondados; valores exatos na tabela.', empty: 'Ainda não há temporadas importadas. Vá em Dados e importe uma temporada para começar.' },
-  'en-US': { compareSelections: 'Compare seasons', comparisonSelection: 'Compare with season', needComparisonData: 'Import at least two seasons to compare them.', seriesColors: 'Use team colours', chartHelp: 'Exploring results, not official standings. Charts use rounded values; exact values are in the table.', empty: 'No seasons imported yet. Go to Data and import a season to start.' },
+  'en-US': { compareSelections: 'Compare seasons', comparisonSelection: 'Compare with season', needComparisonData: 'Import at least two seasons to compare them.', seriesColors: 'Use team colors', chartHelp: 'Exploring results, not official standings. Charts use rounded values; exact values are in the table.', empty: 'No seasons imported yet. Go to Data and import a season to start.' },
 };
 
 const SETTINGS_OPEN_KEY = 'racing-data-studio.analysis-settings-open';

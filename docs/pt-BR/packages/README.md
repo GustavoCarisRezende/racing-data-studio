@@ -3,7 +3,7 @@
 Biblioteca própria do Racing Data Studio, sem imports da aplicação, F1, Tauri,
 SQLite ou fontes de dados. O host F1 em `app/` faz a integração; os pacotes não
 acessam banco/importador. Testes usam somente fixtures. Licença do código e das fixtures:
-[Apache-2.0](../../../LICENSE).
+[Apache-2.0](../../../packages/LICENSE).
 
 ## Pacotes
 
@@ -12,7 +12,7 @@ acessam banco/importador. Testes usam somente fixtures. Licença do código e da
 | `@rds/sandbox-contracts` | Metadados/seleção v1, queries v1/v2/v3, análises fixas v1, modelos latest v2/v3 e validação runtime |
 | `@rds/sandbox-core` | Defaults, configuração, queries, modelo gráfico, valores exatos e CSV + manifesto |
 | `@rds/sandbox-react` | Editor responsivo, filtros, tabela, salvar/abrir por store injetado e i18n |
-| `@rds/sandbox-echarts` | Adapter SVG modular ECharts 6.1.0; linhas, barras, pizza e dispersão |
+| `@rds/sandbox-echarts` | Adapter modular ECharts 6.1.0 (Canvas na tela, SVG nas exportações); linhas, barras, pizza e dispersão |
 
 Os pacotes são privados e ESM, com exports de `dist/`; não são publicados no npm.
 `sandbox-react` não depende do adapter ECharts. React é peer dependency: a aplicação

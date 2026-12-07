@@ -2,10 +2,10 @@
 
 A beta aberta convida a comunidade a testar o aplicativo e relatar problemas. Em [Releases](https://github.com/GustavoCarisRezende/racing-data-studio/releases), abra a pré-release da beta, quando disponível, e procure os arquivos em **Assets**.
 
-- **Windows x64** — baixe e execute o instalador `*-setup.exe`.
+- **Windows x64** — baixe e execute o instalador `*-setup.exe`. Ele não tem certificado da Microsoft, então o Windows pode mostrar um alerta do SmartScreen; baixe somente da página de Releases do projeto.
 - **Linux x64** — baixe o `.AppImage`, dê permissão de execução nas propriedades do arquivo ou com `chmod +x` e abra-o. O `.tar.gz` contém o mesmo AppImage e instruções de uso. Veja o [guia para Linux](LINUX_TEST_BUILD.md).
 
-Se não houver um arquivo adequado para seu sistema, executar a partir do código exige ferramentas de desenvolvimento: clone `https://github.com/GustavoCarisRezende/racing-data-studio.git` com Git, entre na pasta `racing-data-studio` e siga os pré-requisitos e comandos de [desenvolvimento](DEVELOPMENT.md#pré-requisitos-e-comandos). Não é necessário criar conta para usar o aplicativo; uma conta GitHub é necessária para abrir uma issue. A prévia no navegador não substitui o aplicativo desktop.
+Não há instalador para macOS. Se não houver um arquivo adequado para seu sistema, executar a partir do código exige ferramentas de desenvolvimento: clone `https://github.com/GustavoCarisRezende/racing-data-studio.git` com Git, entre na pasta `racing-data-studio` e siga os pré-requisitos e comandos de [desenvolvimento](DEVELOPMENT.md#pré-requisitos-e-comandos). Não é necessário criar conta para usar o aplicativo; uma conta GitHub é necessária para abrir uma issue. A prévia no navegador não substitui o aplicativo desktop.
 
 ## Primeiro uso
 
@@ -21,7 +21,17 @@ Uma atualização bem-sucedida cria uma nova versão e passa a usá-la, mesmo co
 
 ## Quem vem da 0.0.1
 
-Na primeira abertura da 0.0.2, o banco local é atualizado (schema 11). Depois disso, a 0.0.1 não consegue mais abri-lo: crie um backup na 0.0.1 antes, se quiser poder voltar. Backups feitos na 0.0.1 podem ser restaurados na 0.0.2. As temporadas que você já tem mostram a soma dos resultados até serem atualizadas uma vez.
+Na primeira abertura, a 0.0.2 atualiza os dados salvos. Depois disso, a 0.0.1 não abre mais com eles. Antes de atualizar, o app guarda sozinho uma cópia dos dados antigos, se houver espaço em disco; mesmo assim, vale fazer o seu próprio backup na 0.0.1. Backups da 0.0.1 podem ser restaurados na 0.0.2, mas não o contrário.
+
+As temporadas que você já tem mostram a soma dos resultados até serem atualizadas uma vez.
+
+**Para voltar à 0.0.1.** A cópia é uma foto dos seus dados no momento da atualização, então o que você fez na 0.0.2 não vai junto:
+
+1. Feche o app e abra a pasta de dados `categories`: `~/.local/share/org.racingdatastudio.app/categories` no Linux, `%APPDATA%\org.racingdatastudio.app\categories` no Windows.
+2. Mova o `f1.sqlite` para outra pasta, para poder voltar à 0.0.2 depois.
+3. Renomeie `f1-before-update-v10.sqlite` para `f1.sqlite` e abra a 0.0.1. Se essa cópia não existir, abra a 0.0.1 sem nenhum `f1.sqlite` e restaure um backup ZIP feito na 0.0.1.
+
+A 0.0.1 vai continuar oferecendo a atualização. **Restaurar Configurações Padrão** também apaga a cópia. Quando estiver satisfeito com a 0.0.2, você pode apagar o `f1-before-update-v10.sqlite` para liberar espaço.
 
 ## Dados locais e reset
 
@@ -29,7 +39,7 @@ As versões das temporadas ficam no mesmo banco local e não são cópias extern
 
 Em **Dados → Backup**, use **Criar backup** para manter uma cópia externa das temporadas, das versões e das análises salvas da Fórmula 1 em um ZIP. **Restaurar backup** substitui o banco local da categoria após confirmação. Guarde o ZIP fora da pasta do app e consulte os termos da fonte dos dados antes de redistribuí-lo.
 
-A opção **Restaurar Configurações Padrão** do menu pede confirmação e reinicia o aplicativo; ela apaga permanentemente dados locais, versões, análises salvas e preferências nas áreas do aplicativo. Cancelar não apaga. Exportações em outros locais não são apagadas. Para detalhes técnicos e diferenças de desenvolvimento, veja [usabilidade e reset](DESKTOP_USABILITY.md).
+A opção **Restaurar Configurações Padrão** do menu pede confirmação e reinicia o aplicativo; ela apaga permanentemente dados locais, versões, análises salvas, preferências e a cópia guardada antes da atualização. Cancelar não apaga. Exportações em outros locais não são apagadas. Para detalhes técnicos e diferenças de desenvolvimento, veja [usabilidade e reset](DESKTOP_USABILITY.md).
 
 ## Como contribuir sem programar
 
@@ -38,4 +48,4 @@ A opção **Restaurar Configurações Padrão** do menu pede confirmação e rei
 3. Abra uma [nova issue](https://github.com/GustavoCarisRezende/racing-data-studio/issues/new), dê um título claro e cole as informações. Pode sugerir uma etiqueta adequada, sem presumir que exista no repositório.
 4. Relate um problema por issue quando possível. Informe versão, sistema e passos reproduzíveis; capturas ou logs ajudam, mas remova dados pessoais, caminhos privados e informações sensíveis. **Não envie seu banco de dados ou dados pessoais.**
 
-Sugestões e correções são bem-vindas, mas não há garantia de aceitação nem prazo de resposta. O código está sob [Apache-2.0](../../LICENSE); dados da [Jolpica F1](https://github.com/jolpica/jolpica-f1) têm termos próprios, incluindo CC BY-NC-SA 4.0 e uso não comercial. Consulte os termos atuais antes de redistribuir dados.
+Sugestões e correções são bem-vindas, mas não há garantia de aceitação nem prazo de resposta. Ao contribuir, você aceita os [termos de contribuição](../../CONTRIBUTING.md). O app está sob a [PolyForm Noncommercial License](../../LICENSE), [uso comercial exige contrato](../../COMMERCIAL.md), e `packages/` é [Apache-2.0](../../packages/LICENSE); dados da [Jolpica F1](https://github.com/jolpica/jolpica-f1) têm termos próprios, incluindo CC BY-NC-SA 4.0 e uso não comercial. Consulte os termos atuais antes de redistribuir dados.

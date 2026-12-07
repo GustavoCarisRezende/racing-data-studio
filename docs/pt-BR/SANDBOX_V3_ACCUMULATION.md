@@ -1,15 +1,9 @@
-# Handoff: acumulados por perfil — query/modelo v3
+# Acumulados por perfil: consulta e modelo v3
 
-> **Contexto histórico:** este documento registra uma proposta, contrato ou revisão de seu período; afirmações de estado, pendências e testes não são necessariamente atuais. Para o comportamento atual e as diferenças de implementação, consulte [desenvolvimento](DEVELOPMENT.md) e o [guia de uso](USER_GUIDE.md). O texto histórico abaixo foi preservado.
-
-> A apresentação atual usa o perfil como **métrica selecionável**, não como seletor
-> técnico de perfil. Contrato/pipeline v3 abaixo preservados. Ver
-> [SANDBOX_UI_RECOVERY.md](../archive/pt-BR/SANDBOX_UI_RECOVERY.md) para `measureLabel`, gestão unificada
-> e os dois ajustes indispensáveis no host F1.
-
-Extensão da **biblioteca**, em resposta a [`F1_SANDBOX_V2_STATUS.md`](../archive/pt-BR/F1_SANDBOX_V2_STATUS.md). Não implementa
-nem habilita o cálculo F1 em `app/`. Testes novos usam visitas inventadas a um pomar
-e cronologia injetada. Nenhum banco real é acessado.
+Contrato opcional usado pelo app F1 em **Pontos acumulados no campeonato**: filtros de rodada e
+sessão escondem pontos sem tirá-los do total. Os perfis são declarados em
+`app/src/categories/f1/analysis-provider.ts`. Na interface, o perfil aparece como medida, não como
+seletor técnico.
 
 ## 1. Opt-in e interface do provider
 
@@ -61,16 +55,16 @@ seleções inviáveis em runtime quando há cobertura parcial; não promete dado
 Conservar `runningSumScopes` e query versions legadas já suportadas:
 `runningSumProfiles` não substitui nem reinterpreta esses contratos antigos.
 
-## 2. Exemplo para Terra — sem regra F1 no núcleo
+## 2. Exemplo — sem regra F1 no núcleo
 
-Após implementar/testar o provider, pode anunciar:
+O provider da F1 declara, em resumo:
 
 ```ts
 {
   version: 1,
   id: 'driver-all-sessions-v1',
-  label: { fallback: 'Pontos acumulados por piloto/temporada' },
-  description: { fallback: 'Todas as sessões anteriores; rodada e sessão só recortam a exibição. Não é classificação oficial.' },
+  label: { fallback: 'Pontos do piloto por sessão' },
+  description: { fallback: 'Todas as sessões anteriores contam; rodada e sessão só escondem pontos. Não é classificação oficial.' },
   metricId: 'points', axisFieldId: 'round',
   dimensions: ['round', 'driver', 'season', 'session'],
   partitionBy: ['driver', 'season'],
@@ -201,22 +195,14 @@ mas salvar fica indisponível com aviso. Sem fallback para v2, pinned ou localSt
 Latest, limites e CAS mantêm as garantias v2. O store de exemplo v3 é volátil e aceita
 ambos os documentos; a adaptação/persistência da coleção real é tarefa do host.
 
-## 6. Compatibilidade, testes e aviso à integração
+## 6. Compatibilidade e testes
 
 - V1 mantém filtros antes da soma e partição por todas as outras dimensões.
 - V2 mantém somente eixo pós-cálculo: Sessão ainda é população. Modelos v2 não
   recebem perfil/quarta dimensão nem mudam de resultado ao abrir sob provider v3.
 - V3 só mediante opt-in e novo documento/configuração, sem upgrade implícito.
-- `tests/studio.test.mjs` agora usa multisseleção de temporadas por checkboxes;
-  `?selected` do preview sintético também foi adaptado ao controle atual.
 - `tests/v3.test.mjs`: recorte múltiplo, agregação pré-janela, cronologia não lexical,
   partições, descendente, nulos, ordem ausente fora do recorte/empate, versões,
   permissões, grão extra e CAS/persistência.
 - `tests/v3-ui.test.mjs`: perfil, quarta dimensão, filtros de entrada/exibição,
   valores acumulados, bloqueio de store v2 e salvar/abrir latest v3.
-
-**Terra ainda deve implementar** perfil/cronologia/cobertura F1, store nativo v3,
-testes de backend/IPC e habilitação das capacidades reais. Esta entrega não altera
-`app/`, SQLite, dados pessoais ou modelos padrão, nem afirma que o acumulado já está
-ativo na aplicação. Tauri/WebKitGTK, leitor de tela, histórico/calendário real e
-desempenho nativo permanecem fora da validação sintética da biblioteca.

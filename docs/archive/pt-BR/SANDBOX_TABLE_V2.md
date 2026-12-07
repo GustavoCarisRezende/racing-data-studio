@@ -1,5 +1,7 @@
 # Tabela: ordenação, agrupamento e rodadas
 
+> **Archived document / Documento arquivado.** Historical record; it may not match the current app. / Registro histórico; pode não corresponder ao app atual.
+
 ## Comportamento atual
 
 Ordenação multicoluna e resumo por nova consulta permanecem recursos atuais; resumo não soma linhas agregadas e pode modificar a semântica dos filtros. Confira o contrato v3 para perfis.

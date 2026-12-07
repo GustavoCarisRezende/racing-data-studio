@@ -1,5 +1,7 @@
 # Chart behavior: accumulations and events
 
+> **Archived document / Documento arquivado.** Historical record; it may not match the current app. / Registro histórico; pode não corresponder ao app atual.
+
 ## Current behavior
 
 Driver accumulations, event unification, and legends remain available. Gap filling depends on integrity and chronology; the test results below are historical, not new validation.

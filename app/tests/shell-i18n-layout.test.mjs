@@ -10,14 +10,14 @@ test('About explains the real workflow, category contribution, data limits and l
       aboutStartText: [/Formula 1/, /Data/, /import a season/, /network/, /Events/, /Analyses/, /ready-made analysis/],
       aboutDataText: [/stored locally/, /network access/, /remote season catalog/, /gaps/, /not official classifications/],
       aboutContributeText: [/not installed automatically/, /independent SQLite storage/, /Sandbox data provider/, /app\/src\/categories/, /GitHub/],
-      aboutLicensesText: [/Apache-2\.0/, /CC BY-NC-SA 4\.0/, /non-commercial/, /attribution/, /source terms/],
+      aboutLicensesText: [/PolyForm Noncommercial/, /COMMERCIAL\.md/, /Apache-2\.0/, /CC BY-NC-SA 4\.0/, /non-commercial/, /attribution/, /source terms/],
     },
     'pt-BR': {
       aboutPurposeText: [/pilotos/, /equipes/, /temporadas/, /gráficos/, /tabelas/, /filtros/, /acumulados/, /CSV/, /SVG/, /PNG/],
       aboutStartText: [/Fórmula 1/, /Dados/, /importe uma temporada/, /rede/, /Eventos/, /Análises/, /análise pronta/],
       aboutDataText: [/armazenados localmente/, /rede/, /catálogo remoto/, /lacunas/, /não classificações oficiais/],
       aboutContributeText: [/não são instaladas automaticamente/, /SQLite independentes/, /provider de dados/, /app\/src\/categories/, /GitHub/],
-      aboutLicensesText: [/Apache-2\.0/, /CC BY-NC-SA 4\.0/, /sem fins comerciais/, /créditos/, /termos da fonte/],
+      aboutLicensesText: [/PolyForm Noncommercial/, /COMMERCIAL\.md/, /Apache-2\.0/, /CC BY-NC-SA 4\.0/, /sem fins comerciais/, /créditos/, /termos da fonte/],
     },
   };
   for (const [locale, sections] of Object.entries(cases)) {

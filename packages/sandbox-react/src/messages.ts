@@ -18,7 +18,7 @@ const en = {
   calculationProfile: 'Calculation', legacyCalculation: 'Calculation',
   // Comparison and appearance
   compareSelections: 'Compare selections', comparisonSelection: 'Compare with', needComparisonData: 'Import at least two selections to compare them.', comparisonHint: 'Each selection keeps its own series. The same X value may not be the same event.',
-  chartBehavior: 'Appearance', unifyEvents: 'Combine race and sprint per event', unifyLegends: 'One legend entry per item', unifiedEvents: 'Combined events', seriesColors: 'Use category colours',
+  chartBehavior: 'Appearance', unifyEvents: 'Combine race and sprint per event', unifyLegends: 'One legend entry per item', unifiedEvents: 'Combined events', seriesColors: 'Use category colors',
   // Filters
   filters: 'Filters', advancedFilters: 'More filters', addFilter: 'Add filter', field: 'Field', operator: 'Condition', apply: 'Apply filter', remove: 'Remove', clear: 'Clear filters',
   contains: 'Contains text', in: 'Is one of', range: 'Between (inclusive)', isNull: 'Is missing', isNotNull: 'Is present', search: 'Search', more: 'Show more',

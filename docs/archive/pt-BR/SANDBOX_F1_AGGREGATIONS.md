@@ -1,5 +1,7 @@
 # Agregações de pontos F1
 
+> **Archived document / Documento arquivado.** Historical record; it may not match the current app. / Registro histórico; pode não corresponder ao app atual.
+
 ## Comportamento atual
 
 Pontos oferecem soma, média, mínimo e máximo com propagação de nulos e decimais exatos. A descrição de teste pendente registra a época da alteração; consulte testes atuais antes de concluir cobertura.

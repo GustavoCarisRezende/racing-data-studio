@@ -1,5 +1,7 @@
 # Pizza e exportação
 
+> **Archived document / Documento arquivado.** Historical record; it may not match the current app. / Registro histórico; pode não corresponder ao app atual.
+
 ## Comportamento atual
 
 Pizza, CSV e SVG/PNG estão disponíveis quando compatíveis. O host atual exporta um CSV (com arquivo de detalhes JSON opcional) ou uma imagem PNG/SVG, sem JPEG. Imagens usam PNG com fundo claro por padrão (escuro e transparente também são oferecidos) e incluem título, resumo dos filtros, grade de legenda e rodapé com fonte e licença. As seções históricas abaixo descrevem um fluxo anterior.

@@ -15,7 +15,7 @@ This documentation describes the current code. The application is being prepared
 | `app/src/categories/f1/{home-view,data-view,explore}.tsx` | Home summary, Data (import, seasons, versions, backup, source), and Events |
 | `app/src/categories/f1/use-f1-seasons.ts` | Local seasons, remote catalog, and synchronization shared by Home and Data |
 | `app/src/categories/f1/outcome-dialog.tsx` | Success or failure dialog for operations started in Data |
-| `app/src/categories/f1/{presets,team-colors}.ts` | Ready-made analyses (and per-event preset) and approximate team colours |
+| `app/src/categories/f1/{presets,team-colors}.ts` | Ready-made analyses (and per-event preset) and approximate team colors |
 | `app/src/categories/f1/analysis-*.ts*`, `export-service.ts` | Analytical adapter/provider, store, Analyses screen, and export services |
 | `app/src/dev/` | Browser demo mode with simulated IPC and synthetic data (dev only) |
 | `app/src-tauri/src/main.rs`, `desktop.rs`, `reset.rs` | Command registration, window, fixed link, reset/restart |
@@ -43,7 +43,7 @@ flowchart TD
 
 For analytics, Rust provides a season catalog and projects the snapshots needed for each query. The TypeScript adapter aggregates the results in memory. Charts use local data. The importer and remote catalog use Rust.
 
-The SQLite database `categories/f1.sqlite` lives in the application's data directory. Migrations are transactional through schema **11** and reject future versions. Imported JSON pages are the authoritative local source; queries project their data. Migration 9 adds names and migration 10 records the active snapshot, initially the highest-ID snapshot. Migration 11 adds `f1_standings_pages`, the optional official standings of each version (`driverstandings` and `constructorstandings`): failing to download them does not fail the import. Schema 10 backups are upgraded in a temporary copy before restoring. In the model contract, `latest` resolves the **active** snapshot, not necessarily the highest ID; a resolved selection remains frozen while in use. Legacy analyses pin revisions. When deleting an inactive snapshot, the app lists any linked analyses and requires confirmation of the current list.
+The SQLite database `categories/f1.sqlite` lives in the application's data directory. Migrations are transactional through schema **11** and reject future versions. Imported JSON pages are the authoritative local source; queries project their data. Migration 9 adds names and migration 10 records the active snapshot, initially the highest-ID snapshot. Migration 11 adds `f1_standings_pages`, the optional official standings of each version (`driverstandings` and `constructorstandings`): failing to download them does not fail the import. Schema 10 backups are upgraded in a temporary copy before restoring. Before upgrading an older database, `F1Repository::open` keeps `categories/f1-before-update-v<schema>.sqlite`, best effort. In the model contract, `latest` resolves the **active** snapshot, not necessarily the highest ID; a resolved selection remains frozen while in use. Legacy analyses pin revisions. When deleting an inactive snapshot, the app lists any linked analyses and requires confirmation of the current list.
 
 Paginated synchronization validates origin, pages, and detectable coverage against the most recently saved version, not an activated historical version. Every successful synchronization saves and activates a new snapshot, including identical content (which preserves the source date). Failures preserve previous versions. These checks do not prove completeness; legitimate corrections may be rejected. Cooperative in-memory and file locks limit local concurrency; they do not coordinate machines. Per-event copies are manual, supplemental, and available on Linux; they are neither restoration nor database backups.
 
@@ -87,12 +87,13 @@ The names below are Rust names; Tauri converts argument names according to its J
 | `f1_analysis_catalog`, `f1_analysis_snapshots`, `f1_analysis_pinned` | Read revision metadata, all active snapshots, or specific revisions, respectively. |
 | `f1_analyses_list`, `f1_analysis_load/save/delete` | List or `id`; saving uses `document` and `expected_revision`, deletion uses `id` and the expected revision. |
 | `f1_models_list`, `f1_model_load/save/delete` | v2 store; `id`, `document`, `expected_revision` as appropriate. |
-| `f1_models_v3_list`, `f1_model_v3_load/save/delete`, `f1_models_restore_defaults` | v3 store reads v2/v3; same CRUD arguments. Restoring missing defaults takes no document and does not overwrite existing models. |
+| `f1_models_v3_list`, `f1_model_v3_load/save/delete`, `f1_models_restore_defaults` | v3 store reads v2/v3; same CRUD arguments. Restoring missing defaults takes no document and does not overwrite existing models; the current interface no longer calls it. |
 | `f1_snapshot_rename/activate/dependents/delete` | `year` and `snapshot_id`. Rename also receives `name`, and delete receives the `confirmed` list returned by the dependency check. |
 | `f1_backup_database` | `restore` selects whether to export or restore the F1 database via a native file picker. |
 | `f1_restore_snapshot`, `f1_copy_snapshot_events` | `year`, `id`; restore or create supplemental per-event projections, the latter Linux-only. |
 | `f1_export_text` | `kind` (`csv`, `svg`, `png`), `content`, and an optional `manifest` for CSV. A native picker, opened in Downloads, selects the destination. |
 | `reset_application`, `open_github`, `toggle_fullscreen` | No user arguments; UI-confirmed reset, fixed URL, and fullscreen toggle. |
+| `update_status`, `update_check`, `update_download`, `update_install`, `reset_status` | No arguments: application updates and the result of the last reset. |
 | `set_application_zoom` | Finite `factor` from 0.7 to 2.0; native zoom restricted to the main window. |
 
 `build.rs` declares commands and `capabilities/f1-main.json` grants permissions to the `main` window. `reset_application`, `open_github`, and `toggle_fullscreen` also explicitly check the window; do not describe all F1 commands as having this same internal guard: their window authorization depends on the capability. Backend restrictions and validation remain necessary; do not rely solely on the UI.
@@ -105,7 +106,7 @@ Grid, finishing position, and position change (`grid - finishing position`) supp
 
 ## Prerequisites and commands
 
-Use Node compatible with both workspaces: `^22.22.2 || ^24.15.0 || >=26.0.0`. Install Rust/Cargo and the [Tauri system prerequisites](https://v2.tauri.app/start/prerequisites/), including a C compiler, pkg-config, WebKitGTK 4.1, GTK 3, and libsoup 3 on Linux; follow the distribution-specific list at that link. Check `node --version`, `npm --version`, `rustc --version`, and `cargo --version`. An earlier validation used Rust/Cargo 1.99.1; that is not a verified minimum requirement. Direct dependencies and lockfiles are pinned; the repository does not pin a Rust toolchain. `npm ci --ignore-scripts` avoids dependency scripts; verify provenance and lockfiles.
+Use Node compatible with both workspaces: `^22.22.2 || ^24.15.0 || >=26.0.0`. Install Rust/Cargo and the [Tauri system prerequisites](https://v2.tauri.app/start/prerequisites/), including a C compiler, pkg-config, WebKitGTK 4.1, GTK 3, and libsoup 3 on Linux; follow the distribution-specific list at that link. Check `node --version`, `npm --version`, `rustc --version`, and `cargo --version`. Direct dependencies and lockfiles are pinned; the repository does not pin a Rust toolchain. `npm ci --ignore-scripts` avoids dependency scripts; verify provenance and lockfiles.
 
 ```sh
 cd packages
@@ -128,7 +129,7 @@ To work on the interface without Tauri or real data, run `cd app && npm run dev`
 
 Add `&lang=en` for English fictional names (teams, events and circuits).
 
-Demo mode installs a simulated, in-memory IPC backend with deterministic synthetic data: drivers and teams are fictional, nothing touches disk or the network, and state resets on reload. Any year can be "imported" (it takes a few seconds). It is development-only and excluded from production builds. Details: [`app/src/dev/README.md`](../../app/src/dev/README.md). Demo mode does not validate native IPC, SQLite, the importer, or desktop behaviour.
+Demo mode installs a simulated, in-memory IPC backend with deterministic synthetic data: drivers and teams are fictional, nothing touches disk or the network, and state resets on reload. Any year can be "imported" (it takes a few seconds). It is development-only and excluded from production builds. Details: [`app/src/dev/README.md`](../../app/src/dev/README.md). Demo mode does not validate native IPC, SQLite, the importer, or desktop behavior.
 
 ### Documentation screenshots
 
@@ -146,7 +147,7 @@ Portuguese image only in Portuguese documents and an English one only in English
 
 ## Tests and resource limits
 
-Run tests only in an appropriate environment, with isolated data and memory/time limits; do not use a personal database. `npm test` uses Node's default concurrency; the examples below explicitly run one test file at a time (`--test-concurrency=1`) and build packages first. App tests include Vite integration. Never run the suites without a memory limit: compare DOM nodes with `assert.ok(a === b)`, because a failing `assert.equal` on two nodes makes Node print the whole page and has reached 41 GB. On Linux with user systemd, run these examples separately from the repository root:
+Run tests only in an appropriate environment, with isolated data and memory/time limits; do not use a personal database. `npm test` uses Node's default concurrency; the examples below explicitly run one test file at a time (`--test-concurrency=1`) and build packages first. App tests include Vite integration. Never run the suites without a memory limit: compare DOM nodes with `assert.ok(a === b)`, because a failing `assert.equal` on two nodes makes Node print the whole page and can use all memory. On Linux with user systemd, run these examples separately from the repository root:
 
 ```sh
 systemd-run --user --scope -p MemoryMax=3G -p MemorySwapMax=0 -p TasksMax=256 timeout 15m bash -c 'cd packages && export NODE_OPTIONS=--max-old-space-size=1536 && npm run build && node --test --test-concurrency=1 tests/*.test.mjs'
@@ -154,7 +155,7 @@ systemd-run --user --scope -p MemoryMax=3G -p MemorySwapMax=0 -p TasksMax=256 ti
 systemd-run --user --scope -p MemoryMax=4G -p MemorySwapMax=0 -p TasksMax=256 timeout 30m bash -c 'cd app && CARGO_BUILD_JOBS=1 cargo test --manifest-path src-tauri/Cargo.toml --locked'
 ```
 
-Recent UI suites include `packages/tests/ux-refactor.test.mjs` (ready-made analyses, chart styling and team colours, filter chips, plain-language errors, dimmed previous result), `app/tests/shell-routing.test.mjs` (hash routes, remembered language, Home summary), and `app/tests/demo-ipc.test.mjs` (the simulated demo backend).
+Recent UI suites include `packages/tests/ux-refactor.test.mjs` (ready-made analyses, chart styling and team colors, filter chips, plain-language errors, dimmed previous result), `app/tests/shell-routing.test.mjs` (hash routes, remembered language, Home summary), and `app/tests/demo-ipc.test.mjs` (the simulated demo backend).
 
 Availability of cgroups/systemd varies. Suites do not replace native visual, accessibility, or performance testing. The `live_read_only_smoke` and `live_standings_match_the_reader` network tests are ignored by default and query the real source if explicitly run. Audit dependencies with `npm audit` in each workspace and a trusted Rust tool such as `cargo audit`; these commands require network access and do not prove complete security. Earlier execution records are historical, not a claim that this documentation revision was tested.
 
@@ -183,8 +184,8 @@ In development, the reopened process after reset uses the local `app/dist` copy 
 
 ## Security, licensing, and limits
 
-The capability restricts commands to the local `main` window; CSP does not grant the WebView direct Jolpica network access. Rust uses HTTPS with a fixed URL, pagination, and limits/retries; quotas are shared per IP and may change. A native picker selects export destinations; the frontend has no generic filesystem permission. Exports do not silently overwrite files and have size limits. See [package security](packages/SECURITY.md) and [pie charts/export](SANDBOX_PIE_EXPORT.md).
+The capability restricts commands to the local `main` window; CSP does not grant the WebView direct Jolpica network access. Rust uses HTTPS with a fixed URL, pagination, and limits/retries; quotas are shared per IP and may change. A native picker selects export destinations; the frontend has no generic filesystem permission. Exports do not silently overwrite files and have size limits. See [package security](packages/SECURITY.md) and [analysis and export rules](ANALYSIS_RULES.md).
 
 In the UI, snapshots are called **versions** (the one in use is the active snapshot) and reusable models are called **saved analyses**; code, IPC commands, and the database keep the original names.
 
-Code is [Apache-2.0](../../LICENSE); [Jolpica F1](https://github.com/jolpica/jolpica-f1) data has its own terms, including CC BY-NC-SA 4.0 and noncommercial use. Check current licensing, attribution, and terms before distribution. This is neither legal advice nor Formula 1 affiliation.
+The app is under the [PolyForm Noncommercial License](../../LICENSE), [commercial use needs a contract](../../COMMERCIAL.md), and `packages/` is [Apache-2.0](../../packages/LICENSE); [Jolpica F1](https://github.com/jolpica/jolpica-f1) data has its own terms, including CC BY-NC-SA 4.0 and noncommercial use. Check current licensing, attribution, and terms before distribution. This is neither legal advice nor Formula 1 affiliation.

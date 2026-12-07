@@ -51,9 +51,9 @@ export function shade(color: string, variant: number): string {
 }
 const RENDERER_TEXT = {
   en: { legend: 'Chart legend', renderError: 'The chart could not be rendered. Use the table.', filtersAll: 'filters all series for this item', key: 'What the chart shows',
-    xAxis: 'X axis', yAxis: 'Y axis', colours: 'Colours', bars: 'Bars', value: 'Value', point: 'Each point', slices: 'Slices', lowerBetter: 'lower is better', tones: 'Tones', fullTone: 'full colour', lightTone: 'lighter', shapes: 'Shapes', circle: 'circle', rect: 'square', triangle: 'triangle', diamond: 'diamond' },
+    xAxis: 'X axis', yAxis: 'Y axis', colours: 'Colors', bars: 'Bars', value: 'Value', point: 'Each point', slices: 'Slices', lowerBetter: 'lower is better', tones: 'Tones', fullTone: 'full color', lightTone: 'faded', shapes: 'Shapes', circle: 'circle', rect: 'square', triangle: 'triangle', diamond: 'diamond' },
   pt: { legend: 'Legenda do gráfico', renderError: 'Não foi possível renderizar o gráfico. Consulte a tabela.', filtersAll: 'filtra todas as séries deste item', key: 'O que o gráfico mostra',
-    xAxis: 'Eixo X', yAxis: 'Eixo Y', colours: 'Cores', bars: 'Barras', value: 'Valor', point: 'Cada ponto', slices: 'Fatias', lowerBetter: 'menor é melhor', tones: 'Tons', fullTone: 'cor cheia', lightTone: 'mais claro', shapes: 'Formas', circle: 'círculo', rect: 'quadrado', triangle: 'triângulo', diamond: 'losango' },
+    xAxis: 'Eixo X', yAxis: 'Eixo Y', colours: 'Cores', bars: 'Barras', value: 'Valor', point: 'Cada ponto', slices: 'Fatias', lowerBetter: 'menor é melhor', tones: 'Tons', fullTone: 'cor cheia', lightTone: 'mais apagado', shapes: 'Formas', circle: 'círculo', rect: 'quadrado', triangle: 'triângulo', diamond: 'losango' },
 };
 export type RendererLabels = typeof RENDERER_TEXT.en;
 const rendererText = (locale: string) => locale.toLowerCase().startsWith('pt') ? RENDERER_TEXT.pt : RENDERER_TEXT.en;

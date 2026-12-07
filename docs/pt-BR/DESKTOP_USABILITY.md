@@ -141,8 +141,8 @@ não uma versão histórica ativada pelo usuário.
   evento (Linux)**, e a lixeira de Excluir, por último, com rótulo acessível. O registro ocupa
   uma linha horizontal em telas largas e pode quebrar em telas menores. A exclusão exige
   confirmação modal.
-- A versão em uso é protegida. Para capturas inativas, o aplicativo informa
-  quais análises legadas serão excluídas junto com a captura e pede confirmação.
+- A versão em uso é protegida. Ao excluir outra versão, o aplicativo informa
+  quais análises antigas serão excluídas junto com ela e pede confirmação.
 - A verificação da lista confirmada e a exclusão dessas análises, páginas e
   snapshot ocorrem na mesma transação de escrita.
 - Renomear não altera IDs ou nomes de arquivos. Excluir não apaga cópias por
@@ -173,34 +173,6 @@ O GitHub é aberto por um comando nativo restrito à janela `main`, sem parâmet
 de URL ou caminho. A URL é fixa. A prévia web usa a abertura normal do navegador;
 não recebe permissões nativas.
 
-## Verificação
-
-As verificações abaixo são registros datados anteriores ao layout atual de quatro seções; citam os nomes de abas e de snapshots daquela época.
-
-Os testes de interação devem comparar identidade de nós DOM por expressões
-booleanas, evitando que diagnósticos de asserções tentem imprimir árvores jsdom
-inteiras. Uma asserção incorreta do parentesco do seletor atingiu o limite de
-3 GB; corrigida, a suíte focada passou com pico de aproximadamente 166 MB.
-Para novas validações, usar execução serial, limite de heap e limites de memória,
-swap e tempo no cgroup.
-
-- Testes Rust cobrem preservação de páginas, análises e modelos na migration 9,
-  nomes e conflitos, proteções de exclusão, persistência ao reabrir e rollback de
-  páginas após uma falha injetada no DELETE do snapshot.
-- Na prévia Chromium com IPC e dados sintéticos, foram conferidos posição das
-  abas, busca local sem consultas extras, bloqueios e confirmação da exclusão,
-  renomeação com ID preservado e erros localizados junto aos controles.
-- No aplicativo nativo Linux, com dados isolados em `/tmp/opencode`, foi
-  verificada a maximização inicial, entrada/saída de tela cheia via F11 e a
-  ativação do link do rodapé. O lançador de navegador foi substituído no ambiente
-  do teste para capturar a URL correta sem abrir uma página externa.
-- O teste nativo usou XWayland. Windows, macOS, o navegador externo real e o uso
-  completo do aplicativo em Wayland nativo ainda precisam de verificação.
-
-As verificações automatizadas usam dados isolados. Separadamente, por solicitação
-explícita do usuário, os dados locais do aplicativo foram apagados para reiniciar
-os testes de desenvolvimento.
-
 ## Reset nativo e limpeza de desenvolvimento no Linux
 
 O menu hambúrguer também oferece **Restaurar Configurações Padrão**, em
@@ -212,15 +184,10 @@ e vem primeiro, antes do botão sólido de confirmar.
 Na inicialização, a implementação nativa move os diretórios do app para pastas
 temporárias vizinhas antes de abrir o banco e o WebView. Uma falha nessa etapa
 desfaz as movimentações. Após confirmar essa etapa, a limpeza das pastas
-temporárias pode ser retomada em outra inicialização. Isso inclui o armazenamento
-local do tutorial. Exportações externas são preservadas.
-
-O fluxo nativo foi conferido no Linux/XWayland com diretórios XDG isolados:
-confirmação real via IPC, encerramento/reabertura, remoção dos arquivos de teste
-em dados/configuração/cache/estado, banco reiniciado sem importações e retorno às
-boas-vindas. Arquivos vizinhos fora das raízes do app foram preservados. Esse teste
-não usou os dados reais do usuário; o reinício ainda não foi verificado em Windows
-ou macOS.
+temporárias pode ser retomada em outra inicialização. Isso inclui o registro
+local do tutorial. Arquivos exportados para outros locais são mantidos. A opção não
+está disponível no navegador. O reinício após o reset foi conferido no Linux, ainda
+não no Windows.
 
 Em desenvolvimento, o Vite pode ser encerrado pelo CLI ao reiniciar o aplicativo.
 Por isso, o processo reaberto após a restauração usa uma cópia local da interface

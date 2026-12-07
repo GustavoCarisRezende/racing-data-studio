@@ -23,7 +23,7 @@
   (the source's official standings when the version has them; otherwise a sum labelled as not official), Data (import, seasons, versions, backup, source) and Events.
 - `app/src/categories/f1/use-f1-seasons.ts`: shared local seasons, catalog and sync state.
 - `app/src/categories/f1/presets.ts`, `team-colors.ts`: ready-made analyses and approximate
-  team colours (`seriesStyle`); `analysis-*.ts*`: provider, store and Analyses screen.
+  team colors (`seriesStyle`); `analysis-*.ts*`: provider, store and Analyses screen.
 - `app/src/dev/`: browser demo mode (`?demo`, `?demo=empty`), simulated IPC and synthetic
   data; development-only, excluded from production builds.
 - `app/src-tauri/src/f1/commands.rs`: F1 IPC boundary.

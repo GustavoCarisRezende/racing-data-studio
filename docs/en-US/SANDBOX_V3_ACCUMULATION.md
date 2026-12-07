@@ -1,10 +1,9 @@
-# Handoff: running totals by profile — query/model v3
+# Running totals by profile: query and model v3
 
-> **Historical context:** This document records a proposal, contract or review from its time; statements about status, outstanding work and tests are not necessarily current. See [development](DEVELOPMENT.md) and the [user guide](USER_GUIDE.md) for current behavior and implementation differences. The historical text is retained below.
-
-> The current presentation uses the profile as a **selectable metric**, not a technical profile selector. The v3 contract/pipeline below is preserved. See [SANDBOX_UI_RECOVERY.md](../archive/en-US/SANDBOX_UI_RECOVERY.md) for `measureLabel`, unified management and the two essential F1 host adjustments.
-
-An extension of the **library**, in response to [`F1_SANDBOX_V2_STATUS.md`](../archive/en-US/F1_SANDBOX_V2_STATUS.md). It does not implement or enable F1 calculation in `app/`. New tests use invented orchard visits and injected chronology. No real database is accessed.
+Optional contract used by the F1 app for **Championship points (cumulative)**: round and session
+filters hide points without removing them from the total. The profiles are declared in
+`app/src/categories/f1/analysis-provider.ts`. In the interface a profile appears as a measure, not as
+a technical selector.
 
 ## 1. Opt-in and provider interface
 
@@ -44,16 +43,16 @@ Validated rules:
 
 Profile/chronology IDs are **semantically immutable**. Changing a rule requires a new ID or dataset semantic version. The provider omits unimplemented profiles and rejects infeasible selections at runtime when coverage is partial; it does not promise missing data. Retain already supported legacy `runningSumScopes` and query versions: `runningSumProfiles` does not replace or reinterpret those older contracts.
 
-## 2. Example for Terra — no F1 rule in the core
+## 2. Example — no F1 rule in the core
 
-After implementing/testing the provider, it can advertise:
+The F1 provider declares, in short:
 
 ```ts
 {
   version: 1,
   id: 'driver-all-sessions-v1',
-  label: { fallback: 'Pontos acumulados por piloto/temporada' },
-  description: { fallback: 'Todas as sessões anteriores; rodada e sessão só recortam a exibição. Não é classificação oficial.' },
+  label: { fallback: 'Driver points by session' },
+  description: { fallback: 'All earlier sessions count; round and session only hide points. Not official standings.' },
   metricId: 'points', axisFieldId: 'round',
   dimensions: ['round', 'driver', 'season', 'session'],
   partitionBy: ['driver', 'season'],
@@ -145,13 +144,10 @@ Use `makeModelV3`, `parseModelDocumentV3` or `parseSavedModelDocument` (accepts 
 
 Without `modelsV3`, querying/exploring a profile remains possible if the provider allows it, but saving is unavailable with a warning. No fallback to v2, pinned or localStorage. Latest, limits and CAS retain v2 guarantees. The example v3 store is volatile and accepts both documents; adapting/persisting the real collection is the host's task.
 
-## 6. Compatibility, tests and integration notice
+## 6. Compatibility and tests
 
 - V1 retains filters before summation and partitioning by all other dimensions.
 - V2 retains only the axis post-calculation: Session remains population. V2 models do not receive a profile/fourth dimension or change results when opened under a v3 provider.
 - V3 requires opt-in and a new document/configuration, without implicit upgrade.
-- `tests/studio.test.mjs` now uses season multiselection via checkboxes; synthetic preview `?selected` was also adapted to the current control.
 - `tests/v3.test.mjs`: multiple display filters, pre-window aggregation, non-lexical chronology, partitions, descending order, nulls, missing order outside the slice/ties, versions, permissions, extra grain and CAS/persistence.
 - `tests/v3-ui.test.mjs`: profile, fourth dimension, input/display filters, accumulated values, v2 store blocking and saving/opening latest v3.
-
-**Terra still needs to implement** the F1 profile/chronology/coverage, native v3 store, backend/IPC tests and enabling real capabilities. This delivery does not change `app/`, SQLite, personal data or default models, nor claim running totals are already active in the application. Tauri/WebKitGTK, screen readers, real history/calendar and native performance remain outside synthetic library validation.

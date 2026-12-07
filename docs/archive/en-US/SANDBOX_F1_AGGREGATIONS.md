@@ -1,5 +1,7 @@
 # F1 points aggregations
 
+> **Archived document / Documento arquivado.** Historical record; it may not match the current app. / Registro histórico; pode não corresponder ao app atual.
+
 ## Current behavior
 
 Points support sum, average, minimum and maximum with null propagation and exact decimals. The pending-test description records the time of the change; check current tests before concluding what is covered.

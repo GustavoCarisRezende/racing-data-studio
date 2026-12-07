@@ -1,5 +1,8 @@
 # PRD — Laboratório de Dados de Automobilismo (MVP: Fórmula 1)
 
+> **Archived document / Documento arquivado.** Historical record; it may not match the current app. / Registro histórico; pode não corresponder ao app atual.
+
+
 > **Contexto histórico:** este documento registra uma proposta, contrato ou revisão de seu período; afirmações de estado, pendências e testes não são necessariamente atuais. Para o estado beta e as diferenças de implementação, consulte [desenvolvimento](../../pt-BR/DEVELOPMENT.md) e [guia beta](../../pt-BR/BETA.md). O texto histórico abaixo foi preservado.
 
 > **Documento temporário:** material fornecido para contextualização inicial. Manter apenas por enquanto e remover antes do primeiro commit no GitHub. As informações necessárias deverão ser incorporadas à documentação permanente antes da remoção.

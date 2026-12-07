@@ -3,8 +3,7 @@
 This guide explains how to use the desktop application. Data comes from an external
 source and may be incomplete. Home shows the source's official standings when available;
 analyses are exploratory and **not official standings**.
-See the [testing and contribution guide](BETA.md) for installation. The app only works
-with local data in the desktop version; a browser preview cannot import or analyse seasons.
+See the [testing and contribution guide](BETA.md) for installation.
 
 > Screenshots use synthetic data: drivers, teams and results are fictional.
 
@@ -54,7 +53,7 @@ After you import, Home shows one season at a time:
 
 ![Home](../images/en-US/home.png)
 
-- **Standings**, on the left: the full **Drivers** or **Teams** table. Change the season with
+- **Standings**, on the left: the full **Drivers** or **Teams** table (**Teams** from 1958, when that championship began). Change the season with
   the selector next to the title; the rest of the screen follows. The table is the **official
   standings** published by the source, downloaded with the season. Versions imported before
   this feature show the sum of the results, with a note and the button **Update to get the
@@ -62,7 +61,7 @@ After you import, Home shows one season at a time:
 - **Start an analysis**: the ready-made analyses, opened in **Analyses** for that season.
 - **Latest race**, with the top ten and their points, and **Next race**, with the days left and
   the weekend schedule in your computer's time. Once the season is over, the second card shows
-  the titles and highlights: most wins, podiums and starts from 1st.
+  the titles and highlights: most wins, podiums and starts from 1st (as in the image above).
 - **Race by race winners**: click a round to open that event in **Events**.
 - For the current season, **Update**, above the table, fetches new results.
 
@@ -110,9 +109,9 @@ After each operation in **Data**, a dialog says whether it worked (green) or not
 
 **Backup → Create backup** saves one ZIP file with all your F1 seasons, versions and saved
 analyses (suggested name `rds-F1_YYYYMMDDhhmm.zip`, opened in Documents when available).
-**Restore backup** accepts that ZIP (or an older `.sqlite` backup), checks it and, after
+**Restore backup** accepts that ZIP (or a `.sqlite` file from inside one), checks it and, after
 confirmation, **replaces** all current F1 data. Preferences, exported files and per-event
-copies are not included. The **Data source** card shows the source, its licence and terms.
+copies are not included. The **Data source** card shows the source, its license and terms.
 
 ## Events
 
@@ -121,7 +120,7 @@ copies are not included. The **Data source** card shows the source, its licence 
 Choose an imported season (the version in use) and search events by name, circuit or round.
 Select an event to see position, driver, team, points and status as reported; missing values
 appear as a dash. Switch between **Race** and **Sprint** when sprint results exist.
-**Analyse this event** opens a chart of points per driver for that event in **Analyses**.
+**Analyze this event** opens a chart of points per driver for that event in **Analyses**.
 
 An event marked **Pending** is future or has no results in your copy; this does not tell you
 whether the source has published them. A notice about possibly missing results can be
@@ -133,7 +132,7 @@ dismissed and may reappear when the data changes.
 
 The chart comes first. Above it are the analysis title and the actions:
 **Saved analyses**, **Save**, **Export** and **Settings** (shows or hides the settings panel on
-the right, which starts hidden; the app remembers if you leave it open). Click the title (or the pencil) to rename; an **unsaved changes** badge appears
+the right, which starts hidden; the app remembers if you leave it open). Click the title (or the pencil) to rename; a **Changes not yet saved** badge appears
 when something differs from the saved version.
 
 ### Start from a ready-made analysis
@@ -142,8 +141,8 @@ The **Analyses** gallery (you can collapse it) offers: Championship battle, Driv
 Team ranking, Points per round, Grid vs gains, Positions gained, Share of points, Points
 table, Points by driver and team, and Cumulative in bars. They are fixed: you can adjust one and
 save your own copy, but not change or delete the originals. Choosing one keeps the selected seasons and resets the other filters; if you have
-unsaved changes, the app asks first. On your first visit, **Championship battle** opens
-automatically; if your data cannot support it (for example, session times are missing), the
+unsaved changes, the app asks first. When you open Analyses on your own for the first time after
+starting the app, **Championship battle** appears; if your data cannot support it (for example, session times are missing), the
 app quietly starts from the default view instead.
 
 Analyses you save appear in the same gallery with a star (★): one click opens them. To delete
@@ -171,7 +170,7 @@ is grouped as:
 - **Comparison** — **Compare seasons** keeps each season as its own series; the same round
   number in two seasons may be a different event.
 - **Appearance** — combine race and sprint per event (only when both sessions are selected),
-  one legend entry per item, and **Use team colours**.
+  one legend entry per item, and **Use team colors**.
 
 Table-specific options (columns, sorting, **Regroup table**) and pie options (order, legend,
 labels, group small slices into “Other”) appear in the panel when relevant.
@@ -183,19 +182,19 @@ total** or **Start a new analysis**.
 
 ### Reading charts
 
-- Lines and bars use approximate team colours (teammates are told apart by dashed or dotted
+- Lines and bars use approximate team colors (teammates are told apart by dashed or dotted
   lines); other series use a fixed palette.
 - Hovering a line chart lists every series at that round, best first. The legend is also
   ordered by value; clicking legend items filters series (in rankings, the legend lists the
   ranked drivers or teams). The active items are highlighted, and legend clicks alone do not
   count as unsaved changes.
-- In rankings with more than one season, each driver or team keeps its colour: the most recent
-  season is shown in full colour and the others in lighter tones (example below).
+- In rankings with more than one season, each driver or team keeps its color: the most recent
+  season is shown in full color and the others look faded (example below).
 - **Grid vs gains** shows each driver by name: further right means a better start; above the zero
   line they gain places until the finish, below it they lose them.
 - The **?** button, at the top right of the chart, holds notes about the data.
-- Above the chart, tags say what each axis and the colours represent (for example
-  **X axis: Round · Y axis: Points · Colours: Driver**); the legend has a heading and the
+- Above the chart, tags say what each axis and the colors represent (for example
+  **X axis: Round · Y axis: Points · Colors: Driver**); the legend has a heading and the
   exported image repeats this information in its header.
 - Position measures (starting or finish position) are drawn with P1 at the top.
 - Bars over drivers or teams become a sorted horizontal ranking with value labels.
@@ -239,14 +238,14 @@ another change conflicts, the app reports it instead of overwriting.
 **Export** (the save dialog opens in your Downloads folder):
 
 - **Charts** — PNG (default) or SVG, with a **Light** (default, for documents and slides),
-  **Dark** or **Transparent** background. The image includes the title, a line summarising the
-  filters, the legend and a footer with the data source and licence (CC BY-NC-SA 4.0).
+  **Dark** or **Transparent** background. The image includes the title, a line summarizing the
+  filters, the legend and a footer with the data source and license (CC BY-NC-SA 4.0).
 - **Table** — a CSV with every filtered row in order and the visible columns, not only the
   current page. Optionally also save a details file (JSON) recording filters, data versions
   and sources. Text that could be read as a spreadsheet formula is protected.
 
 You choose the destination in the system dialog; cancelling saves nothing, and existing files
-are not replaced. Check the data licence before sharing.
+are not replaced. Check the data license before sharing.
 
 ## Quick recipes
 
@@ -256,7 +255,7 @@ are not replaced. Check the data licence before sharing.
    chip to focus on a few drivers.
 3. **Compare two seasons:** import both → tick them in the **Season** chip (or **Settings →
    Comparison → Compare seasons**) → choose a measure.
-4. **Analyse one event:** **Events** → choose the event → **Analyse this event**.
+4. **Analyze one event:** **Events** → choose the event → **Analyze this event**.
 5. **Go back to older data:** **Data** → choose the season → **Use this version**; reopen the analysis
    to use it.
 6. **Share a chart:** adjust it → **Save** → **Export** → PNG, light background.
@@ -266,20 +265,24 @@ are not replaced. Check the data licence before sharing.
 Seasons, versions and saved analyses stay on this device; the network is used only to fetch
 the season list and when you import or update. On Linux the database is normally
 `~/.local/share/org.racingdatastudio.app/categories/f1.sqlite` (or under
-`$XDG_DATA_HOME/org.racingdatastudio.app`). Use **Data → Backup** to keep a copy elsewhere.
+`$XDG_DATA_HOME/org.racingdatastudio.app`); on Windows it is under
+`%APPDATA%\org.racingdatastudio.app`. Use **Data → Backup** to keep a copy elsewhere.
 
 **Restore Default Settings**, in the header menu, restarts the app and **permanently deletes**
-all its local data: seasons, versions, saved analyses, preferences and per-event copies.
+all its local data: seasons, versions, saved analyses, preferences, per-event copies and
+the copy kept before an upgrade.
 Files you exported elsewhere are kept. See
 [reset details](DESKTOP_USABILITY.md#native-reset-and-linux-development-cleanup).
 
 Jolpica data has [its own terms](https://github.com/jolpica/jolpica-f1/blob/main/TERMS.md),
 including attribution, CC BY-NC-SA 4.0 and non-commercial use. When reporting problems, do not
-send personal databases or sensitive data; anonymise screenshots and logs.
+send personal databases or sensitive data; anonymize screenshots and logs.
 
 ## Troubleshooting
 
-**App updates.** On supported installations, open the header menu → **Check for updates**.
+**App updates.** On supported installations, the app checks for updates by itself shortly after
+opening and every six hours, and shows a notice when there is one. You can also open the header
+menu → **Check for updates**, and tick **Download updates automatically** there.
 Installing still requires **Install and restart** and confirmation; save your work and let
 imports finish first. Updates keep imported data and saved analyses. Unsigned local builds
 and MSI installations do not update themselves; see [release and updater status](RELEASING.md).

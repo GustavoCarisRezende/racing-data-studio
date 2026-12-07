@@ -5,7 +5,7 @@
 
 [English documentation](../../README.md)
 
-Aplicativo desktop gratuito, open source e **local-first** para explorar dados de automobilismo sem escrever SQL. A Fórmula 1 é a única categoria funcional; as análises são exploratórias, **não classificações oficiais**.
+Aplicativo desktop gratuito, de código disponível e **local-first** para explorar dados de automobilismo sem escrever SQL. A Fórmula 1 é a única categoria funcional; as análises são exploratórias, **não classificações oficiais**.
 
 ## O que você pode fazer
 
@@ -34,17 +34,17 @@ Aplicativo desktop gratuito, open source e **local-first** para explorar dados d
 
 ## Primeiros passos
 
-Consulte [Releases](https://github.com/GustavoCarisRezende/racing-data-studio/releases) para verificar as versões e os arquivos disponíveis. Para compilar, veja [desenvolvimento e arquitetura](DEVELOPMENT.md). Os testes se concentraram no Linux; Windows e macOS ainda precisam de validação. Veja como participar no [guia de testes](BETA.md).
+Baixe o instalador do Windows (`-setup.exe`) ou o `.AppImage` do Linux em [Releases](https://github.com/GustavoCarisRezende/racing-data-studio/releases). Para compilar, veja [desenvolvimento e arquitetura](DEVELOPMENT.md). Os testes se concentraram no Linux; o Windows ainda precisa de mais testes e não há instalador para macOS. Veja como participar no [guia de testes](BETA.md).
 
 ## Dados e responsabilidade
 
 A importação exige internet; consultas já importadas são locais. A fonte pode estar incompleta ou indisponível. Cada importação ou atualização guarda uma versão local da temporada, e as anteriores continuam disponíveis. Corridas em andamento, alterações de regulamento e regras históricas não são necessariamente refletidas nas análises.
 
-Dados: [Jolpica F1 API](https://github.com/jolpica/jolpica-f1), contribuidores Jolpica, [CC BY-NC-SA 4.0 e termos da fonte](https://github.com/jolpica/jolpica-f1/blob/main/TERMS.md), incluindo uso não comercial. Confira os termos atuais antes de usar ou distribuir. O código do projeto está sob [Apache-2.0](../../LICENSE). O projeto não é afiliado, aprovado ou endossado pela Fórmula 1.
+Dados: [Jolpica F1 API](https://github.com/jolpica/jolpica-f1), contribuidores Jolpica, [CC BY-NC-SA 4.0 e termos da fonte](https://github.com/jolpica/jolpica-f1/blob/main/TERMS.md), incluindo uso não comercial. Confira os termos atuais antes de usar ou distribuir. O app é gratuito para uso não comercial, sob a [PolyForm Noncommercial License](../../LICENSE); vendê-lo ou usá-lo em uma empresa [exige contrato](../../COMMERCIAL.md). A pasta [`packages/`](../../packages) é [Apache-2.0](../../packages/LICENSE). O projeto não é afiliado, aprovado ou endossado pela Fórmula 1.
 
 ## Documentação
 
-- [Guia de uso](USER_GUIDE.md) · [Próximas etapas](ROADMAP.md) · [Testes e contribuição](BETA.md) · [Modelo de issue](models/CONTRIBUTION_TEMPLATE.md)
+- [Guia de uso](USER_GUIDE.md) · [Próximas etapas](ROADMAP.md) · [Testes e contribuição](BETA.md) · [Termos de contribuição](../../CONTRIBUTING.md) · [Modelo de issue](models/CONTRIBUTION_TEMPLATE.md)
 - [Índice da documentação](../README.md) · [Desenvolvimento, arquitetura, segurança e testes](DEVELOPMENT.md)
 - [Implementação de releases e updater](RELEASING.md) · [Builds de teste Linux](LINUX_TEST_BUILD.md)
 - [Pacotes da sandbox: arquitetura, API e limites](packages/README.md) · [Usabilidade desktop, versões e reset](DESKTOP_USABILITY.md) · [Identidade visual](IDENTIDADE_VISUAL.md)
@@ -52,7 +52,7 @@ Dados: [Jolpica F1 API](https://github.com/jolpica/jolpica-f1), contribuidores J
 ### Referências técnicas
 
 - [Contrato de integração (v1)](SANDBOX_INTEGRATION.md) · [Contrato de acumulados v3](SANDBOX_V3_ACCUMULATION.md) · [Segurança dos pacotes](packages/SECURITY.md)
-- [Tabela](SANDBOX_TABLE_V2.md) · [Agregações F1](SANDBOX_F1_AGGREGATIONS.md) · [Eventos e acumulados](SANDBOX_EVENT_BEHAVIOR.md) · [Pizza e exportação](SANDBOX_PIE_EXPORT.md)
+- [Como Análises calcula e desenha](ANALYSIS_RULES.md)
 
 ### Registros históricos
 

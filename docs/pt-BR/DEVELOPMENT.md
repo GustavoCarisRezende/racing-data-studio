@@ -49,7 +49,7 @@ A sincronização paginada valida origem, páginas e cobertura detectável contr
 
 ### Migrations e tabelas
 
-`repository.rs` executa as migrations pendentes em uma transação `IMMEDIATE`, atualizando `PRAGMA user_version`; erro provoca rollback. A versão 11 é a máxima suportada. A migration 11 adiciona `f1_standings_pages`, com a classificação oficial opcional de cada versão (`driverstandings` e `constructorstandings`): falha ao baixá-la não impede a importação. Backups do schema 10 são atualizados em uma cópia temporária antes de restaurar. Não há downgrade automático garantido.
+`repository.rs` executa as migrations pendentes em uma transação `IMMEDIATE`, atualizando `PRAGMA user_version`; erro provoca rollback. A versão 11 é a máxima suportada. A migration 11 adiciona `f1_standings_pages`, com a classificação oficial opcional de cada versão (`driverstandings` e `constructorstandings`): falha ao baixá-la não impede a importação. Backups do schema 10 são atualizados em uma cópia temporária antes de restaurar. Antes de atualizar um banco antigo, `F1Repository::open` guarda `categories/f1-before-update-v<schema>.sqlite`, se possível. Não há downgrade automático garantido.
 
 | Versão / arquivo em `app/src-tauri/src/f1/migrations/` | Efeito |
 |---|---|
@@ -87,12 +87,13 @@ Os nomes abaixo são Rust; o transporte Tauri converte nomes de argumentos confo
 | `f1_analysis_catalog`, `f1_analysis_snapshots`, `f1_analysis_pinned` | Consultam metadados de revisões, todas as capturas ativas ou revisões específicas, respectivamente. |
 | `f1_analyses_list`, `f1_analysis_load/save/delete` | Lista ou `id`; gravação usa `document` e `expected_revision`, exclusão usa `id` e revisão esperada. |
 | `f1_models_list`, `f1_model_load/save/delete` | Store v2; `id`, `document`, `expected_revision` conforme operação. |
-| `f1_models_v3_list`, `f1_model_v3_load/save/delete`, `f1_models_restore_defaults` | Store v3 lê v2/v3; mesmos argumentos CRUD. Restaurar padrões ausentes não recebe documento e não sobrescreve existentes. |
+| `f1_models_v3_list`, `f1_model_v3_load/save/delete`, `f1_models_restore_defaults` | Store v3 lê v2/v3; mesmos argumentos CRUD. Restaurar padrões ausentes não recebe documento e não sobrescreve existentes. A interface atual não chama mais esse último comando. |
 | `f1_snapshot_rename/activate/dependents/delete` | `year` e `snapshot_id`. A renomeação recebe `name`, e a exclusão recebe a lista `confirmed` da consulta de dependentes. |
 | `f1_backup_database` | `restore` escolhe entre exportar e restaurar o banco da F1 pelo seletor nativo. |
 | `f1_restore_snapshot`, `f1_copy_snapshot_events` | `year`, `id`; restaurar ou criar projeções suplementares por evento, estas apenas no Linux. |
 | `f1_export_text` | `kind` (`csv`, `svg`, `png`), `content` e `manifest` opcional para CSV. O seletor nativo, aberto em Downloads, escolhe o destino. |
 | `reset_application`, `open_github`, `toggle_fullscreen` | Sem argumentos de usuário; reset confirmado na UI, URL fixa e alternância de tela cheia. |
+| `update_status`, `update_check`, `update_download`, `update_install`, `reset_status` | Sem argumentos: atualizações do aplicativo e resultado do último reset. |
 | `set_application_zoom` | `factor` finito entre 0.7 e 2.0; zoom nativo restrito à janela principal. |
 
 `build.rs` declara os comandos e `capabilities/f1-main.json` atribui permissões à janela `main`. `reset_application`, `open_github` e `toggle_fullscreen` também verificam a janela explicitamente; os comandos F1 não devem ser descritos como tendo todos esse mesmo guard interno: sua autorização de janela depende da capability. Restrições e validações do backend continuam necessárias; não confiar apenas na UI.
@@ -105,7 +106,7 @@ Grid, posição final e saldo (`grid - posição final`) aceitam média/mínimo/
 
 ## Pré-requisitos e comandos
 
-Use Node compatível com ambos workspaces: `^22.22.2 || ^24.15.0 || >=26.0.0`. Instale Rust/Cargo e os [pré-requisitos Tauri para o sistema](https://v2.tauri.app/start/prerequisites/), inclusive compilador C, pkg-config, WebKitGTK 4.1, GTK 3 e libsoup 3 no Linux; siga a lista específica da distribuição no link. Confira `node --version`, `npm --version`, `rustc --version` e `cargo --version`. Uma validação anterior usou Rust/Cargo 1.99.1; não é um requisito mínimo comprovado. Dependências diretas e lockfiles estão fixados; não há toolchain Rust pinada no repositório. `npm ci --ignore-scripts` evita scripts de dependências; verifique procedência e lockfiles.
+Use Node compatível com ambos workspaces: `^22.22.2 || ^24.15.0 || >=26.0.0`. Instale Rust/Cargo e os [pré-requisitos Tauri para o sistema](https://v2.tauri.app/start/prerequisites/), inclusive compilador C, pkg-config, WebKitGTK 4.1, GTK 3 e libsoup 3 no Linux; siga a lista específica da distribuição no link. Confira `node --version`, `npm --version`, `rustc --version` e `cargo --version`. Dependências diretas e lockfiles estão fixados; não há toolchain Rust pinada no repositório. `npm ci --ignore-scripts` evita scripts de dependências; verifique procedência e lockfiles.
 
 ```sh
 cd packages
@@ -146,7 +147,7 @@ português só em documentos em português, e em inglês só nos documentos em i
 
 ## Testes e recursos
 
-Nunca rode as suítes sem limite de memória: compare nós do DOM com `assert.ok(a === b)`, porque um `assert.equal` entre dois nós, ao falhar, faz o Node imprimir a página inteira e já chegou a 41 GB.
+Nunca rode as suítes sem limite de memória: compare nós do DOM com `assert.ok(a === b)`, porque um `assert.equal` entre dois nós, ao falhar, faz o Node imprimir a página inteira e pode consumir toda a memória.
 
 Execute testes somente em ambiente apropriado, com dados isolados e limites de memória e tempo; não use o banco pessoal. `npm test` usa concorrência padrão do Node; os exemplos abaixo invocam explicitamente um arquivo de teste por vez (`--test-concurrency=1`) e compilam os pacotes antes. Testes do app incluem integração Vite. Em Linux com systemd de usuário, exemplos a partir da raiz, executados separadamente:
 
@@ -158,7 +159,7 @@ systemd-run --user --scope -p MemoryMax=4G -p MemorySwapMax=0 -p TasksMax=256 ti
 
 Suítes recentes de UI incluem `packages/tests/ux-refactor.test.mjs` (análises prontas, estilo dos gráficos e cores das equipes, chips de filtro, erros em linguagem simples, resultado anterior esmaecido), `app/tests/shell-routing.test.mjs` (rotas no hash, idioma lembrado, resumo do Início) e `app/tests/demo-ipc.test.mjs` (backend simulado do modo demo).
 
-A disponibilidade de cgroups/systemd varia. Suítes não substituem teste visual nativo, acessibilidade ou desempenho. O teste de rede `live_read_only_smoke` é ignorado por padrão e consulta a fonte real se executado explicitamente. Audite dependências com `npm audit` em cada workspace e ferramenta Rust confiável como `cargo audit`; esses comandos exigem rede e não comprovam segurança completa. Registros anteriores de execução são históricos, não promessa de validação desta revisão.
+A disponibilidade de cgroups/systemd varia. Suítes não substituem teste visual nativo, acessibilidade ou desempenho. Os testes de rede `live_read_only_smoke` e `live_standings_match_the_reader` são ignorados por padrão e consultam a fonte real se executados explicitamente. Audite dependências com `npm audit` em cada workspace e ferramenta Rust confiável como `cargo audit`; esses comandos exigem rede e não comprovam segurança completa. Registros anteriores de execução são históricos, não promessa de validação desta revisão.
 
 | Camada | Verificar | Limitação |
 |---|---|---|
@@ -185,8 +186,8 @@ Em desenvolvimento, após o reset o processo reaberto usa a cópia local `app/di
 
 ## Segurança, licença e limites
 
-A capability limita comandos à janela local `main`; a CSP não concede rede Jolpica diretamente ao WebView. Rust usa HTTPS com URL fixa, paginação e limites/tentativas; cotas são compartilhadas por IP e podem mudar. O seletor nativo escolhe destino de exportação; não há permissão genérica de filesystem ao frontend. Exportações não sobrescrevem silenciosamente e têm limites de tamanho. Consulte [segurança dos pacotes](packages/SECURITY.md) e [pizza/exportação](SANDBOX_PIE_EXPORT.md).
+A capability limita comandos à janela local `main`; a CSP não concede rede Jolpica diretamente ao WebView. Rust usa HTTPS com URL fixa, paginação e limites/tentativas; cotas são compartilhadas por IP e podem mudar. O seletor nativo escolhe destino de exportação; não há permissão genérica de filesystem ao frontend. Exportações não sobrescrevem silenciosamente e têm limites de tamanho. Consulte [segurança dos pacotes](packages/SECURITY.md) e [regras de análise e exportação](ANALYSIS_RULES.md).
 
 Na interface, snapshots são chamados de **versões** (a versão em uso é o snapshot ativo) e modelos reutilizáveis de **análises salvas**; código, comandos IPC e banco mantêm os nomes originais.
 
-Código [Apache-2.0](../../LICENSE); dados [Jolpica F1](https://github.com/jolpica/jolpica-f1) sob termos próprios, incluindo CC BY-NC-SA 4.0 e uso não comercial. Verifique licença, atribuição e termos atuais antes de distribuir. Não é aconselhamento jurídico nem afiliação à Fórmula 1.
+O app está sob a [PolyForm Noncommercial License](../../LICENSE), [uso comercial exige contrato](../../COMMERCIAL.md), e `packages/` é [Apache-2.0](../../packages/LICENSE); dados [Jolpica F1](https://github.com/jolpica/jolpica-f1) sob termos próprios, incluindo CC BY-NC-SA 4.0 e uso não comercial. Verifique licença, atribuição e termos atuais antes de distribuir. Não é aconselhamento jurídico nem afiliação à Fórmula 1.

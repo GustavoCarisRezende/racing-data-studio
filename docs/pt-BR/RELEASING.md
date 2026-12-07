@@ -2,7 +2,7 @@
 
 ## Estado da implementação
 
-Implementado na árvore de trabalho:
+O que existe hoje:
 
 - Ícones explícitos para empacotamento Linux e Windows.
 - Workflow GitHub Actions manual/por tag para Linux x64 (AppImage e tar.gz
@@ -22,7 +22,7 @@ Implementado na árvore de trabalho:
 **A ativação em produção ainda exige chave pública e secrets do mantenedor.**
 Sem chave pública, builds locais não consultam a rede para atualizações.
 Builds de debug, executáveis Linux avulsos, plataformas não x64 e instalações MSI
-não se atualizam sozinhos nesta integração inicial. Os alvos são AppImage e
+não se atualizam sozinhos. Os alvos são AppImage e
 Windows NSIS; MSI continua sendo instalador manual para evitar migração MSI→EXE
 sem validação. Builds Windows, workflows GitHub e instalação real entre versões
 assinadas ainda precisam de validação nos sistemas-alvo antes da distribuição pública.
@@ -39,9 +39,8 @@ O [guia da beta](BETA.md) descreve os downloads voltados aos testadores.
 
 ## Build local de teste Linux
 
-Veja as [instruções de teste Linux](LINUX_TEST_BUILD.md). O primeiro arquivo local
-foi compilado como `0.1.0`, antes da adoção da numeração pública.
-Não é uma release e não se atualiza automaticamente. Builds locais usam a base de
+Veja as [instruções de teste Linux](LINUX_TEST_BUILD.md). Um build local
+não é uma release e não se atualiza sozinho. Builds locais usam a base de
 bibliotecas do sistema de compilação; o candidato Linux do CI usa Ubuntu 22.04.
 
 Na raiz do repositório, após instalar os pré-requisitos de
@@ -77,7 +76,7 @@ ofereça a versão correspondente.
 
 ## Versionamento
 
-Nome público: **Racing Data Studio 0.0.2 Beta**.
+Nome público: **Racing Data Studio 0.0.2 Beta**. No GitHub, a release leva a versão técnica no título.
 Versão técnica/tag: `0.0.2-beta.1` / `v0.0.2-beta.1`.
 Depois, `beta.2`, `beta.3` etc., seguido de `0.0.2` para a versão estável.
 
@@ -93,8 +92,6 @@ Versões dos pacotes independentes não mudam. O workflow confere a correspondê
 entre tag e versões da aplicação. Criar/enviar uma tag é uma ação explícita do
 processo de publicação; as instruções não fazem isso automaticamente.
 
-`0.0.2-beta.1` é inferior à versão antiga de desenvolvimento `0.1.0`; instalações
-de desenvolvimento existentes não a descobrem pelo comparador normal de upgrade.
 A beta gera o instalador `*-setup.exe` com NSIS, que instala por usuário e
 participa da atualização automática. O MSI (WiX) fica reservado às versões
 estáveis por causa das restrições de versão numérica do WiX. Seu UpgradeCode é
@@ -152,6 +149,10 @@ Não incluir token GitHub no aplicativo distribuído publicamente.
 
 1. Commitar o código revisado e enviar uma tag existente que corresponda a todos
    os manifestos da aplicação. Não criar tag de uma árvore com mudanças sem commit.
+   Antes, escreva `docs/releases/<tag>.md`: ele vira as notas da release e também aparece,
+   como texto puro, no diálogo de atualização do app; por isso, evite negrito e links em
+   Markdown. Crie a tag depois do merge na `main`. Enviar a tag também inicia uma execução sem
+   assinatura de **Build desktop candidate** (ambiente `candidate-build`).
 2. Executar **Prepare signed release draft**, selecionando essa tag. O workflow
    compila as plataformas, confere checksums, assina arquivos e cria um rascunho.
    Recusa sobrescrever uma release existente. Revisar rascunho e notas.
@@ -159,8 +160,7 @@ Não incluir token GitHub no aplicativo distribuído publicamente.
    pre-release para beta (o workflow nunca publica automaticamente).
 4. Executar **Promote published release to update channel** a partir da referência
    da versão correspondente, escolhendo tag/canal. Para `v0.0.2-beta.1`, use
-   `main` enquanto os manifestos da aplicação indicarem `0.0.2-beta.1`, pois o
-   workflow atualizado usa o Ubuntu 24.04 para instalar o Minisign.
+   `main` enquanto os manifestos da aplicação indicarem `0.0.2-beta.1`.
    O workflow baixa os arquivos publicados,
    confere metadados, verifica assinaturas com minisign e a chave confiável, confere
    a versão assinada, recusa versões não crescentes e envia somente o JSON completo.

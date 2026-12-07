@@ -3,8 +3,7 @@
 Este guia explica como usar o aplicativo desktop. Os dados vêm de uma fonte externa e podem
 estar incompletos. O Início mostra a classificação oficial da fonte, quando disponível; as análises
 são exploratórias e **não são classificação oficial**.
-Consulte o [guia de testes e contribuições](BETA.md) para instalação. O app só trabalha com
-dados locais na versão desktop; uma prévia em navegador não importa nem analisa temporadas.
+Consulte o [guia de testes e contribuições](BETA.md) para instalação.
 
 > As capturas usam dados sintéticos: pilotos, equipes e resultados são fictícios.
 
@@ -54,7 +53,8 @@ Depois de importar, o Início mostra uma temporada por vez:
 
 ![Início](../images/pt-BR/home.png)
 
-- **Classificação**, à esquerda: a tabela completa de **Pilotos** ou **Equipes**. Troque a
+- **Classificação**, à esquerda: a tabela completa de **Pilotos** ou **Equipes** (**Equipes** a partir de 1958,
+  quando esse campeonato começou). Troque a
   temporada no seletor ao lado do título; o resto da tela acompanha. A tabela é a
   **classificação oficial** publicada pela fonte, baixada junto com a temporada. Versões
   importadas antes desse recurso mostram a soma dos resultados, com um aviso e o botão
@@ -63,7 +63,7 @@ Depois de importar, o Início mostra uma temporada por vez:
 - **Última corrida**, com os dez primeiros e seus pontos, e **Próxima corrida**, com a contagem
   de dias e a programação do fim de semana no horário do seu computador. Quando a temporada
   termina, o segundo cartão mostra os títulos e os destaques: quem mais venceu, subiu ao pódio
-  e largou em 1º.
+  e largou em 1º (como na imagem acima).
 - **Vencedores corrida a corrida**: clique em uma rodada para abrir o evento em **Eventos**.
 - Na temporada atual, **Atualizar**, acima da tabela, busca novos resultados.
 
@@ -112,7 +112,7 @@ Ao fim de cada operação em **Dados**, uma janela diz se deu certo (verde) ou n
 
 **Backup → Criar backup** salva um único arquivo ZIP com todas as temporadas, versões e
 análises salvas da F1 (nome sugerido `rds-F1_YYYYMMDDhhmm.zip`, aberto em Documentos quando
-disponível). **Restaurar backup** aceita esse ZIP (ou um backup `.sqlite` antigo), verifica o
+disponível). **Restaurar backup** aceita esse ZIP (ou o arquivo `.sqlite` de dentro dele), verifica o
 arquivo e, após confirmação, **substitui** todos os dados atuais da F1. Preferências, arquivos
 exportados e cópias por evento não entram no backup. O cartão **Fonte dos dados** mostra a
 fonte, a licença e os termos.
@@ -146,8 +146,8 @@ A galeria **Análises** (você pode recolhê-la) oferece: Evolução do campeona
 Ranking de equipes, Pontos por rodada, Largada × ganhos, Posições ganhas, Divisão dos
 pontos, Tabela de pontos, Pontos por piloto e equipe e Acumulado em barras. Elas são fixas: você
 pode ajustar e salvar uma cópia sua, mas não alterar nem excluir as originais. Escolher uma mantém as temporadas selecionadas e redefine os outros filtros;
-se houver alterações não salvas, o app pergunta antes. Na primeira visita, **Evolução do
-campeonato** abre automaticamente; se os dados não permitirem (por exemplo, faltam horários das
+se houver alterações não salvas, o app pergunta antes. Quando você abre Análises por conta própria pela primeira
+vez depois de iniciar o app, aparece a **Evolução do campeonato**; se os dados não permitirem (por exemplo, faltam horários das
 sessões), o app começa discretamente pela visualização padrão.
 
 As análises que você salva aparecem na mesma galeria, com uma estrela (★): um clique abre. Para
@@ -196,7 +196,7 @@ simples e normalmente oferece um botão para corrigir: remover o filtro incompat
   legenda lista os pilotos ou equipes do ranking). Os itens ativos ficam destacados, e cliques
   só na legenda não contam como alteração não salva.
 - Nos rankings com mais de uma temporada, cada piloto ou equipe mantém sua cor: a temporada mais
-  recente aparece na cor cheia e as outras em tons mais claros (exemplo abaixo).
+  recente aparece na cor cheia e as outras ficam mais apagadas (exemplo abaixo).
 - **Largada × ganhos** mostra cada piloto pelo nome: quanto mais à direita, melhor ele larga; acima
   da linha do zero, ganha posições até a chegada; abaixo, perde.
 - O botão **?**, no canto superior direito do gráfico, guarda observações sobre os dados.
@@ -272,12 +272,13 @@ são substituídos. Confira a licença dos dados antes de compartilhar.
 Temporadas, versões e análises salvas ficam neste dispositivo; a rede só é usada para consultar
 a lista de temporadas e quando você importa ou atualiza. No Linux, o banco normalmente fica em
 `~/.local/share/org.racingdatastudio.app/categories/f1.sqlite` (ou sob
-`$XDG_DATA_HOME/org.racingdatastudio.app`). Use **Dados → Backup** para guardar uma cópia em
+`$XDG_DATA_HOME/org.racingdatastudio.app`); no Windows, fica em
+`%APPDATA%\org.racingdatastudio.app`. Use **Dados → Backup** para guardar uma cópia em
 outro lugar.
 
 **Restaurar Configurações Padrão**, no menu do cabeçalho, reinicia o app e **apaga
 permanentemente** todos os seus dados locais: temporadas, versões, análises salvas, preferências
-e cópias por evento. Arquivos exportados para outros locais são mantidos. Veja os
+cópias por evento e a cópia guardada antes de uma atualização. Arquivos exportados para outros locais são mantidos. Veja os
 [detalhes do reset](DESKTOP_USABILITY.md#reset-nativo-e-limpeza-de-desenvolvimento-no-linux).
 
 Os dados da Jolpica têm [termos próprios](https://github.com/jolpica/jolpica-f1/blob/main/TERMS.md),
@@ -286,8 +287,9 @@ bancos pessoais nem dados sensíveis; anonimize capturas de tela e logs.
 
 ## Problemas frequentes
 
-**Atualizações do aplicativo.** Em instalações compatíveis, abra o menu do cabeçalho →
-**Verificar atualizações**. A instalação ainda exige **Instalar e reiniciar** e confirmação;
+**Atualizações do aplicativo.** Em instalações compatíveis, o app procura atualizações sozinho
+logo após abrir e a cada seis horas, e avisa quando há uma. Você também pode abrir o menu do
+cabeçalho → **Verificar atualizações** e marcar ali **Baixar atualizações automaticamente**. A instalação ainda exige **Instalar e reiniciar** e confirmação;
 salve seu trabalho e espere as importações terminarem antes. Atualizações mantêm os dados
 importados e as análises salvas. Builds locais sem assinatura e instalações MSI não se atualizam
 sozinhas; veja o [estado de releases e do atualizador](RELEASING.md).

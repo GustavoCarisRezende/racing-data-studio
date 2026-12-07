@@ -1,5 +1,7 @@
 # F1 Sandbox v2 integration — staged status record
 
+> **Archived document / Documento arquivado.** Historical record; it may not match the current app. / Registro histórico; pode não corresponder ao app atual.
+
 ## Current behavior
 
 The F1 adapter and v3 profiles are integrated; `latest` models resolve active snapshots. References to blockers and missing validation below record the indicated stages, not necessarily current outstanding work.

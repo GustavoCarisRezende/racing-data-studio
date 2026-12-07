@@ -35,11 +35,14 @@ SCREENS = [
     ("analysis", "#/f1/analysis", """
         for (let i = 0; i < 6; i++) { document.querySelectorAll('.rds-sb-legend button')[i].click(); await wait(500); }
         document.activeElement?.blur();"""),
+    # Seasons first, then the analysis: ready-made analyses keep the seasons and start without changes to save.
     ("ranking", "#/f1/analysis", """
-        document.querySelectorAll('.rds-sb-preset')[1].click(); await wait(1500);
         document.querySelector('.rds-sb-quick-filter summary').click(); await wait(800);
         [...document.querySelectorAll('.rds-sb-filter-body label')].find(label => /2024/.test(label.textContent)).querySelector('input').click(); await wait(1500);
-        document.querySelector('.rds-sb-quick-filter[open] summary')?.click(); document.activeElement?.blur();"""),
+        document.querySelector('.rds-sb-quick-filter[open] summary')?.click(); await wait(300);
+        document.querySelectorAll('.rds-sb-preset')[1].click(); await wait(500);
+        document.querySelector('.rds-sb-dialog-actions .rds-sb-primary')?.click(); await wait(2000);
+        document.querySelector('.rds-sb-presets summary').click(); document.activeElement?.blur();"""),
     ("events", "#/f1/events", ""),
     ("data", "#/f1/data", ""),
 ]

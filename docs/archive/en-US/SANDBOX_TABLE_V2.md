@@ -1,5 +1,7 @@
 # Table: sorting, grouping and rounds
 
+> **Archived document / Documento arquivado.** Historical record; it may not match the current app. / Registro histórico; pode não corresponder ao app atual.
+
 ## Current behavior
 
 Multicolumn sorting and summaries via a new query remain available; a summary does not sum aggregated rows and can change filter semantics. See the v3 contract for profiles.

@@ -21,6 +21,10 @@ abas que não existem mais). Para o estado atual, use a documentação vigente:
 | [SANDBOX_FINAL_REVIEW](en-US/SANDBOX_FINAL_REVIEW.md) | [SANDBOX_FINAL_REVIEW](pt-BR/SANDBOX_FINAL_REVIEW.md) | Final review, 14 Nov 2026 |
 | [F1_SANDBOX_V2_STATUS](en-US/F1_SANDBOX_V2_STATUS.md) | [F1_SANDBOX_V2_STATUS](pt-BR/F1_SANDBOX_V2_STATUS.md) | Staged F1 integration status |
 | [packages/VALIDATION](en-US/packages/VALIDATION.md) | [packages/VALIDATION](pt-BR/packages/VALIDATION.md) | Package validation log |
+| [SANDBOX_EVENT_BEHAVIOR](en-US/SANDBOX_EVENT_BEHAVIOR.md) | [SANDBOX_EVENT_BEHAVIOR](pt-BR/SANDBOX_EVENT_BEHAVIOR.md) | Event and legend behavior; replaced by ANALYSIS_RULES |
+| [SANDBOX_TABLE_V2](en-US/SANDBOX_TABLE_V2.md) | [SANDBOX_TABLE_V2](pt-BR/SANDBOX_TABLE_V2.md) | Table v2; replaced by ANALYSIS_RULES |
+| [SANDBOX_F1_AGGREGATIONS](en-US/SANDBOX_F1_AGGREGATIONS.md) | [SANDBOX_F1_AGGREGATIONS](pt-BR/SANDBOX_F1_AGGREGATIONS.md) | Points aggregations; replaced by ANALYSIS_RULES |
+| [SANDBOX_PIE_EXPORT](en-US/SANDBOX_PIE_EXPORT.md) | [SANDBOX_PIE_EXPORT](pt-BR/SANDBOX_PIE_EXPORT.md) | Pie and export; replaced by ANALYSIS_RULES |
 | — | [TEMPORARIO_PRD_MVP_Formula1_Data_Lab](pt-BR/TEMPORARIO_PRD_MVP_Formula1_Data_Lab.md) | Initial product proposal (PRD), 7 Nov 2026, Portuguese only |
 
 Archived files are kept as written; only their relative links were updated after the

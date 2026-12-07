@@ -2,7 +2,7 @@
 
 ## Current behavior
 
-The optional tutorial, season versions (called snapshots in code), native reset, and development recovery are available. In the interface, snapshots are **versions**, the active snapshot is the version **in use**, and models are **saved analyses**. The validations described below have their own scope and date; they do not constitute full validation of every platform.
+The optional tutorial, season versions (called snapshots in code), native reset, and development recovery are available. In the interface, snapshots are **versions**, the active snapshot is the version **in use**, and models are **saved analyses**.
 
 ## Interface
 
@@ -91,26 +91,11 @@ The Tauri window starts maximized, not fullscreen. F11 toggles full fullscreen a
 
 GitHub opens through a native command restricted to the `main` window, with no URL or path parameter. The URL is fixed. The web preview uses normal browser opening and receives no native permissions.
 
-## Verification
-
-The checks below are dated records from before the current four-section layout; they refer to the tab and snapshot names of that time.
-
-Interaction tests should compare DOM node identity using boolean expressions so assertion diagnostics do not try to print entire jsdom trees. An incorrect assertion about the selector's parent reached the 3 GB limit; after correction, the focused suite passed with a peak of approximately 166 MB. New validations should use serial execution, a heap limit, and cgroup memory, swap, and time limits.
-
-- Rust tests cover preservation of pages, analyses, and models in migration 9; names/conflicts; deletion protections; persistence after reopening; and page rollback after an injected failure in snapshot DELETE.
-- A Chromium preview with synthetic IPC/data checked tab position, local search without extra requests, deletion protections/confirmation, renaming with preserved ID, and localized errors beside controls.
-- The native Linux app, using isolated data in `/tmp/opencode`, was checked for initial maximization, entering/leaving fullscreen with F11, and activating the footer link. The test environment replaced the browser launcher to capture the correct URL without opening an external page.
-- The native test used XWayland. Windows, macOS, the real external browser, and full native Wayland operation still need verification.
-
-Automated checks use isolated data. Separately, at the user's explicit request, local application data was deleted to restart development testing.
-
 ## Native reset and Linux development cleanup
 
 The hamburger menu also offers **Restore Default Settings**, in red after a separator. On desktop, it opens a permanent-deletion warning; opening or canceling the warning does not clear data. Confirmation prepares cleanup and application restart. Cancel receives initial focus for safety; it comes first, before the solid Confirm button.
 
-The build does not run the Python script: it uses an equivalent native implementation and does not require Python. Cleanup runs on startup before opening the database and WebView; it includes local storage recording tutorial completion. Exports saved outside application directories are not deleted. The option is unavailable in a browser.
-
-The native flow was checked on Linux/XWayland with isolated XDG directories: actual IPC confirmation, shutdown/reopening, removal of test files from data/configuration/cache/state, a database reset without imports, and a return to welcome screens. Neighboring files outside application roots were preserved. This test did not use real user data; restart has not yet been checked on Windows or macOS.
+On startup, before opening the database and the WebView, the native code moves the app's folders to temporary neighboring folders. If that fails, the moves are undone. Once it succeeds, deleting the temporary folders can continue on a later start. This includes the local record of the tutorial. Files you exported elsewhere are kept. The option is unavailable in a browser. Restarting after a reset was checked on Linux, not yet on Windows.
 
 In development, the CLI may stop Vite when restarting the app. The reopened process after reset therefore uses a local interface copy from `app/dist`, through Tauri's internal protocol, without depending on `127.0.0.1:1420`. The development command generates this copy before starting Vite. The copy is validated before reset is accepted; if it is missing or invalid, the operation is refused without deleting data. Normal development startup still uses Vite/HMR; to return to HMR after reset, close the recovery instance and run the development command again.
 

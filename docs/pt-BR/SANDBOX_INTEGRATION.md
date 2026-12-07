@@ -1,22 +1,15 @@
 # Contrato de integração da sandbox — protocolo/documento v1
 
-## Comportamento atual
+Este contrato descreve o protocolo e o documento v1, ainda usados por análises fixas antigas. O host
+F1 também usa v2 e v3:
 
-O contrato v1 continua relevante para análises fixas, mas não descreve todas as extensões. O host F1 usa também v2/v3, `latest` resolve o snapshot ativo e a exportação atual não produz manifesto.
+- [packages/README.md](packages/README.md) lista todos os recursos, props e limites atuais.
+- [SANDBOX_V3_ACCUMULATION.md](SANDBOX_V3_ACCUMULATION.md) trata dos acumulados por perfil (v3).
+- [ANALYSIS_RULES.md](ANALYSIS_RULES.md) explica as regras aplicadas pela tela da F1.
 
-> Extensões atuais (queries v2, modelos latest, pizza/dispersão, tabela e handoff
-> para Terra): [SANDBOX_V2_HANDOFF.md](../archive/pt-BR/SANDBOX_V2_HANDOFF.md). Este documento mantém
-> o contrato legado; análises fixas v1 não são convertidas em modelos.
-
-> Acumulado entre sessões com filtros múltiplos pós-cálculo: contrato opt-in
-> [SANDBOX_V3_ACCUMULATION.md](SANDBOX_V3_ACCUMULATION.md). Não muda a semântica v2.
-
-Biblioteca independente em [`packages/`](packages/README.md), integrada pela
-camada `app/src/categories/f1/analysis-*`. A revisão visual de 08/11/2026 ajustou
-também a composição React e o adapter F1, sem modificar SQLite, migrations,
-sincronização ou permissões. Testes visuais usam snapshots inventados, não o banco
-do usuário. Consulte [SANDBOX_UI.md](../archive/pt-BR/SANDBOX_UI.md) para a organização dos painéis,
-metadados opcionais de apresentação e reprodução dos testes visuais.
+Em modelos, `latest` resolve o snapshot ativo de cada temporada. Análises fixas v1 nunca são
+convertidas em modelos. A biblioteca fica em [`packages/`](packages/README.md) e é integrada por
+`app/src/categories/f1/analysis-*`.
 
 ## 1. Responsabilidades e entry points
 
@@ -304,7 +297,7 @@ interface SandboxHostServices {
 // ExportArtifact: { name, mediaType, text }
 ```
 
-O host recebe CSV e manifesto juntos; escolhe destino, pede confirmação e grava.
+O host recebe o CSV e, quando a pessoa pede, o manifesto; escolhe destino, pede confirmação e grava.
 Os nomes gerados usam ID técnico validado, não caminhos recebidos da fonte. Não
 conceder filesystem genérico à UI. O host deve tratar sobrescrita, falha parcial,
 atomicidade e cancelamento; sucesso da Promise significa que concluiu seu contrato.
@@ -312,26 +305,19 @@ atomicidade e cancelamento; sucesso da Promise significa que concluiu seu contra
 CSV usa valores canônicos, com proteção básica contra fórmulas em células textuais.
 Nulos e strings vazias não são distinguíveis; manifesto registra esse limite.
 Manifesto inclui seleção, consulta, métricas, unidade, licenças, atribuição e warnings.
-Não remover a atribuição dos dados reais. Não há botão PNG/SVG/PDF/XLSX.
+Não remover a atribuição dos dados reais. Imagens usam o serviço
+separado `exportImage`; veja [ANALYSIS_RULES.md](ANALYSIS_RULES.md#exportação).
 
-## 9. Mapeamento sugerido para Terra (não implementado aqui)
+## 9. Como o app F1 implementa
 
-| Método | Comando da categoria sugerido |
+| Método | Onde |
 |---|---|
-| listDatasets | `f1_analysis_catalog` |
-| describeDataset | `f1_analysis_describe` |
-| resolveSelection | `f1_analysis_resolve` |
-| query | `f1_analysis_query` |
-| facet | `f1_analysis_facet` |
-| store.list/load/save | `f1_saved_analyses_list` / `f1_saved_analysis_load` / `f1_saved_analysis_save` |
+| `listDatasets`, `describeDataset`, `resolveSelection` | `analysis-provider.ts`, lendo `f1_analysis_catalog` |
+| `query`, `facet` | `analysis-provider.ts`, em memória, lendo `f1_analysis_pinned` |
+| store v1 | `f1_analyses_list`, `f1_analysis_load/save/delete` |
+| store de modelos v3 | `f1_models_v3_list`, `f1_model_v3_load/save/delete` |
 
-Esse mapeamento pertence ao adapter da categoria, não aos pacotes. Preferir uma
-projeção tipada dos snapshots existentes, leitura consistente e agregação Rust.
-Não reutilizar os fragmentos brutos de `f1_season_details` como contrato genérico.
-Cache pode usar revisões + versão de transformação. Não alterar importação nem
-restauração como efeito colateral de uma query.
-
-Para a primeira integração F1:
+Consultas nunca alteram importações nem versões. Regras que todo adapter de categoria deve respeitar:
 
 - Definir granularidade que preserve múltiplas ocorrências históricas.
 - Preservar pontos da fonte, posição especial, status e equipe no resultado.

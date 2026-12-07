@@ -14,7 +14,7 @@ test('a ranking across two seasons colours each item and fades the older season'
   assert.equal(styles(older.data).ana.color, styles(newer.data).ana.color);
   assert.ok(styles(older.data).ana.opacity < 1);
   assert.equal(styles(newer.data).ana.opacity, undefined);
-  assert.deepEqual(chartKey(model, 'en-US').at(-1), { name: 'Tones', value: '2025 (full colour) · 2024 (lighter)' });
+  assert.deepEqual(chartKey(model, 'en-US').at(-1), { name: 'Tones', value: '2025 (full color) · 2024 (faded)' });
 });
 
 test('a scatter of gains names its points, marks zero and labels both sides', () => {

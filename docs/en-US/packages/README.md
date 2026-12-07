@@ -1,6 +1,6 @@
 # Independent Sandbox — v0.1.0
 
-Racing Data Studio's own library, without imports from the application, F1, Tauri, SQLite, or data sources. The F1 host in `app/` integrates it; packages do not access the database/importer. Tests use fixtures only. Code and fixture license: [Apache-2.0](../../../LICENSE).
+Racing Data Studio's own library, without imports from the application, F1, Tauri, SQLite, or data sources. The F1 host in `app/` integrates it; packages do not access the database/importer. Tests use fixtures only. Code and fixture license: [Apache-2.0](../../../packages/LICENSE).
 
 ## Packages
 
@@ -9,7 +9,7 @@ Racing Data Studio's own library, without imports from the application, F1, Taur
 | `@rds/sandbox-contracts` | v1 metadata/selection, v1/v2/v3 queries, v1 pinned analyses, v2/v3 latest models, and runtime validation |
 | `@rds/sandbox-core` | Defaults, configuration, queries, chart model, exact values, and CSV + manifest |
 | `@rds/sandbox-react` | Responsive editor, filters, table, save/open through an injected store, and i18n |
-| `@rds/sandbox-echarts` | Modular ECharts 6.1.0 SVG adapter; lines, bars, pie, and scatter |
+| `@rds/sandbox-echarts` | Modular ECharts 6.1.0 adapter (Canvas on screen, SVG for exports); lines, bars, pie, and scatter |
 
 Packages are private ESM packages with `dist/` exports; they are not published to npm. `sandbox-react` does not depend on the ECharts adapter. React is a peer dependency: the application must resolve **a single instance** of React/React DOM. The workspace has its own lockfile, without changing `app/package.json` or its lockfile.
 
@@ -76,9 +76,9 @@ stored documents are unchanged.
   localized `title`/`description`, optional `icon`, `visualization`, optional
   `calculationProfileId` and `filters`) describes a ready-made analysis; it is validated
   against the descriptor when applied. `SeriesStyleHint` (`color` as `#rgb`/`#rrggbb`,
-  `variant` 0 solid, 1 dashed, 2 dotted, 3 dash-dot) is a host colour hint.
+  `variant` 0 solid, 1 dashed, 2 dotted, 3 dash-dot) is a host color hint.
   `SandboxHostServices.presets` shows a ready-made gallery; `SandboxHostServices.seriesStyle`
-  maps a series' grouped dimension values to a hint (e.g. team colours). Both are presentation
+  maps a series' grouped dimension values to a hint (e.g. team colors). Both are presentation
   only.
 - **React props.** `presetRequest?: { preset, nonce }` asks the Sandbox to open a preset from
   another screen (change `nonce` to repeat; unsaved changes are confirmed first).
@@ -91,16 +91,16 @@ stored documents are unchanged.
   repairs dependent settings, returning the new spec (with `adjustedToTable`/`pieGrouped`
   flags) or a `VisualizationIssue`. `applyPreset(descriptor, preset, currentFilters)` builds a
   preset's configuration, keeping the selection filter (e.g. seasons), or returns `null`.
-  `styleSeries(model, style)` applies validated colour hints and gives series that share a
-  colour distinct variants. `describeFilters(descriptor, filters, locale)` returns a one-line
+  `styleSeries(model, style)` applies validated color hints and gives series that share a
+  color distinct variants. `describeFilters(descriptor, filters, locale)` returns a one-line
   filter summary (used in exported images). `coreText(locale)` returns the core's localized
   strings.
 - **ChartModel.** `xOrdered` (false when the category axis has no natural order: bars become a
   ranking), `yInverse` (smaller is better: value axis inverted), `xInverse` (scatter X measure),
-  and per-series `color`/`variant`. `itemColors` means colours identify the plotted items (drivers,
+  and per-series `color`/`variant`. `itemColors` means colors identify the plotted items (drivers,
   teams) and not the series: rankings split only by partition use each series' `tone` (0 is the full
-  colour) and scatter points refer to `categories`. `zeroLine` names both sides of zero in a scatter.
-- **ECharts adapter.** Exports `CHART_PALETTE` (12 validated colours; beyond that, line styles
+  color) and scatter points refer to `categories`. `zeroLine` names both sides of zero in a scatter.
+- **ECharts adapter.** Exports `CHART_PALETTE` (12 validated colors; beyond that, line styles
   cycle), `CHART_THEMES` (`dark`/`light`), `seriesVisual`, `shade`, `seriesRank` and
   `orderedLegend` (legend ordered best first). `EChartsRenderer` accepts `theme` and
   `labels`; on screen it updates one chart instance in place, uses an axis tooltip listing all
@@ -109,7 +109,7 @@ stored documents are unchanged.
   interaction off by default.
 - **Image export.** `exportChartImage`/`ImageExportOptions` (and `ChartExportOptions` in
   `sandbox-react`) accept `background` (`'light'` default, `'dark'`, `'transparent'`),
-  `subtitle` (e.g. filter summary) and `footer` (e.g. attribution and licence). The image adds
+  `subtitle` (e.g. filter summary) and `footer` (e.g. attribution and license). The image adds
   an escaped header, a four-column legend grid and the footer around the ECharts SVG.
 
 ## Implemented features

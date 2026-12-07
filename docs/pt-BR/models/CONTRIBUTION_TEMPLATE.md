@@ -1,6 +1,6 @@
 # Modelo para contribuição
 
-Copie para uma [nova issue](https://github.com/GustavoCarisRezende/racing-data-studio/issues/new) apenas a categoria e os campos pertinentes. Pesquise issues existentes antes. Não inclua dados pessoais, credenciais ou bancos de dados do usuário; revise e anonimize capturas e logs.
+Copie para uma [nova issue](https://github.com/GustavoCarisRezende/racing-data-studio/issues/new) apenas a categoria e os campos pertinentes. Pesquise issues existentes antes. Não inclua dados pessoais, credenciais ou bancos de dados do usuário; revise e anonimize capturas e logs. Contribuições seguem os [termos de contribuição](../../../CONTRIBUTING.md).
 
 - [ ] Bug/erro
 - [ ] Melhoria
