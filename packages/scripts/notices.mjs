@@ -2,6 +2,8 @@
 import { readFile, readdir } from 'node:fs/promises';
 const packages = ['echarts', 'zrender', 'tslib', 'react', 'react-dom', 'scheduler'];
 if (process.argv.includes('--desktop')) packages.unshift('@tauri-apps/api');
+console.log('\n# Racing Data Studio packages/ (Apache-2.0)\n');
+console.log(await readFile(new URL('../LICENSE', import.meta.url), 'utf8'));
 for (const name of packages) {
   const modules = name === '@tauri-apps/api' ? '../../app/node_modules/' : '../node_modules/';
   const root = new URL(`${modules}${name}/`, import.meta.url);
