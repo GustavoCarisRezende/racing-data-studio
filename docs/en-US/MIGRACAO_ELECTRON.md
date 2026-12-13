@@ -73,6 +73,7 @@ commands are thin layers over them.
 | Today | After |
 | --- | --- |
 | `invoke` from `@tauri-apps/api/core` | `app/src/platform/native.ts` |
+| `zoomHotkeysEnabled: false` | no menu (`Menu.setApplicationMenu(null)`) and Chromium's own zoom blocked (Ctrl + wheel, pinch) |
 | `set_zoom` | `webContents.setZoomFactor` |
 | `toggle_fullscreen` | `BrowserWindow.setFullScreen` |
 | `open_github` | `shell.openExternal` with a fixed URL |
