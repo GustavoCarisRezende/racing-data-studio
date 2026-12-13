@@ -1,0 +1,13 @@
+[workspace]
+members = ["core", "node"]
+resolver = "2"
+
+[workspace.package]
+version = "0.0.2-beta.1"
+authors = ["Racing Data Studio contributors"]
+license = "PolyForm-Noncommercial-1.0.0"
+edition = "2021"
+
+[profile.release]
+lto = "thin"
+strip = true

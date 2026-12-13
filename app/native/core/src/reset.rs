@@ -2,18 +2,16 @@ use std::{
     fs::{self, File, OpenOptions},
     io::{Read, Write},
     path::{Path, PathBuf},
+    sync::Arc,
 };
 
-use tauri::Manager;
+use crate::{f1::commands::{acquire_file_lock, SyncState}, paths::{Paths, APP_ID}};
 
-const APP_ID: &str = "org.racingdatastudio.app";
 const MARKER_NAME: &str = ".org.racingdatastudio.app.reset-pending";
 const CLEANUP_NAME: &str = ".org.racingdatastudio.app.reset-cleanup";
 const STAGED_NAME: &str = ".org.racingdatastudio.app.reset-data";
 const MARKER_CONTENT: &[u8] = b"racing-data-studio-reset-v1\n";
 const MARKER_MAX_BYTES: u64 = 64;
-#[cfg(debug_assertions)]
-const RESTART_FALLBACK_ENV: &str = "RACING_DATA_STUDIO_RESET_RESTART";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -24,46 +22,16 @@ pub enum ResetStatus {
     CleanupPending,
 }
 
-#[tauri::command]
-pub fn reset_status(status: tauri::State<'_, ResetStatus>) -> ResetStatus {
-    *status.inner()
-}
-
-/// Development-only handoff to the replacement process. The handoff flag is
-/// consumed before startup continues, so ordinary restarts keep using Vite HMR.
-#[cfg(debug_assertions)]
-pub fn take_restart_fallback_request() -> bool {
-    let requested = std::env::var_os(RESTART_FALLBACK_ENV).is_some_and(|value| value == "1");
-    std::env::remove_var(RESTART_FALLBACK_ENV);
-    requested
-}
-
-fn marker_path(app: &tauri::AppHandle) -> Result<PathBuf, String> {
-    let data = app.path().app_data_dir().map_err(|e| e.to_string())?;
-    data.parent()
+fn marker_path(paths: &Paths) -> Result<PathBuf, String> {
+    paths.data.parent()
         .ok_or_else(|| "RESET_UNSUPPORTED: diretório de dados sem pasta pai".to_string())
         .map(|parent| parent.join(MARKER_NAME))
 }
 
-fn reset_targets(app: &tauri::AppHandle) -> Result<(Vec<PathBuf>, PathBuf), String> {
-    let resolver = app.path();
-    let data = resolver.app_data_dir().map_err(|e| e.to_string())?;
-    let marker = marker_path(app)?;
-    let mut targets = vec![
-        data,
-        resolver.app_config_dir().map_err(|e| e.to_string())?,
-        resolver.app_local_data_dir().map_err(|e| e.to_string())?,
-        resolver.app_cache_dir().map_err(|e| e.to_string())?,
-    ];
-    #[cfg(target_os = "linux")]
-    targets.push(linux_state_dir()?);
-    // On macOS logs live in a separate `~/Library/Logs/<app-id>` root.
-    // On Linux and Windows they are already covered by app_local_data_dir.
-    #[cfg(target_os = "macos")]
-    targets.push(resolver.app_log_dir().map_err(|e| e.to_string())?);
-
+fn reset_targets(paths: &Paths) -> Result<(Vec<PathBuf>, PathBuf), String> {
+    let marker = marker_path(paths)?;
     let mut validated = Vec::<PathBuf>::new();
-    for target in targets {
+    for target in paths.roots() {
         validate_app_root(&target)?;
         let existing = target.ancestors().find(|path| path.exists())
             .ok_or("RESET_UNSUPPORTED: não foi possível resolver o diretório de dados")?;
@@ -77,24 +45,6 @@ fn reset_targets(app: &tauri::AppHandle) -> Result<(Vec<PathBuf>, PathBuf), Stri
         }
     }
     Ok((validated, marker))
-}
-
-#[cfg(target_os = "linux")]
-fn linux_state_dir() -> Result<PathBuf, String> {
-    let base = match std::env::var_os("XDG_STATE_HOME") {
-        Some(path) => {
-            let path = PathBuf::from(path);
-            if !path.is_absolute() {
-                return Err("RESET_UNSUPPORTED: XDG_STATE_HOME precisa ser absoluto".into());
-            }
-            path
-        }
-        None => std::env::var_os("HOME")
-            .map(PathBuf::from)
-            .ok_or_else(|| "RESET_UNSUPPORTED: diretório pessoal indisponível".to_string())?
-            .join(".local/state"),
-    };
-    Ok(base.join(APP_ID))
 }
 
 fn validate_app_root(path: &Path) -> Result<(), String> {
@@ -171,24 +121,11 @@ fn sync_parent(path: &Path) -> std::io::Result<()> {
     Ok(())
 }
 
-#[tauri::command]
-pub fn reset_application(
-    app: tauri::AppHandle,
-    window: tauri::WebviewWindow,
-    state: tauri::State<'_, std::sync::Arc<crate::f1::commands::SyncState>>,
-) -> Result<(), String> {
-    if window.label() != "main" {
-        return Err("RESET_UNSUPPORTED: janela não autorizada".into());
-    }
+/// Schedules the reset. The host must restart the process when this succeeds.
+pub fn reset_application(paths: &Paths, state: &Arc<SyncState>) -> Result<(), String> {
     state.reserve_reset().map_err(|_| "RESET_BUSY".to_string())?;
-    let result = reset_targets(&app).and_then(|(targets, marker)| {
-        #[cfg(debug_assertions)]
-        crate::dev_assets::DevelopmentAssets::from_dist(
-            &Path::new(env!("CARGO_MANIFEST_DIR")).join("../dist"),
-        )?;
-        let data_dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
-        let lock = crate::f1::commands::acquire_file_lock(&data_dir)
-            .map_err(|_| "RESET_BUSY".to_string())?;
+    let result = reset_targets(paths).and_then(|(targets, marker)| {
+        let lock = acquire_file_lock(&paths.data).map_err(|_| "RESET_BUSY".to_string())?;
         if marker_is_pending(&marker.with_file_name(CLEANUP_NAME))? {
             return Err("RESET_BUSY: a limpeza anterior está pendente".into());
         }
@@ -198,8 +135,8 @@ pub fn reset_application(
             }
         }
         create_marker(&marker)?;
-        // Keep the lock until this process exits. Tauri spawns the replacement
-        // immediately before exiting, so startup allows a bounded handover.
+        // Keep the lock until this process exits. The replacement process starts
+        // while this one is closing, so startup allows a bounded handover.
         std::mem::forget(lock);
         Ok(())
     });
@@ -207,27 +144,23 @@ pub fn reset_application(
         state.cancel_reset();
         return Err(error);
     }
-    #[cfg(debug_assertions)]
-    std::env::set_var(RESTART_FALLBACK_ENV, "1");
-    app.request_restart();
     Ok(())
 }
 
-/// Called during Tauri setup, before the repository or WebView database opens.
-pub fn apply_pending_reset(app: &tauri::AppHandle) -> Result<ResetStatus, String> {
-    let marker = marker_path(app)?;
+/// Runs before the database or the Chromium profile is opened.
+pub fn apply_pending_reset(paths: &Paths) -> Result<ResetStatus, String> {
+    let marker = marker_path(paths)?;
     let pending = marker_is_pending(&marker)?;
     if !pending && !marker_is_pending(&marker.with_file_name(CLEANUP_NAME))? {
         return Ok(ResetStatus::Unchanged);
     }
 
-    let (targets, marker) = reset_targets(app)?;
+    let (targets, marker) = reset_targets(paths)?;
     // The lock is outside every reset target, so deleting the data roots
     // cannot unlink the inode and allow another process to start a sync.
-    let data_dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
     let _sync_lock = if pending {
-        wait_for_restart_lock(&data_dir)?
-    } else if let Ok(lock) = crate::f1::commands::acquire_file_lock(&data_dir) {
+        wait_for_restart_lock(&paths.data)?
+    } else if let Ok(lock) = acquire_file_lock(&paths.data) {
         lock
     } else {
         return Ok(ResetStatus::CleanupPending);
@@ -238,7 +171,7 @@ pub fn apply_pending_reset(app: &tauri::AppHandle) -> Result<ResetStatus, String
 fn wait_for_restart_lock(data_dir: &Path) -> Result<File, String> {
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
     loop {
-        if let Ok(lock) = crate::f1::commands::acquire_file_lock(data_dir) {
+        if let Ok(lock) = acquire_file_lock(data_dir) {
             return Ok(lock);
         }
         if std::time::Instant::now() >= deadline {

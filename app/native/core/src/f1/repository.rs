@@ -984,7 +984,7 @@ mod tests {
         let accumulated = repo.model_v3_load(&ids[0]).unwrap();
         let table = repo.model_v3_load(&ids[1]).unwrap();
         let pie = repo.model_v3_load(&ids[2]).unwrap();
-        let mut expected: serde_json::Value = serde_json::from_str(include_str!("../../../tests/fixtures/f1-default-team-model.json")).unwrap();
+        let mut expected: serde_json::Value = serde_json::from_str(include_str!("../../../../tests/fixtures/f1-default-team-model.json")).unwrap();
         expected["revision"] = pie["revision"].clone();
         expected["createdAt"] = pie["createdAt"].clone();
         expected["updatedAt"] = pie["updatedAt"].clone();
