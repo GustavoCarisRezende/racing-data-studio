@@ -1,3 +1,4 @@
+import { createRequire } from 'node:module';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -100,11 +101,11 @@ test('failed fit restores the earlier level and disposal cancels queued work', a
   assert.equal(disposed.calls.length, 0);
 });
 
-test('zoom uses only the bounded main-window command, not unrestricted WebView hotkeys', () => {
-  const config = JSON.parse(readFileSync(new URL('../src-tauri/tauri.conf.json', import.meta.url)));
-  const capability = JSON.parse(readFileSync(new URL('../src-tauri/capabilities/f1-main.json', import.meta.url)));
-  assert.equal(config.app.windows[0].zoomHotkeysEnabled, false);
-  assert.deepEqual(capability.windows, ['main']);
-  assert.ok(capability.permissions.includes('allow-set-application-zoom'));
-  assert.ok(!capability.permissions.includes('core:webview:allow-set-webview-zoom'));
+test('zoom uses only the bounded command, with no Chromium accelerators', () => {
+  const main = readFileSync(new URL('../electron/main.cts', import.meta.url), 'utf8');
+  assert.match(main, /Menu\.setApplicationMenu\(null\)/);
+  assert.match(main, /setZoomFactor\(factor\)/);
+  const { zoomFactor } = createRequire(import.meta.url)('../dist-electron/rules.cjs');
+  for (const value of [NaN, Infinity, 0, 0.69, 2.01, '1', undefined]) assert.throws(() => zoomFactor(value));
+  assert.deepEqual([zoomFactor(0.7), zoomFactor(2), zoomFactor(0.951)], [0.7, 2, 0.95]);
 });
