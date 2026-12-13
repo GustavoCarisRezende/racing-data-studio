@@ -19,6 +19,8 @@ let window: BrowserWindow | null = null;
 let restoreMaximized: boolean | null = null;
 
 function restart(): void {
+  // app.exit() skips the normal shutdown, so write preferences out first.
+  session.defaultSession.flushStorageData();
   app.releaseSingleInstanceLock();
   const image = process.env.APPIMAGE, mount = process.env.APPDIR;
   // app.relaunch() would start the executable of the mount that is about to disappear.
