@@ -50,7 +50,8 @@
 - Preserve exact decimal values in transport, tables and CSV; charts use numeric
   approximations. Missing values are not zero, and results are not official standings.
 - Model `latest` resolves the active local snapshot, not necessarily the most recently
-  saved one; resolved selections remain fixed while used. Legacy `pinned` analyses
+  saved one; resolved selections remain fixed while used, until the
+  host reports new data (`dataRevision`: an import, another version in use, a restored backup). Legacy `pinned` analyses
   require their original revisions and compatible transformation.
 - Snapshots preserve imported content. A successful synchronization creates and
   activates a new snapshot even for identical content; restoring an earlier snapshot

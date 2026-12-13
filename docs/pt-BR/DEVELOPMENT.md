@@ -1,6 +1,6 @@
 # Desenvolvimento e arquitetura
 
-Esta documentação descreve o código atual. A aplicação está sendo preparada como `0.0.3-beta.1`; essa versão não indica publicação. Veja o [estado da implementação de releases](RELEASING.md). Os artefatos anunciados em Releases definem a disponibilidade. Linux recebeu testes; Windows e macOS, seus instaladores e o uso completo em Wayland nativo ainda precisam de validação.
+Esta documentação descreve o código atual. A aplicação está sendo preparada como `0.0.4-beta.1`; essa versão não indica publicação. Veja o [estado da implementação de releases](RELEASING.md). Os artefatos anunciados em Releases definem a disponibilidade. Linux recebeu testes; Windows e macOS, seus instaladores e o uso completo em Wayland nativo ainda precisam de validação.
 
 ## Arquitetura e dados
 
@@ -74,7 +74,7 @@ A sincronização paginada valida origem, páginas e cobertura detectável contr
 |---|---|
 | Ativa | Usada na exploração e resolução inicial de modelos; pode ser histórica. Ativar não copia. |
 | Mais recente armazenada | Maior ID; referência para detectar regressões na sincronização, mesmo se outra estiver ativa. |
-| `latest` de modelo | Resolve a ativa local no momento da abertura; depois a seleção é congelada para consultas/facetas. |
+| `latest` de modelo | Resolve a ativa local no momento da abertura; depois a seleção vale para consultas/facetas até o host avisar de dados novos. |
 | `pinned` de análise legada | Exige as revisões originais e transformação compatível; não faz fallback silencioso. |
 
 Restaurar uma captura anterior valida e copia seu conteúdo para nova captura ativa; restaurar a já ativa pode ser uma operação sem cópia. Renomear o próprio nome automático sem nome personalizado não grava metadados. A exclusão de um snapshot inativo e de suas análises dependentes ocorre na mesma transação.

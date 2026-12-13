@@ -174,9 +174,8 @@ Requisitos:
 
 Ao reabrir, a UI chama `resolveSelection(pinned)` e confere referências e versão de
 transformação. Token pode mudar, mas os dados não. Nenhum dado novo é baixado.
-Uma seleção inicial `latest` também fica congelada após resolver. Para atualizar
-deliberadamente a tela, o host pode trocar a identidade de `selection` ou remontar
-a sandbox; essa ação não é automática nem há botão fictício implementado.
+Uma seleção inicial `latest` também fica congelada após resolver. Quando os dados mudam, o host
+muda `dataRevision`: a tela passa para os dados atuais e mantém a edição em andamento.
 
 ## 5. Query v1: semântica executável
 

@@ -51,7 +51,8 @@
 - Preserve decimais exatos no transporte, tabela e CSV; gráficos usam aproximações.
   Ausência não é zero e os resultados não são classificação oficial.
 - `latest` de modelo resolve o snapshot local ativo, não necessariamente o último
-  salvo; a seleção resolvida permanece fixa durante o uso. Análises legadas `pinned`
+  salvo; a seleção resolvida permanece fixa durante o uso, até o
+  host avisar que os dados mudaram (`dataRevision`: importação, outra versão em uso, backup restaurado). Análises legadas `pinned`
   exigem revisões originais e transformação compatível.
 - Snapshots preservam conteúdo importado. Sincronização bem-sucedida cria e ativa um
   novo snapshot mesmo com conteúdo idêntico; restaurar uma captura anterior cria

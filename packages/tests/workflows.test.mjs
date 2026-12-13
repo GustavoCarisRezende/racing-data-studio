@@ -12,7 +12,7 @@ async function mount() {
   for (const [key, value] of Object.entries({ window: dom.window, document: dom.window.document, HTMLElement: dom.window.HTMLElement, IS_REACT_ACT_ENVIRONMENT: true })) { old.set(key, Object.getOwnPropertyDescriptor(globalThis, key)); Object.defineProperty(globalThis, key, { configurable: true, value }); }
   const { createRoot } = await import('react-dom/client');
   const root = createRoot(document.getElementById('root'));
-  const { provider, store } = v2Fixture();
+  const { provider, store, getRows, updateRows } = v2Fixture();
   const queries = []; const query = provider.query;
   provider.query = async (...args) => { queries.push(args[0]); return query(...args); };
   const settle = async () => { for (let i = 0; i < 2; i++) await act(async () => { await delay(120); }); };
@@ -24,9 +24,32 @@ async function mount() {
     const label = [...box.querySelectorAll('.rds-sb-facet label')].find(e => e.querySelector('span')?.textContent === value);
     assert.ok(label, `${name}: ${value}`); await act(async () => label.querySelector('input').click()); await settle();
   };
-  await act(async () => root.render(createElement(Sandbox, { provider, store, ChartRenderer: () => createElement('div') }))); await settle();
-  return { dom, root, store, queries, settle, click, filter, async close() { await act(async () => root.unmount()); dom.window.close(); for (const [key, value] of old) { if (value) Object.defineProperty(globalThis, key, value); else delete globalThis[key]; } } };
+  const ChartRenderer = () => createElement('div');
+  const render = async dataRevision => { await act(async () => root.render(createElement(Sandbox, { provider, store, ChartRenderer, dataRevision }))); await settle(); };
+  await render(0);
+  return { dom, root, store, queries, settle, click, filter, render, getRows, updateRows, async close() { await act(async () => root.unmount()); dom.window.close(); for (const [key, value] of old) { if (value) Object.defineProperty(globalThis, key, value); else delete globalThis[key]; } } };
 }
+
+test('data added by the host reaches the filters and keeps the edit on screen', async () => {
+  const app = await mount();
+  try {
+    const { click, settle } = app;
+    const campaigns = async () => {
+      const box = [...document.querySelectorAll('.rds-sb-quick-filter')].find(e => e.querySelector('summary').textContent.startsWith('Campaign'));
+      await act(async () => box.querySelector('summary').click()); await settle();
+      const names = [...box.querySelectorAll('.rds-sb-facet label span')].map(e => e.textContent);
+      await act(async () => box.querySelector('summary').click()); await settle();
+      return names;
+    };
+    const pressed = () => [...document.querySelectorAll('.rds-sb-chart-types button')].find(b => b.textContent === 'Bar').getAttribute('aria-pressed');
+    await click('Bar');
+    assert.equal((await campaigns()).includes('2030'), false);
+    const rows = app.getRows(); app.updateRows([...rows, { ...rows[0], campaign: '2030' }]);
+    await app.render(1);
+    assert.equal((await campaigns()).includes('2030'), true);
+    assert.equal(pressed(), 'true');
+  } finally { await app.close(); }
+});
 
 test('save modal traps keyboard focus, Escape cancels without mutation, and restores focus', async () => {
   const app = await mount();

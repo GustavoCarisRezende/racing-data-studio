@@ -130,7 +130,7 @@ Requirements:
 - A missing revision or compatible transformation produces `REVISION_MISSING`/an explicit error, never silent fallback.
 - `storedAt` and `sourceDataAt` have different meanings; copying/restoring does not make content newer. `sourceDataAt` may be null if unknown.
 
-On reopening, the UI calls `resolveSelection(pinned)` and checks references and transformation version. The token may change, but the data does not. No new data is downloaded. An initial `latest` selection is also frozen after resolution. To deliberately refresh the screen, the host can change `selection` identity or remount the sandbox; this action is not automatic and no fictitious button is implemented.
+On reopening, the UI calls `resolveSelection(pinned)` and checks references and transformation version. The token may change, but the data does not. No new data is downloaded. An initial `latest` selection is also frozen after resolution. When its data changes, the host changes `dataRevision`: the screen moves to the current data and keeps the edit in progress.
 
 ## 5. Query v1: executable semantics
 

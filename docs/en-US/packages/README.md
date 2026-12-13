@@ -50,6 +50,7 @@ import '@rds/sandbox-react/style.css';
   selection={selectionRequest}    // optional: defaults to latest, provider-local scope
   presetRequest={request}         // optional: open a ready-made analysis from another screen
   initialPresetId="my-preset"     // optional: preset from host.presets for the first view
+  dataRevision={revision}         // optional: change it when the provider's data changes
 />
 ```
 
@@ -81,7 +82,9 @@ stored documents are unchanged.
   maps a series' grouped dimension values to a hint (e.g. team colors). Both are presentation
   only.
 - **React props.** `presetRequest?: { preset, nonce }` asks the Sandbox to open a preset from
-  another screen (change `nonce` to repeat; unsaved edits are replaced without asking).
+  another screen (change `nonce` to repeat; unsaved edits are replaced without asking). Change `dataRevision`
+  when the provider's data changes: the catalog is read again and the chart, filters and edits
+  on screen move to the current data. Pinned analyses keep their revisions.
   `initialPresetId` picks a preset from `host.presets` for the first, untouched view; if it
   first query fails (for example, missing chronology), the Sandbox silently falls back to the dataset default.
   `initialSettingsOpen` and `onSettingsOpenChange` control the settings panel, and

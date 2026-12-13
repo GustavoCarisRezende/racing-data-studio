@@ -254,8 +254,8 @@ are not replaced. Check the data license before sharing.
 3. **Compare two seasons:** import both → tick them in the **Season** chip (or **Settings →
    Comparison → Compare seasons**) → choose a measure.
 4. **Analyze one event:** **Events** → choose the event → **Analyze this event**.
-5. **Go back to older data:** **Data** → choose the season → **Use this version**; reopen the analysis
-   to use it.
+5. **Go back to older data:** **Data** → choose the season → **Use this version**; the open analysis
+   already shows it.
 6. **Share a chart:** adjust it → **Save** → **Export** → PNG, light background.
 
 ## Local data, backup, reset and privacy
