@@ -1,8 +1,9 @@
 # Migration: Tauri → Electron
 
 Status: **implemented on the `electron-migration` branch** on 2026-12-12 and verified on
-Linux. Windows, the sandbox on Ubuntu 24.04 and the transition from a signed Tauri release
-still need validation; see [what remains](#what-remains-to-validate).
+Linux; on Windows, only build, tests and a clean install in CI. Launching the app on Windows,
+the sandbox on Ubuntu 24.04 and the transition from a signed Tauri release still need
+validation; see [what remains](#what-remains-to-validate).
 
 ## Goal
 
@@ -24,7 +25,7 @@ changing the database format, and adding platforms (still Linux x64 and Windows 
 | AppImage | 86 MB (release 0.0.2) | 128 MB |
 | Idle memory (PSS, same screen) | 379 MiB | 412 MiB |
 | AppImage launch to window | not measured | 1.4 s |
-| Windows installer (NSIS) | 5.3 MB (release 0.0.2) | not measured yet; much larger |
+| Windows installer (NSIS) | 5.3 MB (release 0.0.2) | not measured; the whole CI candidate package is 117 MB |
 
 Tauri memory was measured on a local binary from the 0.0.1 period. electron-builder's
 `maximum` compression was rejected: it shrank the AppImage to 102 MB, but it took over a
@@ -113,9 +114,21 @@ charts with no CSP violation, CSV/PNG/SVG export, backup and restore (native dia
 stubbed), zoom, navigation blocking, single instance, and reset with restart, including in
 the packaged AppImage.
 
+## Verified in CI
+
+Unsigned candidate (commit `82c3fbc`,
+[run](https://github.com/GustavoCarisRezende/racing-data-studio/actions/runs/49054576501)):
+build, tests and packages on Linux and Windows, and a silent NSIS install and uninstall on
+Windows. That step does not launch the app, and there is no earlier installation to remove.
+
+By reading the code (not executed), the update path from 0.0.2 is compatible: the same
+platform keys in the feed, the same file names, a signature carrying the version, an AppImage
+the old updater accepts, and a new installer that ignores the `/P /UPDATE /R` arguments the
+old one passes (without `/S`, it opens the app when done).
+
 ## What remains to validate
 
-- Build, tests and installation on **Windows**.
+- **Launching and using the app on Windows**, including loading the Rust addon.
 - Removal of the Tauri installation by the new installer (`app/build/installer.nsh`).
 - A **signed release** and the update 0.0.2 → Electron → next; see
   [Releasing](RELEASING.md#transition-from-the-tauri-builds-00x).
