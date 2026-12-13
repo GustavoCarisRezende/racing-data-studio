@@ -2,7 +2,7 @@
   "name": "racing-data-studio",
   "productName": "Racing Data Studio",
   "desktopName": "racing-data-studio.desktop",
-  "version": "0.0.2-beta.1",
+  "version": "0.0.3-beta.1",
   "description": "Local-first motorsport data studio",
   "author": "Racing Data Studio contributors",
   "homepage": "https://github.com/GustavoCarisRezende/racing-data-studio",

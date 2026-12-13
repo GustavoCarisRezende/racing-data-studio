@@ -19,6 +19,12 @@ Para orientações completas, exemplos e solução de problemas, consulte o [gui
 
 Uma atualização bem-sucedida cria uma nova versão e passa a usá-la, mesmo com conteúdo idêntico. Importar e atualizar exigem rede; exploração dos dados já importados é local. O Início mostra a classificação oficial publicada pela fonte; os pontos e acumulados em Análises são exploratórios, não classificação oficial. A fonte pode ter dados incompletos, inclusive quando a importação termina sem erro.
 
+## Quem vem da 0.0.2
+
+A 0.0.3 é feita com Electron em vez de Tauri. Suas temporadas, versões e análises salvas são as mesmas: o formato dos dados não mudou. Idioma, zoom, registro do tutorial, painéis e download automático voltam ao padrão uma vez. No Windows, a instalação anterior é substituída. O download é bem maior, porque o app agora leva o próprio motor de navegador.
+
+Editar um gráfico não pede mais confirmação para descartar: o que você não salvar se perde ao abrir outra análise, sair da categoria ou fechar o app.
+
 ## Quem vem da 0.0.1
 
 Na primeira abertura, a 0.0.2 atualiza os dados salvos. Depois disso, a 0.0.1 não abre mais com eles. Antes de atualizar, o app guarda sozinho uma cópia dos dados antigos, se houver espaço em disco; mesmo assim, vale fazer o seu próprio backup na 0.0.1. Backups da 0.0.1 podem ser restaurados na 0.0.2, mas não o contrário.
