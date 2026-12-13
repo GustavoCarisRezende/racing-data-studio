@@ -393,7 +393,7 @@ export function Sandbox({ provider, store, host, locale: requestedLocale = 'en-U
     setActiveView(nextView?.id ?? '');
     if (editableKey(session.descriptor.id, title, next, session.filters) === rawSignature) return;
     setSession({ ...session, visualization: next }); setIssue(null);
-    setNotice(successNotice ?? (outcome.pieGrouped ? 'pieGrouped' : outcome.adjustedToTable ? 'chartAdjusted' : ''));
+    setNotice(successNotice ?? (outcome.pieGrouped ? 'pieGrouped' : outcome.adjustedToTable ? 'chartAdjusted' : outcome.adjustedToBar ? 'chartAdjustedToBar' : ''));
   }
   function chooseCalculation(profileId: string) {
     if (!session) return;

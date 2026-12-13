@@ -64,6 +64,13 @@ test('patches report plain issues and repairs; filters are described for exports
   assert.deepEqual(applyVisualizationPatch(unordered, table, { kind: 'line' }), { issue: 'lineNeedsOrderedAxis' });
   const ok = applyVisualizationPatch(orchard, table, { kind: 'bar' });
   assert.equal(ok.visualization.kind, 'bar'); assert.equal(ok.adjustedToTable, false);
+  // Choosing a category as the axis of a line chart keeps a chart, as bars.
+  const ordered = orchard.fields.find(f => f.role === 'dimension' && f.ordered);
+  const category = orchard.fields.find(f => f.role === 'dimension' && !f.ordered && orchard.metrics[0].groupableBy.includes(f.id));
+  const line = applyVisualizationPatch(orchard, { ...table, x: ordered.id }, { kind: 'line' });
+  assert.equal(line.visualization.kind, 'line');
+  const bars = applyVisualizationPatch(orchard, line.visualization, { x: category.id });
+  assert.deepEqual([bars.visualization.kind, bars.visualization.x, bars.adjustedToBar, bars.adjustedToTable], ['bar', category.id, true, false]);
   const text = describeFilters(orchard, [{ fieldId: 'campaign', op: 'in', values: ['2024', '2025'] }, { fieldId: 'week', op: 'range', min: 2 }], 'pt-BR');
   assert.match(text, /2024, 2025 · .+: 2 a …/);
 });

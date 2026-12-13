@@ -58,7 +58,7 @@ const en = {
   revisionMissing: 'The data used by this analysis is no longer available (the season version was removed or replaced).', actionNewAnalysis: 'Start a new analysis',
   lineNeedsOrderedAxis: 'A line chart needs an X axis in sequence, such as round or season.', pieUnavailable: 'These settings cannot be shown as a pie chart.', scatterUnavailable: 'A scatter chart needs two measures that can be shown together.',
   negativePie: 'A pie chart cannot show negative values. Use bars or the table.', emptyPie: 'A pie chart needs a positive total. Zero or missing values form no slices.',
-  chartAdjusted: 'Switched to the table: this chart type does not support these settings.', pieGrouped: 'The pie groups values by the selected category. Filters were kept.',
+  chartAdjusted: 'Switched to the table: this chart type does not support these settings.', chartAdjustedToBar: 'Switched to bars: a line needs an ordered axis, such as round or season.', pieGrouped: 'The pie groups values by the selected category. Filters were kept.',
   rendererMissing: 'Charts are not available in this app.', omitted: 'Missing values left out of the chart', manySeries: 'Many series are shown. Filter drivers or teams to make the chart easier to read.',
   refineChart: '', missing: 'Missing values are not zero. Lines do not connect gaps.', chartHelp: 'Charts use rounded numbers. The table shows exact and missing values.',
   // Provenance
@@ -116,7 +116,7 @@ const pt: Record<Key, string> = {
   revisionMissing: 'Os dados usados por esta análise não estão mais disponíveis (a versão da temporada foi removida ou substituída).', actionNewAnalysis: 'Começar uma nova análise',
   lineNeedsOrderedAxis: 'O gráfico de linha precisa de um eixo X em sequência, como rodada ou temporada.', pieUnavailable: 'Estas configurações não podem ser mostradas como pizza.', scatterUnavailable: 'A dispersão precisa de duas medidas que possam ser mostradas juntas.',
   negativePie: 'A pizza não mostra valores negativos. Use barras ou a tabela.', emptyPie: 'A pizza precisa de um total positivo. Valores zero ou ausentes não formam fatias.',
-  chartAdjusted: 'Mudamos para a tabela: este tipo de gráfico não suporta estas configurações.', pieGrouped: 'A pizza agrupa os valores pela categoria escolhida. Os filtros foram mantidos.',
+  chartAdjusted: 'Mudamos para a tabela: este tipo de gráfico não suporta estas configurações.', chartAdjustedToBar: 'Mudamos para barras: a linha precisa de um eixo em ordem, como rodada ou temporada.', pieGrouped: 'A pizza agrupa os valores pela categoria escolhida. Os filtros foram mantidos.',
   rendererMissing: 'Gráficos não estão disponíveis neste app.', omitted: 'Valores ausentes deixados fora do gráfico', manySeries: 'Há muitas séries no gráfico. Filtre pilotos ou equipes para facilitar a leitura.',
   refineChart: '', missing: 'Valores ausentes não são zero. Linhas não ligam lacunas.', chartHelp: 'Gráficos usam números arredondados. A tabela mostra valores exatos e ausentes.',
   provenance: 'Fonte dos dados e versões', pinned: 'Versões dos dados usadas nesta visualização:', revisions: 'Versões', limitations: 'Limitações', source: 'Fonte', partial: 'cobertura parcial',
