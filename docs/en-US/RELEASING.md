@@ -74,13 +74,13 @@ required. Replace broken source links with a location serving the exact version.
 
 ## Versioning
 
-Public name: **Racing Data Studio 0.0.2 Beta**. The GitHub release is titled with the technical version.
-Technical version/tag: `0.0.2-beta.1` / `v0.0.2-beta.1`.
-Use `beta.2`, `beta.3`, etc., followed by `0.0.2` for the stable release.
+Public name: **Racing Data Studio 0.0.3 Beta**. The GitHub release is titled with the technical version.
+Technical version/tag: `0.0.3-beta.1` / `v0.0.3-beta.1`.
+Use `beta.2`, `beta.3`, etc., followed by `0.0.3` for the stable release.
 
 ```sh
-python3 -B scripts/release.py version 0.0.2-beta.1
-python3 -B scripts/release.py check --version 0.0.2-beta.1
+python3 -B scripts/release.py version 0.0.3-beta.1
+python3 -B scripts/release.py check --version 0.0.3-beta.1
 python3 -B -m unittest discover -s scripts/tests -v
 ```
 
@@ -129,7 +129,7 @@ updater-ready. Private keys must never be committed or sent to the application.
 Use public GitHub Releases for immutable, version-specific artifact URLs:
 
 ```text
-https://github.com/GustavoCarisRezende/racing-data-studio/releases/download/v0.0.2-beta.1/<asset>
+https://github.com/GustavoCarisRezende/racing-data-studio/releases/download/v0.0.3-beta.1/<asset>
 ```
 
 Keep separate static manifests in a dedicated `updates` branch:
@@ -155,8 +155,8 @@ No GitHub token belongs in a publicly distributed app.
 3. Test installation/update, then explicitly publish the draft as a pre-release
    for beta (the workflow never publishes it).
 4. Run **Promote published release to update channel** from the matching version
-   ref, selecting the tag/channel. For `v0.0.2-beta.1`, use `main` while the
-   application manifests still report `0.0.2-beta.1`. The workflow downloads published assets, checks metadata,
+   ref, selecting the tag/channel. For `v0.0.3-beta.1`, use `main` while the
+   application manifests still report `0.0.3-beta.1`. The workflow downloads published assets, checks metadata,
    verifies signatures using minisign and the trusted public key, verifies the
    signed version, rejects non-increasing versions, and pushes only the complete
    channel JSON. Promotions are serialized. A stable release may also be promoted
@@ -166,7 +166,7 @@ For local manifest preparation, with `minisign` installed and
 `TAURI_UPDATER_PUBLIC_KEY` set:
 
 ```sh
-python3 -B scripts/update-feed.py --version 0.0.2-beta.1 --channel beta \
+python3 -B scripts/update-feed.py --version 0.0.3-beta.1 --channel beta \
   --assets downloaded-release-assets --release-json published-release.json \
   --previous previous-beta.json --output beta.candidate.json
 ```
@@ -215,13 +215,21 @@ the feed format, and the AppImage replacement. It does not exercise a real relea
 
 Installed 0.0.1 and 0.0.2 copies read `updates/beta.json` and accept only packages
 signed with the existing key, so the first Electron release is published like any other.
-Before promoting it, check on real machines, starting from 0.0.2 with saved analyses:
+Installed copies only see a release after it reaches the channel, so the in-app update cannot
+be rehearsed before promotion. Before promoting, check on real machines, starting from 0.0.2
+with saved analyses:
 
-- [ ] Linux: update from inside the app; the AppImage is replaced and the data is there.
-- [ ] Windows: update from inside the app; the old installation in
+- [ ] Windows: run the new installer over 0.0.2; the old installation in
       `%LOCALAPPDATA%\Racing Data Studio` is removed (`app/build/installer.nsh`), one entry
       remains in installed apps, shortcuts open the new app, and the database is intact.
-- [ ] Then update the Electron release to the next version on both systems.
+- [ ] Linux: open the new AppImage after 0.0.2; the saved analyses are there.
+
+Right after promoting:
+
+- [ ] Update a 0.0.2 copy from inside the app on both systems (the AppImage is replaced, the
+      Windows installer runs). This reaches every beta user, so keep the previous manifest of
+      `updates/beta.json` at hand to restore if it fails.
+- [ ] With the following release, check the update between two Electron versions.
 
 Language, zoom, tutorial status, panel state and automatic download lived in the old
 WebView and return to their defaults once; say so in the release notes.

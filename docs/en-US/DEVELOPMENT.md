@@ -1,6 +1,6 @@
 # Development and architecture
 
-This documentation describes the current code. The application is being prepared as `0.0.2-beta.1`; this version is not a claim of publication. See [release implementation status](RELEASING.md). Artifacts announced in Releases determine availability. Linux has received testing; Windows, macOS, their installers, and full native Wayland operation still require validation.
+This documentation describes the current code. The application is being prepared as `0.0.3-beta.1`; this version is not a claim of publication. See [release implementation status](RELEASING.md). Artifacts announced in Releases determine availability. Linux has received testing; Windows, macOS, their installers, and full native Wayland operation still require validation.
 
 ## Architecture and data
 
@@ -10,7 +10,7 @@ This documentation describes the current code. The application is being prepared
 
 | Path | Responsibility |
 |---|---|
-| `app/src/main.tsx`, `onboarding*.ts*` | Shell, remembered language (`racing-data-studio.locale`), hash routing (`#/f1/analysis`, back/forward, leave confirmation), help, and the 14-step tutorial (version 2) |
+| `app/src/main.tsx`, `onboarding*.ts*` | Shell, remembered language (`racing-data-studio.locale`), hash routing (`#/f1/analysis`, back/forward), help, and the 14-step tutorial (version 2) |
 | `app/src/categories/f1/index.tsx` | F1 screen with four sections: Home, Analyses, Events, Data |
 | `app/src/categories/f1/{home-view,data-view,explore}.tsx` | Home summary, Data (import, seasons, versions, backup, source), and Events |
 | `app/src/categories/f1/use-f1-seasons.ts` | Local seasons, remote catalog, and synchronization shared by Home and Data |

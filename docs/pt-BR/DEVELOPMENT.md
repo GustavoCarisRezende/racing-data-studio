@@ -1,6 +1,6 @@
 # Desenvolvimento e arquitetura
 
-Esta documentação descreve o código atual. A aplicação está sendo preparada como `0.0.2-beta.1`; essa versão não indica publicação. Veja o [estado da implementação de releases](RELEASING.md). Os artefatos anunciados em Releases definem a disponibilidade. Linux recebeu testes; Windows e macOS, seus instaladores e o uso completo em Wayland nativo ainda precisam de validação.
+Esta documentação descreve o código atual. A aplicação está sendo preparada como `0.0.3-beta.1`; essa versão não indica publicação. Veja o [estado da implementação de releases](RELEASING.md). Os artefatos anunciados em Releases definem a disponibilidade. Linux recebeu testes; Windows e macOS, seus instaladores e o uso completo em Wayland nativo ainda precisam de validação.
 
 ## Arquitetura e dados
 
@@ -10,7 +10,7 @@ Esta documentação descreve o código atual. A aplicação está sendo preparad
 
 | Caminho | Responsabilidade |
 |---|---|
-| `app/src/main.tsx`, `onboarding*.ts*` | Shell, idioma lembrado (`racing-data-studio.locale`), rotas no hash (`#/f1/analysis`, voltar/avançar, confirmação ao sair), ajuda e tutorial de 14 passos (versão 2) |
+| `app/src/main.tsx`, `onboarding*.ts*` | Shell, idioma lembrado (`racing-data-studio.locale`), rotas no hash (`#/f1/analysis`, voltar/avançar), ajuda e tutorial de 14 passos (versão 2) |
 | `app/src/categories/f1/index.tsx` | Tela F1 com quatro seções: Início, Análises, Eventos, Dados |
 | `app/src/categories/f1/{home-view,data-view,explore}.tsx` | Resumo do Início, Dados (importação, temporadas, versões, backup, fonte) e Eventos |
 | `app/src/categories/f1/use-f1-seasons.ts` | Temporadas locais, catálogo remoto e sincronização compartilhados por Início e Dados |

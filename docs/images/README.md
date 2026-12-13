@@ -16,7 +16,7 @@ They show the real interface at 90% zoom, with synthetic data from the
 fictional. They are not official standings or anyone's personal data, and do not establish that a
 release was published or that every platform is compatible.
 
-Never edit them by hand. [`scripts/screenshots.py`](../en-US/DEVELOPMENT.md#documentation-screenshots)
+Never edit them by hand. `npm run screenshots` ([details](../en-US/DEVELOPMENT.md#documentation-screenshots))
 regenerates all of them in one command, so size, data and screens stay identical in every language.
 
 [English README](../../README.md) · [Documentação em português](../pt-BR/README.md)

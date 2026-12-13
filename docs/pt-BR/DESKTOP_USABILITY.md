@@ -75,8 +75,8 @@ reset também remove a marca local de conclusão/dispensa do tutorial.
 - A Fórmula 1 tem quatro seções — Início, Análises, Eventos e Dados — com a mesma
   largura, tipografia e posição das abas. A localização fica no hash da URL (por
   exemplo `#/f1/analysis`), então voltar e avançar do navegador/mouse funcionam.
-  Trocar de seção mantém a análise aberta; sair da categoria com alterações não
-  salvas na análise pede confirmação.
+  Trocar de seção mantém a análise aberta; sair da categoria descarta, sem perguntar, o que não foi
+  salvo.
 - A busca por ano fica dentro da lista pesquisável de temporadas em **Dados** e filtra o
   catálogo já carregado, sem chamadas de rede por tecla. O gatilho identifica o
   ano confirmado; digitar não confirma outra temporada automaticamente.
