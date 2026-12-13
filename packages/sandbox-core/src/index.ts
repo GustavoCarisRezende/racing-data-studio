@@ -260,7 +260,7 @@ export function styleSeries(model: ChartModel, style?: (dimensions: Record<strin
 }
 
 export type VisualizationIssue = 'lineNeedsOrderedAxis' | 'pieUnavailable' | 'scatterUnavailable' | 'invalid';
-export type VisualizationPatchResult = { visualization: VisualizationSpec; adjustedToTable: boolean; pieGrouped: boolean } | { issue: VisualizationIssue };
+export type VisualizationPatchResult = { visualization: VisualizationSpec; adjustedToTable: boolean; adjustedToBar: boolean; pieGrouped: boolean } | { issue: VisualizationIssue };
 /** Applies one user edit and repairs dependent settings. Pure: callers decide how to report issues. */
 export function applyVisualizationPatch(d: DatasetDescriptor, current: VisualizationSpec, patch: Partial<VisualizationSpec>): VisualizationPatchResult {
   const dimensions = availableDimensions(d);
@@ -301,11 +301,14 @@ export function applyVisualizationPatch(d: DatasetDescriptor, current: Visualiza
     const columns = next.table.columns.filter(id => ids.includes(id));
     next.table = next.table.version === 1 ? { version: 1, columns: columns.length ? columns : ids, ...(next.table.sort && ids.includes(next.table.sort.columnId) ? { sort: next.table.sort } : {}) } : { version: 2, columns: columns.length ? columns : ids, sorts: next.table.sorts.filter(s => ids.includes(s.columnId)), ...(next.table.groupBy && columns.includes(next.table.groupBy) ? { groupBy: next.table.groupBy } : {}) };
   }
-  const adjustedToTable = !chartAvailable(next.kind, d, next);
-  if (adjustedToTable) next.kind = 'table';
+  // A line needs an ordered axis: with categories such as driver or team, bars still show a chart.
+  const unavailable = !chartAvailable(next.kind, d, next);
+  const adjustedToBar = unavailable && next.kind === 'line' && chartAvailable('bar', d, next);
+  const adjustedToTable = unavailable && !adjustedToBar;
+  if (unavailable) next.kind = adjustedToBar ? 'bar' : 'table';
   if (!m.supportsRunningSum || next.metric.aggregation !== 'sum' || !dimensions.find(f => f.id === next.x)?.ordered) next.runningSum = false;
   try { assertVisualization(next, d); } catch { return { issue: 'invalid' }; }
-  return { visualization: next, adjustedToTable, pieGrouped: patch.kind === 'pie' && next.x !== current.x };
+  return { visualization: next, adjustedToTable, adjustedToBar, pieGrouped: patch.kind === 'pie' && next.x !== current.x };
 }
 
 /** Builds the configuration of a ready-made analysis. Keeps the current data selection (e.g. seasons). */

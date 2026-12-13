@@ -26,9 +26,9 @@ export const nextTutorialStep = (step: TutorialStep): TutorialStep | undefined =
 export const previousTutorialStep = (step: TutorialStep): TutorialStep | undefined => ordered[ordered.indexOf(step) - 1];
 export const tutorialSteps: readonly TutorialStep[] = ordered;
 const TOUR_UI: Record<Locale, { skip: string; step: (n: number, total: number) => string; missing: string; focus: string; previous: string; next: string; finish: string; startTitle: string; startText: string }> = {
-  'en-US': { skip: 'Skip tutorial', step: (n, total) => `Step ${n} of ${total}`, missing: 'This control is not available on this screen. You can continue without changing data.', focus: 'Focus control', previous: 'Previous', next: 'Next', finish: 'Finish',
+  'en-US': { skip: 'Skip tutorial', step: (n, total) => `Step ${n} of ${total}`, missing: 'This control is not available on this screen. You can continue without changing data.', focus: 'Go to highlight', previous: 'Previous', next: 'Next', finish: 'Finish',
     startTitle: 'Start here', startText: 'There are no seasons on this device yet. One click on “Import season” downloads a complete season; you can also skip and import later.' },
-  'pt-BR': { skip: 'Pular tutorial', step: (n, total) => `Etapa ${n} de ${total}`, missing: 'Este controle não está disponível nesta tela. Você pode continuar sem alterar os dados.', focus: 'Focar controle', previous: 'Anterior', next: 'Próximo', finish: 'Concluir',
+  'pt-BR': { skip: 'Pular tutorial', step: (n, total) => `Etapa ${n} de ${total}`, missing: 'Este controle não está disponível nesta tela. Você pode continuar sem alterar os dados.', focus: 'Ir até o destaque', previous: 'Anterior', next: 'Próximo', finish: 'Concluir',
     startTitle: 'Comece por aqui', startText: 'Ainda não há temporadas neste dispositivo. Um clique em “Importar temporada” baixa uma temporada completa; você também pode pular e importar depois.' },
 };
 

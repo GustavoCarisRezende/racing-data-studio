@@ -253,7 +253,7 @@ test('container tutorial targets can receive keyboard focus and recover their or
   })));
   try {
     assert.equal(target.getAttribute('tabindex'), '-1');
-    const focus = [...mount.querySelectorAll('button')].find(button => button.textContent === 'Focus control');
+    const focus = [...mount.querySelectorAll('button')].find(button => button.textContent === 'Go to highlight');
     act(() => focus.click());
     assert.ok(document.activeElement === target);
   } finally {
