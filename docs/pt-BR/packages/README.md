@@ -66,6 +66,7 @@ import '@rds/sandbox-react/style.css';
   selection={selectionRequest}    // opcional: padrão latest, escopo local do provider
   presetRequest={request}         // opcional: abre uma análise pronta vinda de outra tela
   initialPresetId="meu-preset"    // opcional: preset de host.presets para a primeira visualização
+  dataRevision={revision}         // opcional: mude quando os dados do provider mudarem
 />
 ```
 
@@ -107,7 +108,9 @@ documentos salvos não mudam.
   `SandboxHostServices.seriesStyle` mapeia os valores agrupados de uma série para uma dica (por
   exemplo, cores das equipes). Ambos são só apresentação.
 - **Props React.** `presetRequest?: { preset, nonce }` pede que o Sandbox abra um preset vindo de
-  outra tela (mude `nonce` para repetir; edições não salvas são substituídas sem perguntar).
+  outra tela (mude `nonce` para repetir; edições não salvas são substituídas sem perguntar). Mude `dataRevision`
+  quando os dados do provider mudarem: o catálogo é relido e o gráfico, os filtros e as edições
+  na tela passam para os dados atuais. Análises fixadas mantêm suas revisões.
   `initialPresetId` escolhe um preset de `host.presets` para a primeira visualização intocada; se
   a primeira consulta dele falhar (por exemplo, por falta de cronologia), o Sandbox volta discretamente ao padrão do dataset.
   `initialSettingsOpen` e `onSettingsOpenChange` controlam o painel de configurações, e

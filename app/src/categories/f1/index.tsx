@@ -73,7 +73,7 @@ function F1Screen({ t, locale, tutorial, section: requested, onSectionChange }: 
       </div></div>
       {section === 'home' && <div id="f1-panel-home" role="tabpanel" aria-labelledby="f1-tab-home"><HomeView t={t} locale={locale} seasons={seasons} year={year} onYearChange={setYear} onNavigate={navigate} onOpenPreset={openPreset} onOpenEvent={openEvent} registerTarget={tutorial?.onTarget} /></div>}
       {analysisMounted && <div id="f1-panel-analysis" role="tabpanel" aria-labelledby="f1-tab-analysis" hidden={section !== 'analysis'}>
-        <section className="f1-sandbox"><Suspense fallback={<p role="status">{t('loading')}</p>}><AnalysisScreen locale={locale} tutorial={tutorial} presetRequest={presetRequest} /></Suspense></section>
+        <section className="f1-sandbox"><Suspense fallback={<p role="status">{t('loading')}</p>}><AnalysisScreen locale={locale} tutorial={tutorial} presetRequest={presetRequest} dataRevision={seasons.revision} /></Suspense></section>
       </div>}
       {section === 'events' && <div id="f1-panel-events" role="tabpanel" aria-labelledby="f1-tab-events" data-tutorial-target="f1-events">
         {seasons.imported.length === 0 ? <div className="f1-card f1-empty"><p>{t('noSeasonsYet')}</p><button type="button" className="f1-primary" onClick={() => navigate('data')}>{t('dataImportTitle')}</button></div> : <>

@@ -74,7 +74,7 @@ Paginated synchronization validates origin, pages, and detectable coverage again
 |---|---|
 | Active | Used for exploration and initial model resolution; may be historical. Activation does not copy data. |
 | Most recently stored | Highest ID; the reference for detecting synchronization regressions even when another snapshot is active. |
-| Model `latest` | Resolves the local active snapshot when opened; the selection is then frozen for queries/facets. |
+| Model `latest` | Resolves the local active snapshot when opened; the selection is then used for queries/facets until the host reports new data. |
 | Legacy analysis `pinned` | Requires original revisions and a compatible transformation; no silent fallback. |
 
 Restoring an earlier snapshot validates and copies its content into a new active snapshot; restoring the already active snapshot may perform no copy. Confirming its own automatic name without a custom name does not write metadata. Deleting an inactive snapshot removes its dependent analyses in the same transaction.

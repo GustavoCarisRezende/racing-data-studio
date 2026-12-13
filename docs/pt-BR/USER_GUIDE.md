@@ -261,8 +261,8 @@ são substituídos. Confira a licença dos dados antes de compartilhar.
 3. **Comparar duas temporadas:** importe as duas → marque-as no chip **Temporada** (ou
    **Configurar → Comparação → Comparar temporadas**) → escolha uma medida.
 4. **Analisar um evento:** **Eventos** → escolha o evento → **Analisar este evento**.
-5. **Voltar a dados anteriores:** **Dados** → escolha a temporada → **Usar esta versão**; reabra a análise
-   para usá-la.
+5. **Voltar a dados anteriores:** **Dados** → escolha a temporada → **Usar esta versão**; a análise aberta
+   já passa a mostrá-la.
 6. **Compartilhar um gráfico:** ajuste-o → **Salvar** → **Exportar** → PNG, fundo claro.
 
 ## Dados locais, backup, reset e privacidade

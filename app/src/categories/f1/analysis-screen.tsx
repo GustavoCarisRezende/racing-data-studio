@@ -23,7 +23,7 @@ const SETTINGS_OPEN_KEY = 'racing-data-studio.analysis-settings-open';
 const readSettingsOpen = () => { try { return globalThis.localStorage?.getItem(SETTINGS_OPEN_KEY) === 'true'; } catch { return false; } };
 const writeSettingsOpen = (open: boolean) => { try { globalThis.localStorage?.setItem(SETTINGS_OPEN_KEY, String(open)); } catch { /* keep it for this session only */ } };
 
-export default function AnalysisScreen({ locale, tutorial, presetRequest }: { locale: Locale; tutorial?: TutorialBridge; presetRequest?: { preset: AnalysisPreset; nonce: number } }) {
+export default function AnalysisScreen({ locale, tutorial, presetRequest, dataRevision }: { locale: Locale; tutorial?: TutorialBridge; presetRequest?: { preset: AnalysisPreset; nonce: number }; dataRevision?: number }) {
   const provider = useMemo(() => createF1AnalysisProvider(
     (revisions) => invoke('f1_analysis_pinned', { revisions }),
     Date.now,
@@ -38,7 +38,7 @@ export default function AnalysisScreen({ locale, tutorial, presetRequest }: { lo
     exportImage: createImageExporter((command, args) => invoke<boolean>(command, args)),
     onDirtyChange: tutorial?.onDirtyChange,
   }), [provider, tutorial?.onDirtyChange]);
-  return <Sandbox provider={provider} store={store} host={host} locale={locale} messages={f1SandboxMessages[locale]} ChartRenderer={EChartsRenderer} chartExporter={exportChartImage} tutorialTargets={onTutorialTarget} presetRequest={presetRequest} initialPresetId="f1-championship"
+  return <Sandbox dataRevision={dataRevision} provider={provider} store={store} host={host} locale={locale} messages={f1SandboxMessages[locale]} ChartRenderer={EChartsRenderer} chartExporter={exportChartImage} tutorialTargets={onTutorialTarget} presetRequest={presetRequest} initialPresetId="f1-championship"
     initialSettingsOpen={readSettingsOpen()} onSettingsOpenChange={(open) => { if (!tutorial?.step) writeSettingsOpen(open); /* trying it during the tour is not a preference */ }}
     onAnalysisChosen={() => { if (tutorial?.step === 'presets') tutorial.onStep('filters'); }} />;
 }

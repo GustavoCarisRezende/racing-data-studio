@@ -39,6 +39,8 @@ export interface SandboxProps {
   presetRequest?: { preset: AnalysisPreset; nonce: number };
   /** Preset (from host.presets) used for the first, untouched view instead of the dataset default. */
   initialPresetId?: string;
+  /** Change it when the provider's data changes: the catalog is read again and the analysis on screen moves to the current data. */
+  dataRevision?: string | number;
   /** Called when the person opens a ready-made or saved analysis (not for the automatic first view). */
   onAnalysisChosen?: () => void;
   /** Whether the settings panel starts open. Default true; the host may remember the person's choice. */
@@ -82,7 +84,7 @@ class ChartBoundary extends Component<{ children: ReactNode; fallback: string; r
 }
 
 /** All I/O is injected. No global state, localStorage, source fetches, or native APIs. */
-export function Sandbox({ provider, store, host, locale: requestedLocale = 'en-US', messages, ChartRenderer, chartExporter, selection = DEFAULT_SELECTION, tutorialTargets, presetRequest, initialPresetId, onAnalysisChosen, initialSettingsOpen = true, onSettingsOpenChange }: SandboxProps) {
+export function Sandbox({ provider, store, host, locale: requestedLocale = 'en-US', messages, ChartRenderer, chartExporter, selection = DEFAULT_SELECTION, tutorialTargets, presetRequest, initialPresetId, onAnalysisChosen, initialSettingsOpen = true, onSettingsOpenChange, dataRevision }: SandboxProps) {
   const analysisChosen = useRef(onAnalysisChosen); analysisChosen.current = onAnalysisChosen;
   const targets = useMemo(() => {
     const ref = (name: string) => (element: HTMLElement | null) => tutorialTargets?.(name, element);
@@ -164,6 +166,32 @@ export function Sandbox({ provider, store, host, locale: requestedLocale = 'en-U
     }).catch(e => { if (!controller.signal.aborted) { setIssue(describeError(tRef.current, e)); setCatalog([]); } });
     return () => controller.abort();
   }, [provider]);
+
+  // New or replaced data keeps the chart, filters and edits on screen: only the data under them changes.
+  const seenRevision = useRef(dataRevision);
+  useEffect(() => {
+    if (seenRevision.current === dataRevision) return;
+    seenRevision.current = dataRevision;
+    const controller = new AbortController();
+    void (async () => {
+      const items = await provider.listDatasets(controller.signal);
+      assertCatalog(items);
+      if (controller.signal.aborted) return;
+      setCatalog(items);
+      const shownSession = sessionRef.current;
+      if (!shownSession) { setIssue(null); if (items[0]) setLoad({ datasetId: items[0].id }); return; }
+      // An analysis pinned to specific revisions keeps them.
+      if (shownSession.saved && !shownSession.model) return;
+      const descriptor = await provider.describeDataset({ datasetId: shownSession.descriptor.id, locale }, controller.signal);
+      assertDataset(descriptor);
+      const resolved = await provider.resolveSelection({ protocolVersion: 1, datasetId: descriptor.id, policy: 'latest', partitionIds: shownSession.partitionIds }, controller.signal);
+      assertSelection(resolved);
+      if (controller.signal.aborted || sameRevisions(shownSession.selection, resolved)) return;
+      setIssue(null);
+      setSession(value => value && value.descriptor.id === descriptor.id && !(value.saved && !value.model) ? { ...value, descriptor, selection: resolved } : value);
+    })().catch(e => { if (!controller.signal.aborted) fail(e); });
+    return () => controller.abort();
+  }, [dataRevision, provider]);
 
   useEffect(() => {
     if (!load) return;
