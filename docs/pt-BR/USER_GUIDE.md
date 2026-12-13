@@ -29,8 +29,7 @@ Consulte o [guia de testes e contribuições](BETA.md) para instalação.
 3. Escolha **Português (Brasil)** ou **English (US)** no cabeçalho. A escolha é lembrada na
    próxima vez que você abrir o app.
 4. O app lembra onde você está: os botões **Voltar** e **Avançar** do navegador/mouse
-   alternam entre as telas. Se você sair da Fórmula 1 com alterações não salvas em uma
-   análise, o app pergunta antes de descartá-las.
+   alternam entre as telas. Sair da Fórmula 1 descarta, sem perguntar, o que você não salvou em uma análise.
 5. O tutorial opcional (14 passos curtos) aparece no primeiro acesso. Use **Pular tutorial**
    para sair; reabra-o pelo menu do cabeçalho (três linhas, ao lado do idioma) em
    **Como usar o app**.
@@ -137,16 +136,15 @@ dispensado e voltar quando os dados mudarem.
 
 O gráfico vem primeiro. Acima dele ficam o título da análise e as ações: **Análises salvas**,
 **Salvar**, **Exportar** e **Configurar** (mostra ou esconde o painel de configurações à
-direita, que começa oculto; o app lembra se você o deixou aberto). Clique no título (ou no lápis) para renomear; o aviso **Alterações ainda não salvas**
-aparece quando algo difere da versão salva.
+direita, que começa oculto; o app lembra se você o deixou aberto). Clique no título (ou no lápis) para renomear. O que você não salvar é descartado sem aviso ao abrir
+outra análise, sair da categoria ou fechar o app.
 
 ### Comece por uma análise pronta
 
 A galeria **Análises** (você pode recolhê-la) oferece: Evolução do campeonato, Ranking de pilotos,
 Ranking de equipes, Pontos por rodada, Largada × ganhos, Posições ganhas, Divisão dos
 pontos, Tabela de pontos, Pontos por piloto e equipe e Acumulado em barras. Elas são fixas: você
-pode ajustar e salvar uma cópia sua, mas não alterar nem excluir as originais. Escolher uma mantém as temporadas selecionadas e redefine os outros filtros;
-se houver alterações não salvas, o app pergunta antes. Quando você abre Análises por conta própria pela primeira
+pode ajustar e salvar uma cópia sua, mas não alterar nem excluir as originais. Escolher uma mantém as temporadas selecionadas e redefine os outros filtros. Quando você abre Análises por conta própria pela primeira
 vez depois de iniciar o app, aparece a **Evolução do campeonato**; se os dados não permitirem (por exemplo, faltam horários das
 sessões), o app começa discretamente pela visualização padrão.
 
@@ -194,7 +192,7 @@ simples e normalmente oferece um botão para corrigir: remover o filtro incompat
 - Ao passar o mouse sobre um gráfico de linha, todas as séries daquela rodada aparecem, da
   melhor para a pior. A legenda também é ordenada por valor; clicar nos itens filtra as séries (nos rankings, a
   legenda lista os pilotos ou equipes do ranking). Os itens ativos ficam destacados, e cliques
-  só na legenda não contam como alteração não salva.
+  só na legenda não mudam a análise salva.
 - Nos rankings com mais de uma temporada, cada piloto ou equipe mantém sua cor: a temporada mais
   recente aparece na cor cheia e as outras ficam mais apagadas (exemplo abaixo).
 - **Largada × ganhos** mostra cada piloto pelo nome: quanto mais à direita, melhor ele larga; acima

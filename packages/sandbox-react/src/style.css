@@ -36,7 +36,6 @@
 .rds-sandbox .rds-sb-header .rds-sb-title input:hover:not(:disabled) { border-color:#3c4858; }
 .rds-sandbox .rds-sb-header .rds-sb-title input:focus { border-color:#7d8ba1; background:#121a23; }
 .rds-sandbox .rds-sb-header .rds-sb-title-edit { flex:none; min-height:30px; padding:4px 7px; background:transparent; border-color:transparent; }
-.rds-sb-unsaved { flex:none; padding:2px 8px; border-radius:20px; background:#3b2f12; color:#ffd780; font-size:11px; white-space:nowrap; }
 .rds-sb-actions { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
 .rds-sandbox .rds-sb-primary:not(:disabled) { background:var(--sb-accent); border-color:var(--sb-accent); color:#fff; }
 .rds-sandbox .rds-sb-primary:hover:not(:disabled) { background:#d81f47; }

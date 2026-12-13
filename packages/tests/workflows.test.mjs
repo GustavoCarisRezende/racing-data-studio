@@ -47,14 +47,12 @@ test('save modal traps keyboard focus, Escape cancels without mutation, and rest
     await click('Save'); await click('Confirm');
     await click('Bar'); await click('Saved analyses');
     await act(async () => document.querySelector('.rds-sb-model-open').click()); await settle();
-    assert.ok(document.querySelector('[role=alertdialog]'));
-    assert.ok(document.querySelector('.rds-sb-layout').hasAttribute('inert'));
-    await click('Cancel');
-    assert.equal([...document.querySelectorAll('.rds-sb-chart-types button')].find(b => b.textContent === 'Bar').getAttribute('aria-pressed'), 'true');
+    assert.ok(!document.querySelector('[role=alertdialog]'), 'opening a saved analysis replaces the edit without asking');
+    assert.equal([...document.querySelectorAll('.rds-sb-chart-types button')].find(b => b.textContent === 'Bar').getAttribute('aria-pressed'), 'false');
     await click('Saved analyses');
     await act(async () => document.querySelector('button[aria-label^="Delete analysis:"]').click()); await settle();
     assert.ok(document.querySelector('[role=alertdialog]')); await click('Cancel');
-    assert.equal((await store.models.list()).length, 1);
+    assert.equal((await store.models.list()).length, 1, 'deleting still asks first');
   } finally { await app.close(); }
 });
 

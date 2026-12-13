@@ -60,7 +60,7 @@ dispensa fica salva localmente (com a versão 2 do tutorial), separada das anál
 salvas. Quem concluiu o tour anterior, de 26 passos, vê o novo uma vez.
 
 **Como usar o app**, no menu hambúrguer à direita do idioma no cabeçalho,
-reinicia o guia. Alterações não salvas exigem confirmação antes do reinício.
+reinicia o guia, descartando edições não salvas.
 Quando já existem temporadas importadas, nenhuma nova importação é exigida.
 Sem dados, o guia sugere importar uma temporada: a importação depende de uma ação
 explícita, e o guia só avança após o sucesso. Uma falha permite repetir a operação
@@ -155,9 +155,8 @@ não uma versão histórica ativada pelo usuário.
 O painel **Análises salvas** abre uma análise ao clicar no cartão e permite excluir
 registros atuais e análises legadas, com revisão otimista para evitar excluir uma
 versão alterada por outra operação. “Nova análise em branco” inicia uma configuração
-desvinculada; alterações não salvas exigem confirmação. O nome é editado direto no
-título no topo da tela de Análises (ou pelo ícone de lápis) e persistido ao salvar;
-o aviso de alterações não salvas aparece ao lado. Não há modos Visualizar/Editar
+desvinculada; edições não salvas são substituídas sem perguntar. O nome é editado direto no
+título no topo da tela de Análises (ou pelo ícone de lápis) e persistido ao salvar. Não há modos Visualizar/Editar
 separados: **Configurar** mostra ou esconde o painel de configurações.
 
 Os instantes das operações do sistema são exibidos no fuso local do usuário,

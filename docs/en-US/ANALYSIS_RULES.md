@@ -31,8 +31,7 @@ query. The packages know nothing about F1 sessions.
 
 ## Legends and colors
 
-- Clicking the legend filters by ID, never by displayed name, and keeps seasons and sessions. It does
-  not count as an unsaved change. Up to 1,000 items are listed.
+- Clicking the legend filters by ID, never by displayed name, and keeps seasons and sessions. It does not count as a change to the saved analysis. Up to 1,000 items are listed.
 - Colors and line styles stay the same while filtering, on screen and in exports.
 - **One legend entry per item** joins the seasons of a driver or team into one entry
   (`visualization.unifyLegends`; absent means on). It changes only the legend.

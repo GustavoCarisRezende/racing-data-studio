@@ -81,7 +81,7 @@ stored documents are unchanged.
   maps a series' grouped dimension values to a hint (e.g. team colors). Both are presentation
   only.
 - **React props.** `presetRequest?: { preset, nonce }` asks the Sandbox to open a preset from
-  another screen (change `nonce` to repeat; unsaved changes are confirmed first).
+  another screen (change `nonce` to repeat; unsaved edits are replaced without asking).
   `initialPresetId` picks a preset from `host.presets` for the first, untouched view; if it
   first query fails (for example, missing chronology), the Sandbox silently falls back to the dataset default.
   `initialSettingsOpen` and `onSettingsOpenChange` control the settings panel, and
@@ -131,11 +131,11 @@ stored documents are unchanged.
 - Keyboard-selectable/reorderable columns and exact decimal sorting before pagination. `table.version: 1` configuration persists in v2/v3 models, never v1.
 - The UI exports tables as a UTF-8 CSV (plus an optional JSON details manifest when `host.supportsExportManifest` is set); charts can be exported as PNG or SVG with a light, dark or transparent background through the injected service.
 - PT-BR and en-US; translatable metadata, exact decimal formatting, dates without time-zone shifts, and native keyboard controls. Switching language does not clear the analysis.
-- Chart-first layout: header with editable title, unsaved badge and Saved analyses / Save / Export / Settings actions; optional ready-made gallery; filter chips that open as popovers plus a More filters dialog. The settings panel (What to show, Calculation, Comparison, Appearance) sits beside the result in containers ≥900px and below it otherwise; Settings toggles it. There are no separate View/Edit modes.
+- Chart-first layout: header with editable title and Saved analyses / Save / Export / Settings actions; optional ready-made gallery; filter chips that open as popovers plus a More filters dialog. The settings panel (What to show, Calculation, Comparison, Appearance) sits beside the result in containers ≥900px and below it otherwise; Settings toggles it. There are no separate View/Edit modes.
 - Primary selection and dataset views through `presentation`; while a new query runs, the previous result stays visible, dimmed. Errors are plain-language messages with at most one fixing action.
 - Five chart-type buttons above the result without a duplicate type selector. Persisted default/user models share one manager; missing defaults are restored only through an explicit action/host capability, with an updated list.
 - Calculated measures use `RunningSumProfile.measureLabel` in the same metric selector without exposing a technical profile editor or reinterpreting old documents.
-- Unsaved-change warning and modal confirmation when replacing edits/deleting models; `host.onDirtyChange` remains available to the shell.
+- Edits are replaced without prompts or badges; only deleting a saved analysis asks for confirmation. `host.onDirtyChange` tells the shell whether there are unsaved edits.
 - Entity names through `labelField`; codes translated through `valueLabels`; identities remain stable in filters and queries.
 - AbortSignals, stale-response disposal, query/facet debounce, cell limits, and renderer/ResizeObserver cleanup on unmount.
 

@@ -107,7 +107,7 @@ documentos salvos não mudam.
   `SandboxHostServices.seriesStyle` mapeia os valores agrupados de uma série para uma dica (por
   exemplo, cores das equipes). Ambos são só apresentação.
 - **Props React.** `presetRequest?: { preset, nonce }` pede que o Sandbox abra um preset vindo de
-  outra tela (mude `nonce` para repetir; alterações não salvas são confirmadas antes).
+  outra tela (mude `nonce` para repetir; edições não salvas são substituídas sem perguntar).
   `initialPresetId` escolhe um preset de `host.presets` para a primeira visualização intocada; se
   a primeira consulta dele falhar (por exemplo, por falta de cronologia), o Sandbox volta discretamente ao padrão do dataset.
   `initialSettingsOpen` e `onSettingsOpenChange` controlam o painel de configurações, e
@@ -176,8 +176,7 @@ documentos salvos não mudam.
   como PNG ou SVG, com fundo claro, escuro ou transparente, pelo serviço injetado.
 - PT-BR e en-US; metadata traduzível, formatação exata de decimais, datas sem desvio
   de fuso e controles nativos por teclado. Trocar idioma não limpa a análise.
-- Layout com o gráfico em primeiro lugar: cabeçalho com título editável, aviso de
-  alterações não salvas e ações Análises salvas / Salvar / Exportar / Configurar;
+- Layout com o gráfico em primeiro lugar: cabeçalho com título editável e ações Análises salvas / Salvar / Exportar / Configurar;
   galeria opcional de análises prontas; chips de filtro que abrem como popovers e o
   diálogo Mais filtros. O painel de configurações (O que mostrar, Cálculo, Comparação,
   Aparência) fica ao lado do resultado em containers ≥900px e abaixo dele nos demais;
@@ -190,8 +189,8 @@ documentos salvos não mudam.
   padrões ausentes só por ação explícita/capacidade do host e com lista atualizada.
 - Medidas calculadas usam `RunningSumProfile.measureLabel` no mesmo seletor de
   métricas, sem expor um editor técnico de perfis nem reinterpretar documentos antigos.
-- Aviso de alterações não salvas e confirmação modal ao substituir a edição/excluir
-  modelos; `host.onDirtyChange` continua disponível para o shell.
+- Edições são substituídas sem avisos nem perguntas; só excluir uma análise salva pede
+  confirmação. `host.onDirtyChange` informa ao shell se há edições não salvas.
 - Nomes de entidades via `labelField`; códigos traduzidos por `valueLabels`;
   identidades permanecem estáveis nos filtros e consultas.
 - AbortSignals, descarte de respostas antigas, debounce de queries/facetas,

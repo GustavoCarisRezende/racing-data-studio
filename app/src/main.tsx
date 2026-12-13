@@ -9,7 +9,6 @@ import background from './assets/header-background.svg';
 import categoryMark from './assets/category-mark.svg';
 import { initialTutorialState, readTutorialStatus, tutorialReducer, tutorialStorage, writeTutorialStatus, type TutorialStep } from './onboarding';
 import { nextTutorialStep, OnboardingTour } from './onboarding-tour';
-import { RestartConfirmation } from './restart-confirmation';
 import { UpdateDialog } from './update-dialog';
 import { ZoomControls } from './zoom-controls';
 import { compactCategoryViewport } from './viewport-layout';
@@ -48,8 +47,6 @@ export function App() {
   const [tutorial, dispatchTutorial] = useReducer(tutorialReducer, initialTutorialState);
   const [dirty, setDirty] = useState(false);
   const [hasLocalSnapshots, setHasLocalSnapshots] = useState(false);
-  const [confirmRestart, setConfirmRestart] = useState(false);
-  const [pendingNavigation, setPendingNavigation] = useState<(() => void) | null>(null);
   const [resetDialogOpen, setResetDialogOpen] = useState(false);
   const [resetBusy, setResetBusy] = useState(false);
   const [resetError, setResetError] = useState(false);
@@ -129,29 +126,10 @@ export function App() {
   }, []);
   const setTutorialStep = useCallback((step: string) => dispatchTutorial({ type: 'advance', step: step as TutorialStep }), []);
   const restartTour = () => { setActiveId(null); setQuery(''); setDirty(false); setHasLocalSnapshots(false); dispatchTutorial({ type: 'start' }); };
-  const beginRestart = () => {
-    if (dirty) setConfirmRestart(true);
-    else restartTour();
-  };
-  const confirmRestartTour = () => { setConfirmRestart(false); restartTour(); };
-  const confirmNavigation = (proceed: () => void) => {
-    if (dirty) setPendingNavigation(() => proceed);
-    else proceed();
-  };
   const leaveCategory = () => { setActiveId(null); setDirty(false); setHasLocalSnapshots(false); };
-  const dirtyRef = useRef(dirty); dirtyRef.current = dirty;
-  // Browser/mouse back and forward follow the URL; leaving unsaved work still asks first.
+  // Browser/mouse back and forward follow the URL.
   useEffect(() => {
-    const onPop = () => {
-      const next = parseRoute(window.location.hash);
-      const previous = routeRef.current;
-      if (dirtyRef.current && next.category !== previous.category) {
-        try { window.history.pushState(null, '', routeHash(previous)); } catch { /* ignore */ }
-        setPendingNavigation(() => () => { setDirty(false); setRoute(next); });
-        return;
-      }
-      setRouteState(next);
-    };
+    const onPop = () => setRouteState(parseRoute(window.location.hash));
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
   }, []);
@@ -181,7 +159,7 @@ export function App() {
   // Going back re-opens the screen the previous step explains.
   const backTutorial = (step: TutorialStep) => {
     if (step === 'category') {
-      confirmNavigation(() => { leaveCategory(); dispatchTutorial({ type: 'back', step }); }); return;
+      leaveCategory(); dispatchTutorial({ type: 'back', step }); return;
     }
     const tab = ({ home: 'f1-home-tab', 'data-tab': 'f1-home-tab', 'data-content': 'f1-data-tab', 'events-tab': 'f1-data-tab', 'events-content': 'f1-events-tab', 'analysis-tab': 'f1-events-tab',
       presets: 'f1-analysis-tab', filters: 'f1-analysis-tab', 'chart-types': 'f1-analysis-tab', 'config-toggle': 'f1-analysis-tab', save: 'f1-analysis-tab' } as Partial<Record<TutorialStep, string>>)[step];
@@ -227,7 +205,7 @@ export function App() {
         <div className="tutorial-menu-options">
           <ZoomControls locale={locale} onZoomChange={onZoomChange} />
           <hr />
-          <button type="button" onClick={(event) => { event.currentTarget.closest('details')?.removeAttribute('open'); beginRestart(); }}>{t('howToUse')}</button>
+          <button type="button" onClick={(event) => { event.currentTarget.closest('details')?.removeAttribute('open'); restartTour(); }}>{t('howToUse')}</button>
           <button type="button" disabled={!desktop} onClick={(event) => {
             event.currentTarget.closest('details')?.removeAttribute('open'); setUpdatesOpen(true);
           }}>{t('checkUpdates')}</button>
@@ -244,7 +222,7 @@ export function App() {
     <main className="main">
       <img className="background-art" src={background} alt="" aria-hidden="true" />
       {resetStatus && <div className="content" role="alert">{t(resetStatus === 'rolledBack' ? 'resetRolledBack' : 'resetCleanupPending')} <button type="button" onClick={() => setResetStatus(null)}>{t('close')}</button></div>}
-      <div className="content">{active ? <div className="module-screen"><button className="back" type="button" onClick={() => confirmNavigation(leaveCategory)}>{t('back')}</button><active.Screen t={t} locale={locale} confirmNavigation={confirmNavigation} section={route.section} onSectionChange={(section) => setRoute({ category: active.id, section })} tutorial={{ step: tutorial.step, onStep: setTutorialStep, onTarget: registerTutorialTarget, onDirtyChange: setDirty, onLocalSnapshotsChange: setHasLocalSnapshots, hasLocalSnapshots }} /></div> : <>
+      <div className="content">{active ? <div className="module-screen"><button className="back" type="button" onClick={leaveCategory}>{t('back')}</button><active.Screen t={t} locale={locale} section={route.section} onSectionChange={(section) => setRoute({ category: active.id, section })} tutorial={{ step: tutorial.step, onStep: setTutorialStep, onTarget: registerTutorialTarget, onDirtyChange: setDirty, onLocalSnapshotsChange: setHasLocalSnapshots, hasLocalSnapshots }} /></div> : <>
         <section className="intro" aria-labelledby="categories-heading">
           <img className="intro-mark" src={categoryMark} alt="" aria-hidden="true" />
           <div className="intro-copy"><h1 id="categories-heading">{t('intro')}</h1><p>{t('subtitle')}</p></div>
@@ -274,12 +252,6 @@ export function App() {
     {shellError && <p className="shell-error" role="alert">{shellError}</p>}
     <OnboardingTour state={tutorial} locale={locale} dispatch={dispatchTutorial} targetElement={tutorialTarget} hasLocalSnapshots={hasLocalSnapshots} onMissingTarget={continueWithoutTarget} onBack={backTutorial} />
     <dialog ref={dialogRef} aria-labelledby="about-title"><h2 id="about-title">{t('title')}</h2><h3>{t('aboutPurpose')}</h3><p>{t('aboutPurposeText')}</p><h3>{t('aboutStart')}</h3><p>{t('aboutStartText')}</p><h3>{t('aboutData')}</h3><p>{t('aboutDataText')}</p><h3>{t('aboutContribute')}</h3><p>{t('aboutContributeText')}</p><h3>{t('aboutLicenses')}</h3><p>{t('aboutLicensesText')}</p><div className="dialog-actions"><button type="button" className="dialog-cancel" onClick={() => dialogRef.current?.close()}>{t('close')}</button></div></dialog>
-    <RestartConfirmation open={confirmRestart || pendingNavigation !== null} locale={locale} navigation={pendingNavigation !== null}
-      onCancel={() => { setPendingNavigation(null); setConfirmRestart(false); }}
-      onConfirm={() => {
-        if (pendingNavigation) { setPendingNavigation(null); pendingNavigation(); }
-        else confirmRestartTour();
-      }} />
     <dialog ref={resetDialogRef} className="reset-dialog" aria-modal="true" aria-labelledby="reset-title" aria-describedby="reset-description" onCancel={(event) => { event.preventDefault(); cancelReset(); }}>
       <h2 id="reset-title">{t('resetSettings')}</h2>
       <p id="reset-description">{t('resetWarning')}</p>

@@ -31,8 +31,7 @@ pacotes não conhecem as sessões da F1.
 
 ## Legendas e cores
 
-- Clicar na legenda filtra pelo ID, nunca pelo nome exibido, e mantém temporadas e sessões. Não conta
-  como alteração não salva. Até 1.000 itens são listados.
+- Clicar na legenda filtra pelo ID, nunca pelo nome exibido, e mantém temporadas e sessões. Não conta como mudança na análise salva. Até 1.000 itens são listados.
 - Cores e estilos de linha não mudam durante a filtragem, na tela e nas exportações.
 - **Uma entrada de legenda por item** junta as temporadas de um piloto ou equipe em uma entrada
   (`visualization.unifyLegends`; ausente significa ligado). Muda só a legenda.

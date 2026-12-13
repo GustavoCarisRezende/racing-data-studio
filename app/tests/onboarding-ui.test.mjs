@@ -9,12 +9,11 @@ import { tutorialReducer } from '../src/onboarding.ts';
 const requireFromPackages = createRequire(new URL('../../packages/package.json', import.meta.url));
 const { JSDOM } = requireFromPackages('jsdom');
 const appRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-let vite, React, act, createRoot, OnboardingTour, RestartConfirmation, F1, dom;
+let vite, React, act, createRoot, OnboardingTour, F1, dom;
 
 before(async () => {
   vite = await createServer({ configFile: path.join(appRoot, 'vite.config.ts'), server: { middlewareMode: true }, appType: 'custom' });
   ({ OnboardingTour } = await vite.ssrLoadModule('/src/onboarding-tour.tsx'));
-  ({ RestartConfirmation } = await vite.ssrLoadModule('/src/restart-confirmation.tsx'));
   ({ f1: F1 } = await vite.ssrLoadModule('/src/categories/f1/index.tsx'));
   dom = new JSDOM('<!doctype html><html><body><main id="root"></main></body></html>', { url: 'http://localhost/', pretendToBeVisual: true });
   for (const name of ['window', 'document', 'Node', 'Element', 'HTMLElement', 'HTMLDialogElement', 'MutationObserver', 'Event', 'MouseEvent', 'KeyboardEvent', 'navigator']) {
@@ -318,34 +317,5 @@ test('a missing tutorial target centers an explanatory continue action instead o
     const next = [...mount.querySelectorAll('.tutorial-actions button:not(:disabled)')].at(-1);
     act(() => next.dispatchEvent(new MouseEvent('click', { bubbles: true })));
     assert.match(mount.querySelector('#tutorial-title').textContent, /Import only when you choose/);
-  } finally { act(() => root.unmount()); }
-});
-
-test('restart confirmation exposes Restart before Cancel in DOM and invokes the selected action', () => {
-  const mount = document.querySelector('#root');
-  mount.replaceChildren();
-  const root = createRoot(mount);
-  const calls = [];
-  function Harness() {
-    const [open, setOpen] = React.useState(true);
-    return React.createElement(React.Fragment, null,
-      React.createElement('button', { type: 'button', id: 'reopen', onClick: () => setOpen(true) }, 'Reopen'),
-      React.createElement(RestartConfirmation, {
-        open, locale: 'pt-BR',
-        onCancel: () => { calls.push('cancel'); setOpen(false); },
-        onConfirm: () => { calls.push('restart'); setOpen(false); },
-      }));
-  }
-  act(() => root.render(React.createElement(Harness)));
-  try {
-    const buttons = [...mount.querySelectorAll('.restart-dialog button')];
-    assert.deepEqual(buttons.map((button) => button.textContent), ['Cancelar', 'Reiniciar tour']);
-    act(() => buttons[0].dispatchEvent(new MouseEvent('click', { bubbles: true })));
-    assert.deepEqual(calls, ['cancel']);
-    assert.equal(mount.querySelector('.restart-dialog').open, false);
-    act(() => mount.querySelector('#reopen').dispatchEvent(new MouseEvent('click', { bubbles: true })));
-    const restart = [...mount.querySelectorAll('.restart-dialog button')][1];
-    act(() => restart.dispatchEvent(new MouseEvent('click', { bubbles: true })));
-    assert.deepEqual(calls, ['cancel', 'restart']);
   } finally { act(() => root.unmount()); }
 });

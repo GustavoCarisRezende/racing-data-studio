@@ -118,7 +118,7 @@ export function Sandbox({ provider, store, host, locale: requestedLocale = 'en-U
   const legendFieldId = legendFieldFor(session?.descriptor, session?.visualization)?.id;
   const signature = session && legendView && legendFieldId ? editableKey(session.descriptor.id, title, session.visualization, [...session.filters.filter(f => f.fieldId !== legendFieldId), ...baselineFilters.filter(f => f.fieldId === legendFieldId)]) : rawSignature;
   const dirty = Boolean(signature && baseline && signature !== baseline);
-  const [confirmation, setConfirmation] = useState<{ kind: 'discardChanges' | 'deleteModel'; title: string; resolve: (ok: boolean) => void } | null>(null);
+  const [confirmation, setConfirmation] = useState<{ kind: 'deleteModel'; title: string; resolve: (ok: boolean) => void } | null>(null);
   const [saveDialog, setSaveDialog] = useState<SaveChoices | null>(null);
   const [modelsDialog, setModelsDialog] = useState(false);
   const [filtersDialog, setFiltersDialog] = useState(false);
@@ -144,14 +144,9 @@ export function Sandbox({ provider, store, host, locale: requestedLocale = 'en-U
   const initialFallback = useRef<{ from: Session; to: Session; title: string; baseline: string } | null>(null);
   const fail = (error: unknown, chart = false) => setIssue(describeError(tRef.current, error, { descriptor: sessionRef.current?.descriptor, locale, chart }));
   useEffect(() => { host?.onDirtyChange?.(dirty); }, [dirty, host]);
-  useEffect(() => {
-    const beforeUnload = (event: BeforeUnloadEvent) => { if (dirty) { event.preventDefault(); event.returnValue = ''; } };
-    window.addEventListener('beforeunload', beforeUnload);
-    return () => window.removeEventListener('beforeunload', beforeUnload);
-  }, [dirty]);
   useEffect(() => () => { confirmationRef.current?.resolve(false); }, []);
   useEffect(() => () => { host?.onDirtyChange?.(false); }, [host]);
-  async function confirmAction(kind: 'discardChanges' | 'deleteModel', detail: string) {
+  async function confirmAction(kind: 'deleteModel', detail: string) {
     const controller = new AbortController(); operation.current?.abort(); operation.current = controller;
     try {
       const ok = await new Promise<boolean>(resolve => setConfirmation({ kind, title: detail, resolve }));
@@ -159,7 +154,6 @@ export function Sandbox({ provider, store, host, locale: requestedLocale = 'en-U
     } catch (e) { if (!controller.signal.aborted) fail(e); return false; }
     finally { if (operation.current === controller) operation.current = null; }
   }
-  async function requestLoad(next: LoadRequest) { if (!dirty || await confirmAction('discardChanges', title)) setLoad(next); }
 
   useEffect(() => {
     const controller = new AbortController();
@@ -421,12 +415,11 @@ export function Sandbox({ provider, store, host, locale: requestedLocale = 'en-U
     if (action.kind === 'removeFilter') applyFilters(session.filters.filter(f => f.fieldId !== action.fieldId));
     else if (action.kind === 'useTable') update({ kind: 'table' });
     else if (action.kind === 'removeCumulative') { if (session.visualization.calculation) chooseCalculation(''); else update({ runningSum: false }); }
-    else void requestLoad({ datasetId: session.descriptor.id });
+    else setLoad({ datasetId: session.descriptor.id });
   }
   async function startPreset(preset: AnalysisPreset, quiet = false) {
     const current = sessionRef.current;
     if (!current || working) return;
-    if (!quiet && dirty && !await confirmAction('discardChanges', title)) return;
     const base = sessionRef.current ?? current;
     const next = applyPreset(base.descriptor, preset, base.filters);
     if (!next) { setIssue({ message: t('presetUnavailable') }); return; }
@@ -456,7 +449,7 @@ export function Sandbox({ provider, store, host, locale: requestedLocale = 'en-U
   async function restore(model = false, selectedModelId?: string) {
     const target = model ? modelStore : store;
     const id = selectedModelId ?? (model ? modelId : savedId);
-    if (!target || !id || (dirty && !await confirmAction('discardChanges', title))) return;
+    if (!target || !id) return;
     const controller = new AbortController(); operation.current?.abort(); operation.current = controller;
     setWorking(true); setIssue(null);
     try {
@@ -544,7 +537,7 @@ export function Sandbox({ provider, store, host, locale: requestedLocale = 'en-U
   return <section className="rds-sandbox" aria-label={t('sandbox')} aria-busy={busy} lang={locale}>
     {confirmation && <ConfirmDialog t={t} kind={confirmation.kind} detail={confirmation.title} onAnswer={ok => { confirmation.resolve(ok); setConfirmation(null); }} />}
     {saveDialog && <SaveDialog t={t} uid={uid} currentTitle={session?.model?.title} value={saveDialog} onChange={setSaveDialog} onCancel={() => setSaveDialog(null)} onConfirm={() => { const choice = saveDialog; setSaveDialog(null); void saveModel(choice.asNew, choice.asNew ? choice.name : title, choice.saveFilters, choice.saveDataSelection); }} />}
-    {modelsDialog && <Modal variant="models" label={t('models')} onClose={() => setModelsDialog(false)}><ModelManager t={t} locale={locale} defaultModelIds={host?.defaultModelIds} onClose={() => setModelsDialog(false)} items={[...modelList, ...savedList.map(item => ({ ...item, id: `legacy:${item.id}` }))]} onOpen={id => { setModelsDialog(false); void restore(!id.startsWith('legacy:'), id.startsWith('legacy:') ? id.slice(7) : id); }} onDelete={id => { setModelsDialog(false); void deleteModel(id); }} onRefresh={() => setStoreRevision(n => n + 1)} onRestoreDefaults={host?.restoreDefaultModels ? () => void restoreDefaults() : undefined} onNew={() => { setModelsDialog(false); void (async () => { if (!d) { setModelsDialog(true); return; } if (dirty && !await confirmAction('discardChanges', title)) { setModelsDialog(true); return; } setLoad({ datasetId: d.id }); })(); }} canDeleteLegacy={Boolean(store?.delete)} disabled={working || loading} loading={modelsLoading} error={modelListError} activeId={session?.model?.id ?? (session?.saved ? `legacy:${session.saved.id}` : undefined)} /></Modal>}
+    {modelsDialog && <Modal variant="models" label={t('models')} onClose={() => setModelsDialog(false)}><ModelManager t={t} locale={locale} defaultModelIds={host?.defaultModelIds} onClose={() => setModelsDialog(false)} items={[...modelList, ...savedList.map(item => ({ ...item, id: `legacy:${item.id}` }))]} onOpen={id => { setModelsDialog(false); void restore(!id.startsWith('legacy:'), id.startsWith('legacy:') ? id.slice(7) : id); }} onDelete={id => { setModelsDialog(false); void deleteModel(id); }} onRefresh={() => setStoreRevision(n => n + 1)} onRestoreDefaults={host?.restoreDefaultModels ? () => void restoreDefaults() : undefined} onNew={() => { setModelsDialog(false); if (!d) { setModelsDialog(true); return; } setLoad({ datasetId: d.id }); }} canDeleteLegacy={Boolean(store?.delete)} disabled={working || loading} loading={modelsLoading} error={modelListError} activeId={session?.model?.id ?? (session?.saved ? `legacy:${session.saved.id}` : undefined)} /></Modal>}
     {filtersDialog && session && <Modal label={t('advancedFilters')} variant="filters" onClose={() => setFiltersDialog(false)}><FilterEditor key={session.descriptor.id} descriptor={session.descriptor} selection={session.selection} provider={provider} filters={session.filters} onChange={applyFilters} locale={locale} t={t} /><div className="rds-sb-dialog-actions"><button type="button" className="rds-sb-cancel" onClick={() => setFiltersDialog(false)}>{t('close')}</button></div></Modal>}
     {exportDialog && <ImageExportDialog t={t} pie={v?.kind === 'pie'} value={imageChoices} onChange={setImageChoices} disabled={working} onCancel={() => setExportDialog(false)} onExport={() => { setExportDialog(false); void exportImage(); }} />}
     {tableExportDialog && <TableExportDialog t={t} manifest={includeManifest} onManifest={setIncludeManifest} onCancel={() => setTableExportDialog(false)} onExport={() => { setTableExportDialog(false); void exportCsv(includeManifest); }} />}
@@ -554,7 +547,6 @@ export function Sandbox({ provider, store, host, locale: requestedLocale = 'en-U
         <div ref={targets.title} className="rds-sb-title-row">
           <label className="rds-sb-title"><span className="rds-sb-sr">{t('title')}</span><input ref={titleInput} maxLength={Math.max(30, title.length)} value={title} disabled={!session || working} onChange={e => { const next = e.target.value; if (next.length <= 30 || next.length < title.length) { setTitle(next); setNotice(''); } }} /></label>
           <button type="button" className="rds-sb-title-edit" aria-label={t('rename')} title={t('rename')} disabled={!session || working} onClick={() => { titleInput.current?.focus(); titleInput.current?.select(); }}><Icon name="edit" /></button>
-          {dirty && <span className="rds-sb-unsaved" role="status">{t('unsaved')}</span>}
         </div>
         <div className="rds-sb-actions">
           {store && <button ref={targets.models} className="rds-sb-models-button" type="button" onClick={() => setModelsDialog(true)}><Icon name="models" />{t('models')}</button>}
@@ -568,7 +560,7 @@ export function Sandbox({ provider, store, host, locale: requestedLocale = 'en-U
       </header>
       {presets.length > 0 && Boolean(catalog?.length) && <PresetGallery presets={presets} saved={galleryItems} onOpenSaved={id => void restore(!id.startsWith('legacy:'), id.startsWith('legacy:') ? id.slice(7) : id)} activeSavedId={session?.model?.id ?? (session?.saved ? `legacy:${session.saved.id}` : undefined)} locale={locale} t={t} open={galleryOpen} onToggle={setGalleryOpen} onApply={preset => void startPreset(preset)} activeId={activePreset} disabled={working || loading} targetRef={targets.presets} />}
       <div ref={targets.filters} className="rds-sb-filterbar" role="group" aria-label={t('filters')}>
-        {catalog === null ? <p role="status">{t('loading')}</p> : catalog.length === 0 ? <p className="rds-sb-empty">{t('empty')}</p> : catalog.length > 1 ? <label className="rds-sb-inline-select">{t('dataset')}<select disabled={working || loading} value={load?.datasetId ?? ''} onChange={e => void requestLoad({ datasetId: e.target.value })}>{catalog.map(item => <option key={item.id} value={item.id}>{localize(item.label, locale)}</option>)}</select></label> : null}
+        {catalog === null ? <p role="status">{t('loading')}</p> : catalog.length === 0 ? <p className="rds-sb-empty">{t('empty')}</p> : catalog.length > 1 ? <label className="rds-sb-inline-select">{t('dataset')}<select disabled={working || loading} value={load?.datasetId ?? ''} onChange={e => void setLoad({ datasetId: e.target.value })}>{catalog.map(item => <option key={item.id} value={item.id}>{localize(item.label, locale)}</option>)}</select></label> : null}
         {primaryField && provider.facet && !d?.capabilities.multiSelection && <div ref={targets.seasons} className="rds-sb-scope"><label className="rds-sb-inline-select">{localize(primaryField.label, locale)}<select disabled={working || scopes.loading || !scopeOptions.length} value={primaryValues.length ? JSON.stringify(primaryValues[0]) : ''} onChange={e => changeScope(e.target.value)}>{!primaryValues.length && <option value="">{t(primaryFilter ? 'advancedFilters' : 'all')}</option>}{primaryValues.length > 0 && !scopeOptions.some(item => item.value === primaryValues[0]) && <option value={JSON.stringify(primaryValues[0])}>{fieldValueLabel(primaryField, primaryValues[0]!, locale)}</option>}{scopeOptions.map(item => <option key={JSON.stringify(item.value)} value={JSON.stringify(item.value)}>{fieldValueLabel(primaryField, item.value, locale, item.label)}</option>)}</select></label>{scopes.page?.nextCursor && <button type="button" disabled={scopes.loading || scopeOptions.length >= 1000} onClick={scopes.more}>{t('more')}</button>}{scopes.error && <p role="alert">{t('error')}</p>}</div>}
         {session && <>
           <QuickFilters descriptor={session.descriptor} selection={session.selection} provider={provider} filters={session.filters} onChange={applyFilters} locale={locale} t={t} expanded={expandedFilter} onExpand={setExpandedFilter} disabled={working} primaryTarget={targets.seasons} />

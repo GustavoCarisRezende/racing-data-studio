@@ -29,8 +29,7 @@ See the [testing and contribution guide](BETA.md) for installation.
 3. Choose **Português (Brasil)** or **English (US)** in the header. The choice is remembered
    the next time you open the app.
 4. The app remembers where you are: the browser/mouse **Back** and **Forward** buttons move
-   between screens. If you leave Formula 1 with unsaved changes in an analysis, the app asks
-   before discarding them.
+   between screens. Leaving Formula 1 discards, without asking, whatever you have not saved in an analysis.
 5. The optional tutorial (14 short steps) appears on first use. Use **Skip tutorial** to
    leave it; reopen it from the header menu (three lines, next to the language) with
    **How to use the app**.
@@ -132,16 +131,15 @@ dismissed and may reappear when the data changes.
 
 The chart comes first. Above it are the analysis title and the actions:
 **Saved analyses**, **Save**, **Export** and **Settings** (shows or hides the settings panel on
-the right, which starts hidden; the app remembers if you leave it open). Click the title (or the pencil) to rename; a **Changes not yet saved** badge appears
-when something differs from the saved version.
+the right, which starts hidden; the app remembers if you leave it open). Click the title (or the pencil) to rename. Whatever you do not save is discarded without
+warning when you open another analysis, leave the category or close the app.
 
 ### Start from a ready-made analysis
 
 The **Analyses** gallery (you can collapse it) offers: Championship battle, Driver ranking,
 Team ranking, Points per round, Grid vs gains, Positions gained, Share of points, Points
 table, Points by driver and team, and Cumulative in bars. They are fixed: you can adjust one and
-save your own copy, but not change or delete the originals. Choosing one keeps the selected seasons and resets the other filters; if you have
-unsaved changes, the app asks first. When you open Analyses on your own for the first time after
+save your own copy, but not change or delete the originals. Choosing one keeps the selected seasons and resets the other filters. When you open Analyses on your own for the first time after
 starting the app, **Championship battle** appears; if your data cannot support it (for example, session times are missing), the
 app quietly starts from the default view instead.
 
@@ -187,7 +185,7 @@ total** or **Start a new analysis**.
 - Hovering a line chart lists every series at that round, best first. The legend is also
   ordered by value; clicking legend items filters series (in rankings, the legend lists the
   ranked drivers or teams). The active items are highlighted, and legend clicks alone do not
-  count as unsaved changes.
+  change the saved analysis.
 - In rankings with more than one season, each driver or team keeps its color: the most recent
   season is shown in full color and the others look faded (example below).
 - **Grid vs gains** shows each driver by name: further right means a better start; above the zero

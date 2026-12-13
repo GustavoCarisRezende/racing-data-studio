@@ -261,7 +261,7 @@ function f1Reader(command) {
   }
 }
 
-test('unsaved analysis survives switching F1 sections; leaving the category asks first', async () => {
+test('unsaved analysis survives switching F1 sections; leaving the category does not ask', async () => {
   const ui = await mountApp({ invoke: async command => f1Reader(command) });
   const button = (selector, title) => [...ui.mount.querySelectorAll(selector)].find(item => item.textContent === title);
   try {
@@ -274,17 +274,14 @@ test('unsaved analysis survives switching F1 sections; leaving the category asks
     assert.ok(!ui.mount.querySelector('.rds-sb-issue'));
     const table = await waitFor(() => button('.rds-sb-chart-types button', 'Table'));
     await act(async () => table.click());
-    await waitFor(() => ui.mount.textContent.includes('Changes not yet saved'));
     const analysisTab = ui.mount.querySelector('#f1-tab-analysis');
     await act(async () => {
       analysisTab.focus();
       analysisTab.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
     });
     assert.equal(ui.mount.querySelector('#f1-tab-events').getAttribute('aria-selected'), 'true');
-    assert.equal(ui.mount.querySelector('.restart-dialog').open, false, 'switching sections never discards work');
     await ui.click('#f1-tab-analysis');
     assert.equal(ui.mount.querySelector('.rds-sb-chart-types button[aria-pressed=true]').textContent, 'Table');
-    assert.ok(ui.mount.textContent.includes('Changes not yet saved'));
 
     const exportButton = await waitFor(() => {
       const candidate = button('.rds-sb-actions button', 'Export');
@@ -299,8 +296,7 @@ test('unsaved analysis survives switching F1 sections; leaving the category asks
     assert.equal(JSON.parse(exported[1].manifest).query.selection.revisions[0].revisionId, '10');
 
     await ui.click('button.back');
-    assert.equal(ui.mount.querySelector('.restart-dialog').open, true);
-    await ui.click('.restart-dialog .dialog-confirm');
+    assert.ok(!ui.mount.querySelector('.restart-dialog'), 'leaving never asks about edits');
     assert.ok(!ui.mount.querySelector('#f1-tab-analysis'));
     assert.equal(dom.window.location.hash, '#/');
   } finally {

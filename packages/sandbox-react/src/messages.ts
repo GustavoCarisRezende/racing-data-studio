@@ -31,7 +31,7 @@ const en = {
   createVisualization: 'New blank analysis', rename: 'Rename', manageModels: 'More options', refreshModels: 'Refresh list', restoreDefaults: 'Restore the default analyses', defaultsRestored: 'Default analyses restored. Your analyses were kept.',
   modelManagementHelp: 'Rename an analysis by editing its title, then Save.', restoreDefaultsHelp: 'Restoring defaults only adds the missing ones.', defaultModel: 'Default analysis', legacyDeleteUnavailable: 'Older analyses cannot be deleted here.',
   titleLimit: 'Names can have at most 30 characters. Existing longer names are kept unchanged.', chooseModel: 'Choose an analysis to open', datasetViews: 'Views',
-  latest: 'Opens with the most recent imported data.', discardChanges: 'Discard unsaved changes?', confirm: 'Confirm', cancel: 'Cancel', close: 'Close', unsaved: 'Changes not yet saved',
+  latest: 'Opens with the most recent imported data.', confirm: 'Confirm', cancel: 'Cancel', close: 'Close',
   modelUnavailable: 'Saving analyses is not available here.', legacySaveUnavailable: 'This configuration cannot be saved here.', modelV3Unavailable: 'This analysis uses features that this version cannot save.',
   title: 'Analysis title', save: 'Save analysis', saved: 'Analysis saved.', restore: 'Open saved analysis', open: 'Open', loaded: 'Saved analysis opened.',
   // Table
@@ -93,7 +93,7 @@ const pt: Record<Key, string> = {
   createVisualization: 'Nova análise em branco', rename: 'Renomear', manageModels: 'Mais opções', refreshModels: 'Atualizar lista', restoreDefaults: 'Restaurar as análises padrão', defaultsRestored: 'Análises padrão restauradas. Suas análises foram mantidas.',
   modelManagementHelp: 'Para renomear, edite o título da análise e clique em Salvar.', restoreDefaultsHelp: 'Restaurar padrões só adiciona as que estiverem faltando.', defaultModel: 'Análise padrão', legacyDeleteUnavailable: 'Análises antigas não podem ser excluídas aqui.',
   titleLimit: 'Nomes podem ter até 30 caracteres. Nomes maiores já existentes são mantidos.', chooseModel: 'Escolha uma análise para abrir', datasetViews: 'Visões',
-  latest: 'Abre com os dados importados mais recentes.', discardChanges: 'Descartar alterações não salvas?', confirm: 'Confirmar', cancel: 'Cancelar', close: 'Fechar', unsaved: 'Alterações ainda não salvas',
+  latest: 'Abre com os dados importados mais recentes.', confirm: 'Confirmar', cancel: 'Cancelar', close: 'Fechar',
   modelUnavailable: 'Não é possível salvar análises aqui.', legacySaveUnavailable: 'Esta configuração não pode ser salva aqui.', modelV3Unavailable: 'Esta análise usa recursos que esta versão não consegue salvar.',
   title: 'Título da análise', save: 'Salvar análise', saved: 'Análise salva.', restore: 'Abrir análise salva', open: 'Abrir', loaded: 'Análise salva aberta.',
   columns: 'Colunas da tabela', up: 'Mover acima', down: 'Mover abaixo', sort: 'Ordenar por', asc: 'Crescente', desc: 'Decrescente', direction: 'Direção', sortPriority: 'Prioridade de ordenação',

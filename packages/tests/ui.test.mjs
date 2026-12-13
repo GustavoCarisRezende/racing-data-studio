@@ -61,7 +61,6 @@ test('React lifecycle: provider query, config change, typed filter, save/open, e
     await select('One row per', 'plot');
     await click('Saved analyses');
     await act(async () => document.querySelector('.rds-sb-model-open').click()); await settle();
-    await click('Confirm');
     assert.equal(capturedModel.series.length, 4);
     assert.ok(dom.window.document.body.textContent.includes('Analysis opened'));
     await click('Table');

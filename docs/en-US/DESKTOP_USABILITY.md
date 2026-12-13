@@ -51,7 +51,7 @@ so Chromium's own zoom and reload shortcuts do not exist.
 
 On first use, an optional 14-step tutorial walks through: welcome, category choice, Home, the Data tab, importing in Data, the Events tab, Events, the Analyses tab, ready-made analyses, filters, chart type, settings, save and export, and finish. Popups point to controls while the rest of the screen is dimmed. “Skip tutorial” ends the guide; completion or dismissal is saved locally (with tutorial version 2), separately from saved analyses. People who completed the earlier 26-step tour see the new one once.
 
-**How to use the app**, in the hamburger menu to the right of the language selector, restarts the guide. Unsaved changes require confirmation before restarting. When seasons are already imported, no new import is required. Without data, the guide suggests importing a season: import requires an explicit action, and the guide advances only after success. A failure allows retrying or leaving. In a browser or when controls are unavailable, the guide provides explanations without running native operations.
+**How to use the app**, in the hamburger menu to the right of the language selector, restarts the guide, discarding any unsaved edits. When seasons are already imported, no new import is required. Without data, the guide suggests importing a season: import requires an explicit action, and the guide advances only after success. A failure allows retrying or leaving. In a browser or when controls are unavailable, the guide provides explanations without running native operations.
 
 Text follows the selected language, which is remembered between launches. Keyboard navigation can access popup controls, focus the highlighted feature, and exit with Escape. The guide does not automatically change saved analyses, filters, or versions. The reset script also removes the local tutorial completion/dismissal flag.
 
@@ -83,7 +83,7 @@ Every successful synchronization creates and activates a new version, even when 
 
 ## Window and links
 
-The **Saved analyses** panel opens an analysis when its card is clicked and can delete current records and legacy analyses, using optimistic revisions to avoid deleting a version changed by another operation. “New blank analysis” starts an unlinked configuration; unsaved changes require confirmation. The name is edited directly in the title at the top of the Analyses screen (or via the pencil icon) and persisted on save; an “unsaved changes” badge appears beside it. There are no separate View/Edit modes: **Settings** shows or hides the settings panel.
+The **Saved analyses** panel opens an analysis when its card is clicked and can delete current records and legacy analyses, using optimistic revisions to avoid deleting a version changed by another operation. “New blank analysis” starts an unlinked configuration; unsaved edits are replaced without asking. The name is edited directly in the title at the top of the Analyses screen (or via the pencil icon) and persisted on save. There are no separate View/Edit modes: **Settings** shows or hides the settings panel.
 
 System-operation timestamps are displayed in the user's local time zone without changing stored UTC values. Event dates and analytical data dates are not converted; the exception is **Next race** on Home, which shows the schedule in the computer's time zone. Dialogs place Cancel first and Confirm last.
 

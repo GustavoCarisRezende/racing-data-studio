@@ -32,7 +32,7 @@ export function Modal({ label, onClose, children, alert = false, variant }: { la
   }}>{children}</div></div>;
 }
 
-export function ConfirmDialog({ t, kind, detail, onAnswer }: { t: Translate; kind: 'discardChanges' | 'deleteModel'; detail: string; onAnswer: (ok: boolean) => void }) {
+export function ConfirmDialog({ t, kind, detail, onAnswer }: { t: Translate; kind: 'deleteModel'; detail: string; onAnswer: (ok: boolean) => void }) {
   return <Modal alert label={t(kind)} onClose={() => onAnswer(false)}><h3>{t(kind)}</h3><p>{detail}</p><div className="rds-sb-dialog-actions"><button type="button" className="rds-sb-cancel" onClick={() => onAnswer(false)}>{t('cancel')}</button><button type="button" className="rds-sb-primary" onClick={() => onAnswer(true)}>{t('confirm')}</button></div></Modal>;
 }
 
