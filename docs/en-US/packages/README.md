@@ -1,6 +1,6 @@
 # Independent Sandbox — v0.1.0
 
-Racing Data Studio's own library, without imports from the application, F1, Tauri, SQLite, or data sources. The F1 host in `app/` integrates it; packages do not access the database/importer. Tests use fixtures only. Code and fixture license: [Apache-2.0](../../../packages/LICENSE).
+Racing Data Studio's own library, without imports from the application, F1, Electron, SQLite, or data sources. The F1 host in `app/` integrates it; packages do not access the database/importer. Tests use fixtures only. Code and fixture license: [Apache-2.0](../../../packages/LICENSE).
 
 ## Packages
 
@@ -160,4 +160,4 @@ Tests include positive/negative contracts, Rust-neutral JSON fixtures, decimals,
 
 `npm run size` produces in-memory bundles without installing a server or writing a release; it measures minified JavaScript and gzip with React external. It checks for `eval/new Function` and contributions from unrequested charts in the sample. This is a limited check, not a formal security audit or final installer measurement.
 
-**Still needed in integration:** a production Tauri build with real CSP; visual validation at breakpoints; keyboard/screen-reader testing (including Orca); 200% zoom; high contrast; performance/RAM in WebKitGTK and other platforms; additional persistent-backend checks; native cancellation; and legal review of real-data licenses. jsdom does not check layout, contrast, or CSP enforcement.
+**Still needed in integration:** a packaged desktop build with real CSP; visual validation at breakpoints; keyboard/screen-reader testing (including Orca); 200% zoom; high contrast; performance/RAM in every host engine and platform; additional persistent-backend checks; native cancellation; and legal review of real-data licenses. jsdom does not check layout, contrast, or CSP enforcement.

@@ -14,7 +14,7 @@
 - [Package architecture, API and limits](packages/README.md) · [Package security](packages/SECURITY.md)
 - [How Analyses calculates and draws](ANALYSIS_RULES.md)
 - [Integration contract (v1)](SANDBOX_INTEGRATION.md) · [v3 accumulation contract](SANDBOX_V3_ACCUMULATION.md)
-- [Electron migration plan](MIGRACAO_ELECTRON.md) (proposal)
+- [Electron migration](MIGRACAO_ELECTRON.md)
 
 ## Historical records
 

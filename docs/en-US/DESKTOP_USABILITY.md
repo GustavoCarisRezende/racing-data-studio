@@ -26,7 +26,7 @@ Narrow/mobile layouts retain their stacked flow rather than clipping content.
 
 ### Interface zoom and fit to window
 
-Desktop zoom uses the native WebView, not a CSS transform. **Ctrl +** (or **Ctrl =**)
+Desktop zoom uses the window's native zoom factor, not a CSS transform. **Ctrl +** (or **Ctrl =**)
 increases zoom, **Ctrl −** decreases it, and **Ctrl 0** restores 100%; **⌘** works
 on macOS. The header menu shows the current percentage with zoom/reset controls.
 Manual levels range from 70% to 200%. The applied level is saved locally and
@@ -44,8 +44,8 @@ Use the action again if needed. Zoom does not change filters, models, or importe
 data. Native errors leave the previous level intact when possible; preference
 errors are reported separately. Native zoom controls are disabled in web previews.
 The `set_application_zoom` IPC command is restricted to the main window and
-validates a finite factor between 0.7 and 2.0; no unrestricted WebView permission
-is granted to frontend code.
+validates a finite factor between 0.7 and 2.0. The window has no application menu,
+so Chromium's own zoom and reload shortcuts do not exist.
 
 ### First-use tutorial
 
@@ -87,17 +87,17 @@ The **Saved analyses** panel opens an analysis when its card is clicked and can 
 
 System-operation timestamps are displayed in the user's local time zone without changing stored UTC values. Event dates and analytical data dates are not converted; the exception is **Next race** on Home, which shows the schedule in the computer's time zone. Dialogs place Cancel first and Confirm last.
 
-The Tauri window starts maximized, not fullscreen. F11 toggles full fullscreen and restores previous maximization. Concurrent calls and automatic key repeat do not cause overlapping toggles.
+The window starts maximized, not fullscreen. F11 toggles full fullscreen and restores previous maximization. Concurrent calls and automatic key repeat do not cause overlapping toggles.
 
-GitHub opens through a native command restricted to the `main` window, with no URL or path parameter. The URL is fixed. The web preview uses normal browser opening and receives no native permissions.
+GitHub opens through a native command with no URL or path parameter. The URL is fixed. The web preview uses normal browser opening and receives no native permissions.
 
 ## Native reset and Linux development cleanup
 
 The hamburger menu also offers **Restore Default Settings**, in red after a separator. On desktop, it opens a permanent-deletion warning; opening or canceling the warning does not clear data. Confirmation prepares cleanup and application restart. Cancel receives initial focus for safety; it comes first, before the solid Confirm button.
 
-On startup, before opening the database and the WebView, the native code moves the app's folders to temporary neighboring folders. If that fails, the moves are undone. Once it succeeds, deleting the temporary folders can continue on a later start. This includes the local record of the tutorial. Files you exported elsewhere are kept. The option is unavailable in a browser. Restarting after a reset was checked on Linux, not yet on Windows.
+On startup, before opening the database and the browser profile, the native code moves the app's folders to temporary neighboring folders. If that fails, the moves are undone. Once it succeeds, deleting the temporary folders can continue on a later start. This includes the local record of the tutorial. Files you exported elsewhere are kept. The option is unavailable in a browser. Restarting after a reset was checked on Linux, not yet on Windows.
 
-In development, the CLI may stop Vite when restarting the app. The reopened process after reset therefore uses a local interface copy from `app/dist`, through Tauri's internal protocol, without depending on `127.0.0.1:1420`. The development command generates this copy before starting Vite. The copy is validated before reset is accepted; if it is missing or invalid, the operation is refused without deleting data. Normal development startup still uses Vite/HMR; to return to HMR after reset, close the recovery instance and run the development command again.
+In development the app restarts the same way; keep `npm run dev` running.
 
 With the application closed, run the optional Linux script from the repository root:
 
@@ -107,4 +107,4 @@ python3 -B scripts/reset-local-data.py --yes   # permanent deletion
 python3 -B -m unittest discover -s scripts/tests -v
 ```
 
-The script removes only `org.racingdatastudio.app` directories under `XDG_DATA_HOME`, `XDG_CONFIG_HOME`, `XDG_CACHE_HOME`, and `XDG_STATE_HOME` (or their defaults under the user's home directory). This includes the SQLite database, season versions (snapshots), saved analyses (models), preferences, per-event copies, and WebView storage. It neither clears other applications nor changes source code. It rejects symbolic target directories and execution while it detects the native process running. It is not imported by the frontend or included in build resources; it is for development only.
+The script removes only `org.racingdatastudio.app` directories under `XDG_DATA_HOME`, `XDG_CONFIG_HOME`, `XDG_CACHE_HOME`, and `XDG_STATE_HOME` (or their defaults under the user's home directory). This includes the SQLite database, season versions (snapshots), saved analyses (models), preferences, per-event copies, and the browser profile. It neither clears other applications nor changes source code. It rejects symbolic target directories and execution while it detects the native process running. It is not imported by the frontend or included in build resources; it is for development only.

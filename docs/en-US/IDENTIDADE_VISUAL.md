@@ -4,21 +4,14 @@
 
 The native window and distributable packages use the RDS logo from
 [`app/src/assets/rds-logo.svg`](../../app/src/assets/rds-logo.svg), rasterized on a
-transparent square canvas. `app/src-tauri/icons/` contains 512, 256, and 128 pixel
-PNGs and a multiresolution Windows ICO. The previous generic 32px placeholder
-is no longer used.
+transparent square canvas. `app/build/` contains the 512 pixel `icon.png` and the
+multiresolution Windows `icon.ico` that electron-builder packages.
 
-To regenerate deterministically from `app/`:
-
-```sh
-npm run tauri icon -- src/assets/rds-logo.svg --fit contain --output /tmp/rds-icons
-```
-
-Copy only `icon.png`, `128x128.png`, `128x128@2x.png`, and `icon.ico` into
-`app/src-tauri/icons/`, then rebuild the packages. AppImage bundles contain a
-desktop entry, icon, and `.DirIcon`; a file-manager thumbnail or menu/dock launcher
-also depends on desktop integration. Not every Linux file manager displays an
-embedded AppImage icon without integration.
+When the logo changes, render `icon.png` (512×512) and `icon.ico` again from the SVG
+with any image tool and replace both files. AppImage bundles contain a desktop entry,
+icon, and `.DirIcon`; a file-manager thumbnail or menu/dock launcher also depends on
+desktop integration. Not every Linux file manager displays an embedded AppImage icon
+without integration.
 
 ## Interface
 

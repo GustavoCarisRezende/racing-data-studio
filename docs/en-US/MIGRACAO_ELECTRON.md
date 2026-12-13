@@ -1,6 +1,8 @@
-# Migration plan: Tauri → Electron
+# Migration: Tauri → Electron
 
-Status: **proposal**, written on 2026-12-12. No code has been changed.
+Status: **implemented on the `electron-migration` branch** on 2026-12-12 and verified on
+Linux. Windows, the sandbox on Ubuntu 24.04 and the transition from a signed Tauri release
+still need validation; see [what remains](#what-remains-to-validate).
 
 ## Goal
 
@@ -12,35 +14,32 @@ changing the database format, and adding platforms (still Linux x64 and Windows 
 
 ## Gains and costs
 
-- **Linux gain:** WebKitGTK goes away, the likely source of most bugs. The code
-  already works around it in `packages/sandbox-echarts`.
+- **Linux gain:** WebKitGTK goes away, the likely source of most bugs.
 - **Windows gain:** small. WebView2 is already Chromium; only the version becomes
   pinned by us. Bugs seen only on Windows need separate analysis, as they may remain.
-- **Size and memory cost:** Electron ships Chromium.
+- **Cost:** Electron ships Chromium. Measured on Linux (Fedora 44):
 
-| Release 0.0.2-beta.1 | Today (Tauri) | Expected with Electron |
+| | Tauri | Electron |
 | --- | --- | --- |
-| Windows installer (NSIS) | 5.3 MB | about 80–100 MB |
-| Linux AppImage | 86 MB | about 100–130 MB |
-| Idle memory | measure in step 2 | higher |
+| AppImage | 86 MB (release 0.0.2) | 128 MB |
+| Idle memory (PSS, same screen) | 379 MiB | 412 MiB |
+| AppImage launch to window | not measured | 1.4 s |
+| Windows installer (NSIS) | 5.3 MB (release 0.0.2) | not measured yet; much larger |
 
-The Electron values are general references, not measurements of this project.
-Step 2 measures both apps and decides whether the migration continues.
-
-To limit the cost: a single window, `asar`, maximum compression, x64 only,
-`electronLanguages: ['en-US', 'pt-BR']`, no unnecessary Node production
-dependency, and the window shown only when ready (`ready-to-show`).
+Tauri memory was measured on a local binary from the 0.0.1 period. electron-builder's
+`maximum` compression was rejected: it shrank the AppImage to 102 MB, but it took over a
+minute to open.
 
 ## Architecture
 
 ```text
 Renderer (React, sandboxed, no Node)
    │  window.rds.invoke(command, arguments)
-Preload (fixed command list)
+Preload (only forwards)
    │  ipcRenderer.invoke
-Main process (TypeScript: window, dialogs, zoom, relaunch)
+Main process (TypeScript: window, command list, dialogs, zoom, restart)
    │  napi-rs addon
-rds-core (Rust: SQLite, Jolpica, backup, reset, updates)
+Rust core (app/native/core: SQLite, Jolpica, backup, reset, updates)
 ```
 
 ### Rust as an addon (napi-rs)
@@ -49,19 +48,17 @@ rds-core (Rust: SQLite, Jolpica, backup, reset, updates)
 `saved_analysis.rs`, `saved_models.rs`, and the SQL migrations stay. The 39
 commands are thin layers over them.
 
-- Create an `rds-core` crate without Tauri: a `Paths` struct replaces
+- A `racing-data-studio` crate in `app/native/core`, independent of the shell: a `Paths` struct replaces
   `app.path()`, `Arc<SyncState>` replaces `tauri::State`.
-- Expose it through an `rds-node` crate (napi-rs), running blocking operations in
-  `AsyncTask` so the main process stays responsive.
-- Fallback if the addon fails the reset test or packaging: a separate Rust
-  executable speaking JSON over stdin/stdout.
+- The `rds-node` crate exposes it through napi-rs, running blocking operations on
+  separate threads so the main process stays responsive.
 
 ### Security boundary
 
 - `contextIsolation: true`, `sandbox: true`, `nodeIntegration: false`.
-- The preload accepts only the commands listed today in
-  `capabilities/f1-main.json`; the main process validates the sender frame.
-- The interface is served by `protocol.handle('app', …)` with the current CSP
+- The main process accepts only the commands listed in `electron/rules.cts`
+  and validates the sender frame.
+- The interface is served by `protocol.handle('app', …)` with the same CSP as before
   minus `ipc:` and `asset:`. No `file://`.
 - Navigation and new windows blocked; Electron fuses set (no `RunAsNode`, `asar`
   only, with integrity validation).
@@ -70,110 +67,57 @@ commands are thin layers over them.
 
 ### Equivalents
 
-| Today | After |
+| Tauri | Electron |
 | --- | --- |
 | `invoke` from `@tauri-apps/api/core` | `app/src/platform/native.ts` |
 | `zoomHotkeysEnabled: false` | no menu (`Menu.setApplicationMenu(null)`) and Chromium's own zoom blocked (Ctrl + wheel, pinch) |
-| `set_zoom` | `webContents.setZoomFactor` |
+| `set_application_zoom` | `webContents.setZoomFactor` |
 | `toggle_fullscreen` | `BrowserWindow.setFullScreen` |
 | `open_github` | `shell.openExternal` with a fixed URL |
 | `tauri-plugin-dialog` | `dialog.showSaveDialog` / `showOpenDialog` |
-| `request_restart` | `app.relaunch()` + `app.exit()` |
+| `request_restart` | `app.relaunch()` or a new AppImage process, then `app.exit()` |
 | `dev_assets.rs` | no longer needed |
 
-## Risks to prove first
+## Where the data lives
 
-1. **User database.** Rust must use exactly today's directories. Electron's
-   defaults differ and the database would appear lost. Pin them in a test:
+| Use | Linux | Windows |
+| --- | --- | --- |
+| Data (SQLite) | `~/.local/share/<id>` | `%APPDATA%\<id>` |
+| Config | `~/.config/<id>` | `%APPDATA%\<id>` |
+| Cache | `~/.cache/<id>` | `%LOCALAPPDATA%\<id>` |
+| State | `~/.local/state/<id>` | — |
+| Chromium profile (new) | `~/.config/<id>/chromium` | `%LOCALAPPDATA%\<id>\chromium` |
 
-   | Use | Linux | Windows |
-   | --- | --- | --- |
-   | Data (SQLite) | `~/.local/share/<id>` | `%APPDATA%\<id>` |
-   | Config | `~/.config/<id>` | `%APPDATA%\<id>` |
-   | Cache | `~/.cache/<id>` | `%LOCALAPPDATA%\<id>` |
-   | State | `~/.local/state/<id>` | — |
-   | Chromium profile (new) | `~/.config/<id>/chromium` | `%LOCALAPPDATA%\<id>\chromium` |
+`<id>` = `org.racingdatastudio.app`. These are the same directories as before, pinned in a
+test (`app/native/core/src/paths.rs`), and the database schema did not change.
 
-   `<id>` = `org.racingdatastudio.app`. XDG variables still apply.
+## Decisions
 
-2. **Application reset.** The Chromium profile lives inside a directory the reset
-   deletes. Startup order must be: set `userData` → apply a pending reset → only
-   then request the single-instance lock and create the window. On Windows an open
-   file prevents renaming the folder.
-3. **Preferences.** WebView `localStorage` does not carry over to Chromium:
-   language, zoom, tutorial, panels, and automatic download return to defaults.
-   The database is unaffected. Do not replay the tutorial for users with data.
-4. **Updater.** Do not switch to `electron-updater`: it checks no signature on
-   AppImage, nor on Windows without a certificate. Keep `updates.rs` in Rust with
-   the `minisign-verify` crate, the same key, feed format, and version binding.
-   Reimplement only installation (AppImage swap preserving permissions; NSIS run).
-5. **Existing 0.0.1 and 0.0.2 installs.** They poll `updates/beta.json` and only
-   accept files signed with the current key. The first Electron release must be
-   published in that format.
-   - Linux: the in-place AppImage swap should work.
-   - Windows: Electron's NSIS installs elsewhere and takes other arguments. A
-     script must remove the Tauri install without deleting data, or users end up
-     with two apps.
-6. **Chromium sandbox in AppImage.** Distributions restricting user namespaces
-   (such as Ubuntu 24.04) may block startup. Test in step 2 and decide between
-   also shipping a `.deb` with an AppArmor profile or another solution. Do not
-   disable the sandbox without recording that decision.
-7. **Single instance.** Two windows cannot share a Chromium profile; opening the
-   app again focuses the existing window.
+- **Own updater** in Rust with `minisign-verify`, the same key and feed. `electron-updater`
+  checks no signature on AppImage.
+- **Signing:** `@tauri-apps/cli` remains only to sign in CI.
+- **AppImage sandbox:** the `--no-sandbox` electron-builder writes into the desktop entry
+  was removed. The launcher still adds it where the system blocks user namespaces, so the
+  app opens instead of failing. Publishing a `.deb` with an AppArmor profile would keep the
+  sandbox.
+- **Single instance:** opening the app again focuses the existing window.
+- **WebKit workarounds in `packages/`** were kept: the chart component will become its own
+  project and does not depend on Electron (a test enforces it).
+- **WebView preferences** (language, zoom, tutorial, panels, automatic download) return to
+  their defaults once. Existing users do not see the tutorial again.
 
-## Steps
+## Verified on Linux
 
-Each step is one PR. The Tauri app remains the published one until step 5.
+Rust, JavaScript and Python tests. In the real app, with isolated data: season import,
+charts with no CSP violation, CSV/PNG/SVG export, backup and restore (native dialogs
+stubbed), zoom, navigation blocking, single instance, and reset with restart, including in
+the packaged AppImage.
 
-### 1. Isolate the interface from Tauri
+## What remains to validate
 
-- `app/src/platform/native.ts` with `invoke` and `isDesktop`; replace the
-  `@tauri-apps/api/core` imports.
-- Adapt demo mode (`app/src/dev/`), which uses `mockIPC` today, and the tests.
-- Make `packages/tests/architecture.test.mjs` forbid `electron` too.
-
-Done when: the Tauri app works as before.
-
-### 2. Extract `rds-core` and build a proof of concept
-
-- Split out the crate, used by Tauri.
-- Minimal Electron shell in `app/electron/`, with Vite and the addon.
-- Prove risks 1, 2, and 6; measure installer, startup time, and memory on both
-  systems; open a large chart.
-
-Done when: there is a **go or stop** decision backed by numbers.
-
-### 3. Port commands and native features
-
-The 39 commands, dialogs, zoom, full screen, link, reset, and CSP.
-
-Done when: Rust and interface tests pass and every flow works on Linux and Windows.
-
-### 4. Packaging and CI
-
-- `electron-builder`: AppImage, `tar.gz`, NSIS, and MSI for stable versions.
-- Adjust `release.py`, `collect-candidate.py`, `release-materials.sh`,
-  `notices.mjs` (Electron and Chromium licenses), and the workflows, including
-  the Windows install test; remove `libwebkit2gtk`.
-
-Done when: CI produces installable candidates for both systems.
-
-### 5. Updater and transition release
-
-- Port update installation and CI signing.
-- Test 0.0.2 (Tauri) → Electron → next version, on both systems, with a database
-  containing saved analyses.
-
-Done when: updating preserves the database and leaves a single install.
-
-### 6. Cleanup
-
-Remove `app/src-tauri` and `@tauri-apps/*`; update the README and guides; drop
-WebKit-only workarounds that are no longer needed.
-
-## Rules during the migration
-
-- JavaScript tests one file at a time, with a 2 GB limit and a timeout.
-- The migration does not change the database schema.
-- Pinned versions. On 2026-12-12 npm listed `electron` 45.7.0,
-  `electron-builder` 26.18.0, and `@napi-rs/cli` 3.12.0; recheck in step 2.
+- Build, tests and installation on **Windows**.
+- Removal of the Tauri installation by the new installer (`app/build/installer.nsh`).
+- A **signed release** and the update 0.0.2 → Electron → next; see
+  [Releasing](RELEASING.md#transition-from-the-tauri-builds-00x).
+- The AppImage on **Ubuntu 22.04 and 24.04**, sandbox included.
+- The native dialogs opened for real, and hands-on use by the maintainer.

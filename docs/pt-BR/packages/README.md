@@ -1,6 +1,6 @@
 # Sandbox independente — v0.1.0
 
-Biblioteca própria do Racing Data Studio, sem imports da aplicação, F1, Tauri,
+Biblioteca própria do Racing Data Studio, sem imports da aplicação, F1, Electron,
 SQLite ou fontes de dados. O host F1 em `app/` faz a integração; os pacotes não
 acessam banco/importador. Testes usam somente fixtures. Licença do código e das fixtures:
 [Apache-2.0](../../../packages/LICENSE).
@@ -243,8 +243,8 @@ mede JS minificado e gzip, com React externo. Verifica ausência de `eval/new Fu
 e contribuição de gráficos não solicitados na amostra. É uma verificação limitada,
 não auditoria formal de segurança nem medida do instalador final.
 
-**Ainda necessário na integração:** build Tauri de produção com CSP real,
+**Ainda necessário na integração:** build desktop empacotado com CSP real,
 validação visual nos breakpoints, teclado/leitor de tela (inclusive Orca), zoom 200%,
-alto contraste, desempenho/RAM no WebKitGTK e demais plataformas, verificação adicional do backend persistente,
+alto contraste, desempenho/RAM em cada motor e plataforma do host, verificação adicional do backend persistente,
 cancelamento nativo e revisão jurídica das licenças dos dados reais. jsdom não verifica
 layout, contraste nem aplicação de CSP.

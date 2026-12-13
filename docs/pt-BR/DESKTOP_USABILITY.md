@@ -27,7 +27,7 @@ empilhado, sem cortar conteúdo.
 
 ### Zoom da interface e ajuste à janela
 
-O zoom desktop usa o WebView nativo, não uma transformação CSS. **Ctrl +** (ou
+O zoom desktop usa o fator de zoom nativo da janela, não uma transformação CSS. **Ctrl +** (ou
 **Ctrl =**) aumenta, **Ctrl −** diminui e **Ctrl 0** retorna a 100%; **⌘** também
 funciona no macOS. O menu do cabeçalho mostra a porcentagem atual e controles
 para aumentar, diminuir e redefinir. Os níveis manuais vão de 70% a 200%.
@@ -46,8 +46,8 @@ Acione-o novamente se necessário. O zoom não altera filtros, modelos ou dados
 importados. Erros nativos preservam o nível anterior quando possível; falhas ao
 salvar a preferência são informadas separadamente. A prévia web mantém os
 controles nativos de zoom desabilitados. O comando IPC `set_application_zoom`
-é restrito à janela principal e valida um fator finito entre 0.7 e 2.0;
-nenhuma permissão genérica de WebView é concedida ao frontend.
+é restrito à janela principal e valida um fator finito entre 0.7 e 2.0. A janela não
+tem menu de aplicação, portanto não existem os atalhos de zoom e recarga do próprio Chromium.
 
 ### Tutorial de primeiro acesso
 
@@ -165,11 +165,11 @@ sem mudar os valores UTC armazenados. Datas de eventos e dos dados das análises
 convertidas; a exceção é **Próxima corrida**, no Início, que mostra a programação no fuso do
 computador. Os diálogos têm Cancelar primeiro e Confirmar por último.
 
-A janela Tauri inicia maximizada, não em tela cheia. F11 alterna a tela cheia
+A janela inicia maximizada, não em tela cheia. F11 alterna a tela cheia
 total e restaura a maximização anterior. Chamadas simultâneas e repetição
 automática da tecla não geram alternâncias sobrepostas.
 
-O GitHub é aberto por um comando nativo restrito à janela `main`, sem parâmetro
+O GitHub é aberto por um comando nativo, sem parâmetro
 de URL ou caminho. A URL é fixa. A prévia web usa a abertura normal do navegador;
 não recebe permissões nativas.
 
@@ -182,21 +182,14 @@ limpeza e o reinício do aplicativo. Cancelar recebe o foco inicial por seguran�
 e vem primeiro, antes do botão sólido de confirmar.
 
 Na inicialização, a implementação nativa move os diretórios do app para pastas
-temporárias vizinhas antes de abrir o banco e o WebView. Uma falha nessa etapa
+temporárias vizinhas antes de abrir o banco e o perfil do navegador. Uma falha nessa etapa
 desfaz as movimentações. Após confirmar essa etapa, a limpeza das pastas
 temporárias pode ser retomada em outra inicialização. Isso inclui o registro
 local do tutorial. Arquivos exportados para outros locais são mantidos. A opção não
 está disponível no navegador. O reinício após o reset foi conferido no Linux, ainda
 não no Windows.
 
-Em desenvolvimento, o Vite pode ser encerrado pelo CLI ao reiniciar o aplicativo.
-Por isso, o processo reaberto após a restauração usa uma cópia local da interface
-de `app/dist`, pelo protocolo interno do Tauri, sem depender de `127.0.0.1:1420`.
-O comando de desenvolvimento gera essa cópia antes de iniciar o Vite. A cópia é
-validada antes de aceitar a restauração; se estiver ausente ou inválida, a
-operação é recusada sem apagar os dados. O início normal de desenvolvimento
-continua usando Vite/HMR; para voltar ao HMR após uma restauração, encerre a
-instância de recuperação e execute novamente o comando de desenvolvimento.
+Em desenvolvimento o app reinicia do mesmo jeito; mantenha `npm run dev` rodando.
 
 Com o aplicativo fechado:
 
@@ -210,7 +203,7 @@ O script remove somente os diretórios `org.racingdatastudio.app` em
 `XDG_DATA_HOME`, `XDG_CONFIG_HOME`, `XDG_CACHE_HOME` e `XDG_STATE_HOME` (ou seus
 locais padrão no diretório do usuário). Isso inclui banco SQLite, versões das temporadas
 (snapshots), análises salvas (modelos), preferências, cópias por evento e
-armazenamento do WebView.
+o perfil do navegador.
 Não limpa outros aplicativos nem altera o código-fonte. Recusa diretórios-alvo
 simbólicos e execução enquanto detecta o processo nativo aberto. Não é importado
 pelo frontend nem faz parte dos recursos da build; serve apenas ao desenvolvimento.

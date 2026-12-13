@@ -51,8 +51,8 @@ execução no processo; este contrato não é um isolamento de execução de plu
 - Dados, seleções e análises não são enviados para rede, log ou armazenamento pela UI.
   Provider, store e host determinam o I/O efetivo e devem ser auditados separadamente.
 
-Backend deve repetir a validação. UI não é fronteira de autorização. Em Tauri, os
-comandos novos precisam de capabilities mínimas; nenhuma permissão genérica SQL,
+Backend deve repetir a validação. UI não é fronteira de autorização. No host desktop, cada
+comando novo entra na lista de permitidos um a um; nenhuma permissão genérica SQL,
 filesystem ou URL deve ser concedida à biblioteca.
 
 ## CSP e offline
@@ -62,12 +62,12 @@ CDN, fontes remotas ou `unsafe-eval`. CSS é arquivo externo. ECharts é importa
 `core/charts/components/renderers`, com linha/barra/pizza/dispersão e os dois
 renderizadores registrados: Canvas na tela, SVG nas exportações e como alternativa.
 
-A exportação de imagem usa Blob para rasterizar SVG; a CSP do host permite `blob:` em imagens. Isso **não comprova compatibilidade com a CSP do Tauri**. ECharts/zrender manipulam
+A exportação de imagem usa Blob para rasterizar SVG; a CSP do host permite `blob:` em imagens. Isso **não comprova compatibilidade com a CSP de um host**. ECharts/zrender manipulam
 DOM e estilos em runtime; a distribuição real precisa ser testada com a política
-existente, WebKitGTK e assets locais. Não liberar `unsafe-inline`, `unsafe-eval`,
+do host, o motor e os assets locais. Não liberar `unsafe-inline`, `unsafe-eval`,
 hosts remotos ou `*` apenas para contornar erros. jsdom/SSR não aplicam a CSP do host.
 
-Na integração, manter `default-src 'self'`, scripts locais autorizados pelo Tauri,
+Na integração, manter `default-src 'self'`, somente scripts locais,
 CSS local e somente o IPC necessário em `connect-src`. Não modificar a CSP neste
 workspace. Se alguma exceção for comprovadamente necessária, revisar a API que a
 causa e registrar justificativa mínima antes de autorizá-la.

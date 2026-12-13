@@ -56,7 +56,7 @@ def main():
     for path in paths:
         print(f"{'DELETE' if args.yes else 'PREVIEW'} {path} {'(exists)' if path.exists() else '(absent)'}")
     if not args.yes:
-        print("No changes made. Close the app, then pass --yes to reset snapshots, models, preferences and WebView storage.")
+        print("No changes made. Close the app, then pass --yes to reset snapshots, models, preferences and browser storage.")
         return
     pid = running_app()
     if pid:

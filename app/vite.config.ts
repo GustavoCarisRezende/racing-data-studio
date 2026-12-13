@@ -19,7 +19,7 @@ export default defineConfig({
     ],
   },
   clearScreen: false,
-  // Keep SVG assets as local files so the restrictive Tauri CSP can load them.
+  // Keep SVG assets as local files so the restrictive content security policy can load them.
   build: { assetsInlineLimit: 0 },
   server: { port: 1420, strictPort: true, host: '127.0.0.1', fs: { allow: [local('.'), local('../packages')] } },
 });

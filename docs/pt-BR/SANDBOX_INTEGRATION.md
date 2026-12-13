@@ -339,9 +339,9 @@ Consultas nunca alteram importações nem versões. Regras que todo adapter de c
 4. Confirmar consulta/CSV completos, sem amostra disfarçada.
 5. Salvar, reiniciar offline, abrir a mesma revisão e detectar conflito de edição.
 6. Atualizar/restaurar temporada e confirmar que análises fixadas não mudam.
-7. Validar capabilities/CSP e rede no Tauri compilado; sem exceções amplas.
+7. Validar capabilities/CSP e rede no app desktop empacotado; sem exceções amplas.
 8. Testar teclado/leitor de tela, 360px, janela 1024px, três painéis e zoom 200%.
-9. Medir consulta, IPC, RAM e renderização no WebKitGTK e validar plataformas extras.
+9. Medir consulta, IPC, RAM e renderização no Chromium e validar plataformas extras.
 10. Incluir licenças/NOTICE e SBOM do produto; não distribuir bancos preenchidos.
 
 Pendências e limites explícitos constam em `packages/README.md`. Nenhum teste deste

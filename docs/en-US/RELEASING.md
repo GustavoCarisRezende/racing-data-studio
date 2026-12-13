@@ -11,7 +11,7 @@ What exists today:
 - Synchronized application-version checks and a version-setting tool.
 - Whitelisted packaging, notices, checksums, and an update-manifest preparation tool.
 - Unit tests for versioning, packaging, and manifest preparation.
-- Native Tauri updater with a fixed beta/stable endpoint, signed-version checking,
+- Updater in the Rust core with a fixed beta/stable endpoint, signed-version checking,
   HTTPS-only bounded downloads, progress, and explicit installation/restart.
 - PT-BR/en-US update dialog, manual menu action, background checks, and opt-in
   automatic downloads. Dirty edits block installation; the native synchronization
@@ -48,9 +48,9 @@ From the repository root, after installing the prerequisites in
 ```sh
 cd packages
 npm run build
-npm run notices --silent -- --desktop > ../release-notices.txt
+npm run notices --silent > ../release-notices.txt
 cd ../app
-npm run tauri build -- --bundles appimage --config '{"bundle":{"active":true}}' -- --locked
+npm run dist -- --linux appimage
 cd ..
 python3 -B scripts/collect-candidate.py --platform linux-x64
 ```
@@ -84,8 +84,8 @@ python3 -B scripts/release.py check --version 0.0.2-beta.1
 python3 -B -m unittest discover -s scripts/tests -v
 ```
 
-The tool updates only the application package, npm lock root, Tauri config, Cargo
-manifest, and application Cargo lock entry. Independent package versions stay
+The tool updates only the application package, npm lock root, the Cargo workspace
+manifest in `app/native/`, and the two local crates in its lock file. Independent package versions stay
 unchanged. The candidate workflow checks that a tag matches all application
 versions. Creating/pushing a tag is an explicit publication-process action;
 these instructions do not create one automatically.
@@ -98,7 +98,7 @@ UpgradeCode and its installation and upgrades follow a separate manual process.
 ## Maintainer setup: signing
 
 1. From `app/`, generate the key pair in a private directory outside the
-   repository with `npm run tauri signer generate -- -w "$HOME/.tauri/rds-updater.key"`.
+   repository with `npx tauri signer generate -w "$HOME/.tauri/rds-updater.key"`.
    To protect the key with a password, enter one at the prompt. You can generate
    a random 64-character password with `openssl rand -hex 32` in a private
    terminal or use a password manager. Tauri generates the keys and uses the
@@ -109,9 +109,11 @@ UpgradeCode and its installation and upgrades follow a separate manual process.
 3. Under **Settings → Environments → release-signing**, create the secrets
    `TAURI_SIGNING_PRIVATE_KEY` (the full contents of `rds-updater.key`) and,
    if you set a password, `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` with that password.
-4. `prepare-updater.py` validates the public-key format and generates
-   `tauri.release.generated.json`; it writes no private key. The signed workflow
-   enables `bundle.createUpdaterArtifacts` and `requireSignedVersion`.
+4. `prepare-updater.py` checks that the public key is well formed and that the
+   private key secret exists. The signed workflow embeds the public key into the
+   Rust addon, signs each package with `tauri signer sign --app-version`, and fails if
+   the key was not embedded. `@tauri-apps/cli` stays as a development dependency only
+   for signing, so the key and signature format that installed copies trust do not change.
    Updater signatures do not replace Windows
    Authenticode signing or guarantee SmartScreen reputation.
 5. The maintainer reviews deployments through **Review deployments** in the
@@ -178,10 +180,12 @@ separately approved workflow does that.
 
 ## Application behavior
 
-The native layer fixes endpoints, public key, target, and download URLs. Frontend
-IPC cannot select arbitrary URLs or bypass verification; plugin IPC is not granted.
-Both download and install verify signatures with `requireSignedVersion`, preventing
-relabeling an old signed artifact as a newer release.
+The Rust core fixes endpoints, public key, target, and download URLs. The interface
+cannot select arbitrary URLs or bypass verification. Signatures are verified after the
+download and again before installing, and the signed version must equal the announced
+one, preventing relabeling an old signed artifact as a newer release. An AppImage is
+replaced in place; an NSIS installation runs the new installer. Other installations
+(MSI, unpacked or development runs) keep updates disabled.
 
 Checks start five seconds after opening and repeat every six hours while running;
 manual requests also have a native 60-second cooldown. Checks time out after
@@ -204,29 +208,23 @@ same validation action before packaging installers.
 On Windows, it also silently installs and uninstalls the generated EXE
 on the disposable runner.
 
-On Linux x64, the following test takes two increasing AppImage versions signed
-with the same disposable key. It verifies that a mismatched version is rejected,
-uses the Tauri updater to replace a disposable copy of the AppImage and reopens
-SQLite to check versions and saved analyses.
+`cargo test` verifies signatures made with a throwaway key, the version binding,
+the feed format, and the AppImage replacement. It does not exercise a real release.
 
-```sh
-RDS_SMOKE_CURRENT_APPIMAGE=/path/previous-version.AppImage \
-RDS_SMOKE_NEXT_APPIMAGE=/path/new-version.AppImage \
-RDS_SMOKE_CURRENT_VERSION=0.0.1-beta.1 \
-RDS_SMOKE_NEXT_VERSION=0.0.2-beta.1 \
-RDS_SMOKE_UPDATER_KEY=/path/test-key.pub \
-cargo test --manifest-path app/src-tauri/Cargo.toml --locked \
-  updates::tests::installs_signed_appimage_without_changing_local_data -- --ignored --exact
-```
+### Transition from the Tauri builds (0.0.x)
 
-To validate the interface, network and restart, use disposable virtual machines
-for AppImage and NSIS and signed builds from a staging repository with its own
-update URLs. On the earlier version, create test data and a model, note the
-active snapshot and export a backup. Run **Check for updates** and **Install and
-restart**. After reopening the app, verify the new version, model, active
-snapshot and query results. On Windows, test clean installation and EXE-to-EXE
-updates. For stable versions, also test the MSI separately. Record the tested
-versions and platforms.
+Installed 0.0.1 and 0.0.2 copies read `updates/beta.json` and accept only packages
+signed with the existing key, so the first Electron release is published like any other.
+Before promoting it, check on real machines, starting from 0.0.2 with saved analyses:
+
+- [ ] Linux: update from inside the app; the AppImage is replaced and the data is there.
+- [ ] Windows: update from inside the app; the old installation in
+      `%LOCALAPPDATA%\Racing Data Studio` is removed (`app/build/installer.nsh`), one entry
+      remains in installed apps, shortcuts open the new app, and the database is intact.
+- [ ] Then update the Electron release to the next version on both systems.
+
+Language, zoom, tutorial status, panel state and automatic download lived in the old
+WebView and return to their defaults once; say so in the release notes.
 
 ## Release gate
 
@@ -238,4 +236,4 @@ versions and platforms.
 - [ ] Review native dependency licenses, notices, SBOM, and Windows signing status.
 - [ ] Require explicit maintainer approval before release/channel publication.
 
-See the [official Tauri updater documentation](https://v2.tauri.app/plugin/updater/).
+Signatures use the [minisign](https://jedisct1.github.io/minisign/) format.

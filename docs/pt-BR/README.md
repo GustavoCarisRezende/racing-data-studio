@@ -49,7 +49,7 @@ Dados: [Jolpica F1 API](https://github.com/jolpica/jolpica-f1), contribuidores J
 - [Implementação de releases e updater](RELEASING.md) · [Builds de teste Linux](LINUX_TEST_BUILD.md)
 - [Pacotes da sandbox: arquitetura, API e limites](packages/README.md) · [Usabilidade desktop, versões e reset](DESKTOP_USABILITY.md) · [Identidade visual](IDENTIDADE_VISUAL.md)
 
-- [Plano de migração para Electron](MIGRACAO_ELECTRON.md) (proposta)
+- [Migração para Electron](MIGRACAO_ELECTRON.md)
 
 ### Referências técnicas
 

@@ -246,9 +246,9 @@ Queries never change imports or versions. Rules every category adapter must resp
 4. Confirm complete query/CSV, without a sample disguised as complete.
 5. Save, restart offline, open the same revision and detect an edit conflict.
 6. Update/restore a season and confirm pinned analyses do not change.
-7. Validate capabilities/CSP and network in compiled Tauri; no broad exceptions.
+7. Validate capabilities/CSP and network in the packaged desktop app; no broad exceptions.
 8. Test keyboard/screen reader, 360px, 1024px window, three panels and 200% zoom.
-9. Measure query, IPC, RAM and rendering on WebKitGTK and validate additional platforms.
+9. Measure query, IPC, RAM and rendering on Chromium and validate additional platforms.
 10. Include product licenses/NOTICE and SBOM; do not distribute populated databases.
 
 Outstanding issues and explicit limits are in `packages/README.md`. No test in this workspace accesses personal data or replaces category desktop/backend tests.

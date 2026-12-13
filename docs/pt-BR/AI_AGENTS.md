@@ -27,11 +27,11 @@
   das equipes (`seriesStyle`); `analysis-*.ts*`: provider, store e tela de Análises.
 - `app/src/dev/`: modo demo no navegador (`?demo`, `?demo=empty`), IPC simulado e dados
   sintéticos; só desenvolvimento, fora das builds de produção.
-- `app/src-tauri/src/f1/commands.rs`: limite IPC da F1.
-- `app/src-tauri/src/f1/repository.rs`, `jolpica.rs`, `event_archive.rs`:
-  persistência, cliente remoto e cópias por evento.
-- `app/src-tauri/src/f1/migrations/`: evolução do schema.
-- `app/src-tauri/src/{main,desktop,reset}.rs`: registro de comandos e operações desktop.
+- `app/electron/`: casca Electron (janela, sandbox, lista de comandos em `rules.cts`, diálogos).
+- `app/src/platform/native.ts`: única porta da interface para o processo desktop.
+- `app/native/core/src/`: backend Rust; `api.rs` é o limite IPC, `f1/` persistência,
+  cliente remoto, cópias por evento e migrations; `reset.rs`, `updates.rs`, `paths.rs`.
+- `app/native/node/`: bindings Node-API.
 - `packages/sandbox-{contracts,core,react,echarts}/`: contratos, transformações,
   UI React e renderer independentes da categoria. O host F1 injeta serviços.
   `sandbox-react/src/` é dividido em `index.tsx` (estado e layout), `config-panel.tsx`,
@@ -41,7 +41,7 @@
   "análise salva" = modelo. Mantenha a linguagem simples nos textos para o usuário.
 - `packages/tests/`, `app/tests/` e testes dos módulos Rust cobrem limites diferentes.
 - `docs/images/<idioma>/` tem as mesmas capturas de 1920×1080 em cada idioma, geradas por
-  `scripts/screenshots.py` com dados sintéticos. `docs/archive/` guarda revisões e handoffs
+  `app/scripts/screenshots.cjs` com dados sintéticos. `docs/archive/` guarda revisões e handoffs
   datados; são históricos.
 
 ## Invariantes de dados e protocolo
@@ -63,9 +63,11 @@
   horários locais de metadados (só Próxima corrida, no Início, mostra horário local). Confira formatadores e testes pertinentes.
 - Reset e exclusão são irreversíveis. Execute-os somente com autorização explícita;
   use diretórios XDG isolados e dados descartáveis em testes, nunca banco pessoal.
-- Permissões IPC ficam em `app/src-tauri/capabilities/f1-main.json`; examine também
-  validações do backend. O destino de exportação vem do seletor nativo, não de
-  caminho arbitrário do frontend. Nem todo comando F1 tem o mesmo guard de janela.
+- `packages/` é o componente de gráficos e vai virar um projeto próprio: mantenha-o sem dependências
+  de Electron, da aplicação ou nativas.
+- A lista de comandos IPC fica em `app/electron/rules.cts`; examine também as validações do backend.
+  O destino de exportação vem do seletor nativo, nunca de um caminho fornecido pela interface.
+- Os diretórios de dados em `app/native/core/src/paths.rs` não podem mudar: os bancos existentes estão lá.
 
 ## UI e validação
 
@@ -82,7 +84,7 @@
 ```sh
 systemd-run --user --scope -p MemoryMax=3G -p MemorySwapMax=0 -p TasksMax=256 timeout 15m bash -c 'cd packages && export NODE_OPTIONS=--max-old-space-size=1536 && npm run build && node --test --test-concurrency=1 tests/*.test.mjs'
 systemd-run --user --scope -p MemoryMax=3G -p MemorySwapMax=0 -p TasksMax=256 timeout 15m bash -c 'cd app && NODE_OPTIONS=--max-old-space-size=1536 node --experimental-strip-types --test --test-concurrency=1 tests/*.test.mjs'
-systemd-run --user --scope -p MemoryMax=4G -p MemorySwapMax=0 -p TasksMax=256 timeout 30m bash -c 'cd app && CARGO_BUILD_JOBS=1 cargo test --manifest-path src-tauri/Cargo.toml --locked'
+systemd-run --user --scope -p MemoryMax=4G -p MemorySwapMax=0 -p TasksMax=256 timeout 30m bash -c 'cd app && CARGO_BUILD_JOBS=1 cargo test --manifest-path native/Cargo.toml --locked'
 ```
 
 Para builds de desenvolvimento, execute `npm run build` em `packages/` antes de
