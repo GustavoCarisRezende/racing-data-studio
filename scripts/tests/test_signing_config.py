@@ -9,15 +9,16 @@ SPEC.loader.exec_module(module)
 
 
 class SigningConfigTests(unittest.TestCase):
-    def test_only_public_key_is_written_and_signing_is_mandatory(self):
+    def test_signing_is_mandatory_and_the_public_key_is_well_formed(self):
         raw = b"Ed" + bytes(40)
         public = base64.b64encode(b"untrusted comment: fixture\n" + base64.b64encode(raw) + b"\n").decode()
-        config = module.prepare(public, True)
-        self.assertEqual(config["plugins"]["updater"]["pubkey"], public)
-        self.assertEqual(config["plugins"]["updater"]["requireSignedVersion"], True)
-        self.assertTrue(config["bundle"]["createUpdaterArtifacts"])
+        self.assertEqual(module.validate(public + "\n", True), public)
         with self.assertRaises(ValueError):
-            module.prepare(public, False)
+            module.validate(public, False)
         for invalid in ("", "path/to/public.key", base64.b64encode(b"invalid").decode()):
             with self.assertRaises(ValueError):
-                module.prepare(invalid, True)
+                module.validate(invalid, True)
+
+
+if __name__ == "__main__":
+    unittest.main()

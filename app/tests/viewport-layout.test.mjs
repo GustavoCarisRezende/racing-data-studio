@@ -21,15 +21,11 @@ test('actual resizing and narrow effective viewports still switch layout appropr
   assert.equal(compactCategoryViewport(1500, 800, 0), false);
 });
 
-test('native window and AppImage use branded high-resolution PNGs, not the old 32px placeholder', () => {
-  const config = JSON.parse(readFileSync(new URL('../src-tauri/tauri.conf.json', import.meta.url)));
-  for (const relative of ['icons/icon.png', 'icons/128x128.png', 'icons/128x128@2x.png']) {
-    assert.ok(config.bundle.icon.includes(relative));
-    const data = readFileSync(new URL(`../src-tauri/${relative}`, import.meta.url));
-    assert.equal(data.subarray(0, 8).toString('hex'), '89504e470d0a1a0a');
-    assert.equal(data.readUInt32BE(16), data.readUInt32BE(20));
-    assert.ok(data.readUInt32BE(16) >= 128);
-  }
-  const native = readFileSync(new URL('../src-tauri/src/main.rs', import.meta.url), 'utf8');
-  assert.match(native, /builder = builder\.icon\(icon\.clone\(\)\)/);
+test('native window and packages use the branded high-resolution icon', () => {
+  const data = readFileSync(new URL('../build/icon.png', import.meta.url));
+  assert.equal(data.subarray(0, 8).toString('hex'), '89504e470d0a1a0a');
+  assert.equal(data.readUInt32BE(16), data.readUInt32BE(20));
+  assert.ok(data.readUInt32BE(16) >= 256);
+  const main = readFileSync(new URL('../electron/main.cts', import.meta.url), 'utf8');
+  assert.match(main, /'build', 'icon\.png'/);
 });

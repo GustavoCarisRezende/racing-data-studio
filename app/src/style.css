@@ -17,8 +17,10 @@ body { color: #f6f7f9; background: #0b0e13; }
 .brand-text { font-size:18px; letter-spacing:-.35px; font-weight:730; margin-left:26px; white-space:nowrap; }
 .locale-control { display:flex; align-items:center; gap:13px; }
 .locale-control label { color:#d2d6df; font-size:16px; }
+/* The open list of every select: without this Chromium can show light text on a white list. */
+select option { color:#f6f7f9; background-color:#1b1f28; }
 .select-wrap { position:relative; }
-.select-wrap select { appearance:none; cursor:pointer; background:linear-gradient(#252933,#1b1f28); color:#f5f5f8; border:1px solid #292e38; box-shadow:0 5px 8px rgba(0,0,0,.13); border-radius:11px; height:45px; min-width:170px; padding:0 38px 0 17px; font: 500 14px Inter, 'Segoe UI',sans-serif; }
+.select-wrap select { appearance:none; cursor:pointer; background:#1b1f28 linear-gradient(#252933,#1b1f28); color:#f5f5f8; border:1px solid #292e38; box-shadow:0 5px 8px rgba(0,0,0,.13); border-radius:11px; height:45px; min-width:170px; padding:0 38px 0 17px; font: 500 14px Inter, 'Segoe UI',sans-serif; }
 .select-wrap svg { position:absolute; width:17px;height:17px;right:13px;top:14px;pointer-events:none;fill:none;stroke:#d7d9df;stroke-width:2;stroke-linecap:round;stroke-linejoin:round; }
 .main { flex:1 1 auto; position:relative; isolation:isolate; }
 .background-art { display:block;position:absolute; width:min(1350px, 85vw); height:auto; top:-105px; right:-6px; left:auto; z-index:-1; opacity:.6; pointer-events:none; user-select:none; -webkit-mask-image:linear-gradient(to bottom, #000 0%, #000 48%, transparent 100%); mask-image:linear-gradient(to bottom, #000 0%, #000 48%, transparent 100%); }

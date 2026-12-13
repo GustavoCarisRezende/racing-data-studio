@@ -1,7 +1,7 @@
 import type { CategoryModule, CategoryScreenProps } from '../types';
 import car from '../../assets/formula-car.svg';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { invoke, isTauri } from '@tauri-apps/api/core';
+import { invoke, isDesktop } from '../../platform/native';
 import type { AnalysisPreset } from '@rds/sandbox-contracts';
 import { Explore, type Details } from './explore';
 import { nextTabIndex } from './tabs';
@@ -17,7 +17,7 @@ const AnalysisScreen = lazy(() => import('./analysis-screen'));
 const tutorialTabStep: Partial<Record<F1Section, [string, string]>> = { data: ['data-tab', 'data-content'], events: ['events-tab', 'events-content'], analysis: ['analysis-tab', 'presets'] };
 
 function F1Screen({ t, locale, tutorial, section: requested, onSectionChange }: CategoryScreenProps) {
-  const desktop = isTauri();
+  const desktop = isDesktop();
   const [localSection, setLocalSection] = useState<F1Section>('home');
   const section: F1Section = f1Sections.includes(requested as F1Section) ? requested as F1Section : localSection;
   const seasons = useF1Seasons(desktop, section === 'data');

@@ -17,7 +17,6 @@ before(async () => {
   dom.window.HTMLDialogElement.prototype.showModal = function () { this.setAttribute('open', ''); };
   dom.window.HTMLDialogElement.prototype.close = function () { this.removeAttribute('open'); };
   globalThis.IS_REACT_ACT_ENVIRONMENT = true;
-  globalThis.isTauri = true;
   vite = await createServer({ configFile: fileURLToPath(new URL('../vite.config.ts', import.meta.url)), server: { middlewareMode: true }, appType: 'custom' });
   ({ App } = await vite.ssrLoadModule('/src/main.tsx'));
   React = await import('react'); ({ act } = React);
@@ -34,7 +33,7 @@ test('the actual shell keeps the title compact at 80% and updates after a real h
   };
   resize();
   dom.window.localStorage.setItem('racing-data-studio.tutorial.v1', '{"version":1,"status":"completed"}');
-  dom.window.__TAURI_INTERNALS__ = { invoke: async (command, args) => {
+  dom.window.rds = { invoke: async (command, args) => {
     if (command === 'set_application_zoom') { factor = args.factor; resize(); return factor; }
     if (command === 'update_status') return { enabled: false, phase: 'disabled', currentVersion: '0.0.1-beta.1', version: null, notes: null, downloaded: 0, total: null, error: null };
     if (command === 'f1_local_seasons' || command === 'f1_remote_seasons') return [];

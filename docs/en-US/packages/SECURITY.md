@@ -32,15 +32,15 @@ Data and configuration arrive as untrusted JSON through trusted adapters. A mali
 - CSV prefixes an apostrophe to textual cells that spreadsheets might execute; behavior in each spreadsheet application still needs testing. Nulls and empty strings are indistinguishable in CSV. The F1 app can also save a details file (manifest).
 - The UI does not send data, selections or analyses to network, logs or storage. Provider, store and host determine actual I/O and must be audited separately.
 
-The backend must repeat validation. The UI is not an authorization boundary. In Tauri, new commands need minimal capabilities; no generic SQL, filesystem or URL permission should be granted to the library.
+The backend must repeat validation. The UI is not an authorization boundary. In the desktop host, new commands must be added to its allowlist one by one; no generic SQL, filesystem or URL permission should be granted to the library.
 
 ## CSP and offline
 
 The core does not require Workers, WASM, `eval`, inline scripts, a CDN, remote fonts or `unsafe-eval`. CSS is an external file. ECharts is imported through `core/charts/components/renderers`, with line/bar/pie/scatter and both renderers registered: Canvas on screen, SVG for exports and as a fallback.
 
-Image export uses a Blob to rasterize SVG; the host CSP allows `blob:` in images. This **does not establish compatibility with Tauri CSP**. ECharts/zrender manipulate the DOM and styles at runtime; the actual distribution needs testing with the existing policy, WebKitGTK and local assets. Do not enable `unsafe-inline`, `unsafe-eval`, remote hosts or `*` merely to work around errors. jsdom/SSR do not apply the host CSP.
+Image export uses a Blob to rasterize SVG; the host CSP allows `blob:` in images. This **does not establish compatibility with a host's CSP**. ECharts/zrender manipulate the DOM and styles at runtime; the actual distribution needs testing with the host's policy, engine and local assets. Do not enable `unsafe-inline`, `unsafe-eval`, remote hosts or `*` merely to work around errors. jsdom/SSR do not apply the host CSP.
 
-During integration, retain `default-src 'self'`, Tauri-authorized local scripts, local CSS and only necessary IPC in `connect-src`. Do not change CSP in this workspace. If an exception is demonstrably necessary, review the API causing it and record the minimum justification before authorizing it.
+During integration, retain `default-src 'self'`, only local scripts, local CSS and only necessary IPC in `connect-src`. Do not change CSP in this workspace. If an exception is demonstrably necessary, review the API causing it and record the minimum justification before authorizing it.
 
 Test the built application offline and inspect console/network. The renderer never fetches data; remote calls can only come from a provider/host introduced during integration, not these packages.
 

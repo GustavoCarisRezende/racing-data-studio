@@ -3,7 +3,8 @@ set -euo pipefail
 
 platform=$1
 materials="$PWD/.release-materials"
-manifest=app/src-tauri/Cargo.toml
+# The addon depends on the core, so its graph is everything compiled into the app.
+manifest=app/native/node/Cargo.toml
 mkdir "$materials"
 
 case "$platform" in
@@ -44,20 +45,25 @@ about=$(find "$materials" -type f -name "cargo-about$suffix" -print -quit)
 sbom=$(find "$materials" -type f -name "cargo-cyclonedx$suffix" -print -quit)
 
 cargo fetch --manifest-path "$manifest" --locked
-"$about" about generate --manifest-path "$manifest" --target "$target" \
-  --features tauri/custom-protocol --format json --fail --frozen > "$materials/cargo-about.json"
+"$about" about generate --manifest-path "$manifest" --config app/native/about.toml --target "$target" \
+  --format json --fail --frozen > "$materials/cargo-about.json"
 CARGO_NET_OFFLINE=true "$sbom" cyclonedx --manifest-path "$manifest" --target "$target" \
-  --features tauri/custom-protocol --format json --spec-version 1.6 \
+  --format json --spec-version 1.6 \
   --no-build-deps --override-filename release-rust
-mv app/src-tauri/release-rust.json "$materials/rust.cdx.json"
+mv app/native/node/release-rust.json "$materials/rust.cdx.json"
+rm -f app/native/core/release-rust.json
 (cd app && npm sbom --omit=dev --package-lock-only --sbom-format cyclonedx) > "$materials/frontend.cdx.json"
 (cd packages && npm sbom --omit=dev --package-lock-only --sbom-format cyclonedx) > "$materials/sandbox.cdx.json"
 cp release-notices.txt "$materials/JAVASCRIPT-NOTICES.txt"
+# Electron and Chromium ship their own notices; the build must have fetched the binary.
+cp app/node_modules/electron/dist/LICENSE "$materials/LICENSE.electron.txt"
+cp app/node_modules/electron/dist/LICENSES.chromium.html "$materials/LICENSES.chromium.html"
+cp app/node_modules/electron/dist/version "$materials/ELECTRON-VERSION.txt"
 
 args=()
 if [[ "$platform" == linux-x64 ]]; then
   shopt -s nullglob
-  images=(app/src-tauri/target/release/bundle/appimage/*.AppImage)
+  images=(app/release/*.AppImage)
   if [[ "${#images[@]}" -ne 1 ]]; then
     printf 'Expected exactly one AppImage\n' >&2
     exit 1

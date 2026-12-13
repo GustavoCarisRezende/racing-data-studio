@@ -1,6 +1,6 @@
 # Demo mode (dev only)
 
-Runs the frontend in a normal browser with a simulated, in-memory Tauri backend and
+Runs the frontend in a normal browser with a simulated, in-memory desktop backend and
 synthetic (fictional) F1 data. Nothing touches disk or the network.
 
 ```sh

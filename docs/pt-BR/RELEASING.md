@@ -12,7 +12,7 @@ O que existe hoje:
 - Empacotamento por lista explícita, avisos legais, checksums e preparação
   de manifesto de atualização.
 - Testes unitários de versionamento, empacotamento e preparação do manifesto.
-- Updater Tauri nativo com endpoint fixo beta/stable, verificação de versão
+- Atualizador no núcleo Rust com endpoint fixo beta/stable, verificação de versão
   assinada, download HTTPS com limite, progresso e instalação/reinício explícitos.
 - Diálogo PT-BR/en-US, ação no menu, consultas em segundo plano e download
   automático opcional. Edições pendentes bloqueiam a instalação; o gate nativo
@@ -49,9 +49,9 @@ Na raiz do repositório, após instalar os pré-requisitos de
 ```sh
 cd packages
 npm run build
-npm run notices --silent -- --desktop > ../release-notices.txt
+npm run notices --silent > ../release-notices.txt
 cd ../app
-npm run tauri build -- --bundles appimage --config '{"bundle":{"active":true}}' -- --locked
+npm run dist -- --linux appimage
 cd ..
 python3 -B scripts/collect-candidate.py --platform linux-x64
 ```
@@ -76,18 +76,18 @@ ofereça a versão correspondente.
 
 ## Versionamento
 
-Nome público: **Racing Data Studio 0.0.2 Beta**. No GitHub, a release leva a versão técnica no título.
-Versão técnica/tag: `0.0.2-beta.1` / `v0.0.2-beta.1`.
-Depois, `beta.2`, `beta.3` etc., seguido de `0.0.2` para a versão estável.
+Nome público: **Racing Data Studio 0.0.3 Beta**. No GitHub, a release leva a versão técnica no título.
+Versão técnica/tag: `0.0.3-beta.1` / `v0.0.3-beta.1`.
+Depois, `beta.2`, `beta.3` etc., seguido de `0.0.3` para a versão estável.
 
 ```sh
-python3 -B scripts/release.py version 0.0.2-beta.1
-python3 -B scripts/release.py check --version 0.0.2-beta.1
+python3 -B scripts/release.py version 0.0.3-beta.1
+python3 -B scripts/release.py check --version 0.0.3-beta.1
 python3 -B -m unittest discover -s scripts/tests -v
 ```
 
-A ferramenta altera somente o pacote da aplicação, a raiz do lock npm, a
-configuração Tauri, o manifesto Cargo e a entrada da aplicação no lock Cargo.
+A ferramenta altera somente o pacote da aplicação, a raiz do lock npm, o manifesto do
+workspace Cargo em `app/native/` e os dois crates locais no seu lock.
 Versões dos pacotes independentes não mudam. O workflow confere a correspondência
 entre tag e versões da aplicação. Criar/enviar uma tag é uma ação explícita do
 processo de publicação; as instruções não fazem isso automaticamente.
@@ -100,7 +100,7 @@ fixo e a instalação e atualização do MSI seguem um fluxo manual separado.
 ## Configuração do mantenedor: assinatura
 
 1. A partir de `app/`, gere o par de chaves em uma pasta privada fora do
-   repositório com `npm run tauri signer generate -- -w "$HOME/.tauri/rds-updater.key"`.
+   repositório com `npx tauri signer generate -w "$HOME/.tauri/rds-updater.key"`.
    Para proteger a chave com senha, informe uma senha forte no prompt. Você pode
    gerar 64 caracteres hexadecimais com `openssl rand -hex 32` em um terminal privado
    ou usar um gerenciador de senhas. O Tauri gera as chaves e usa a senha para
@@ -112,11 +112,13 @@ fixo e a instalação e atualização do MSI seguem um fluxo manual separado.
 3. Em **Settings → Environments → release-signing**, crie os secrets
    `TAURI_SIGNING_PRIVATE_KEY` (conteúdo completo de `rds-updater.key`) e,
    se definiu uma senha, `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` com essa senha.
-4. `prepare-updater.py` valida o formato da chave pública e gera
-   `tauri.release.generated.json`, sem gravar a chave privada. O workflow assinado
-   ativa `bundle.createUpdaterArtifacts` e `requireSignedVersion`.
-   As assinaturas não substituem assinatura Authenticode do
-   Windows nem garantem reputação no SmartScreen.
+4. `prepare-updater.py` confere se a chave pública está bem formada e se o secret
+   da chave privada existe. O workflow assinado embute a chave pública no addon
+   Rust, assina cada pacote com `tauri signer sign --app-version` e falha se a chave
+   não tiver sido embutida. `@tauri-apps/cli` continua como dependência de
+   desenvolvimento apenas para assinar, para não mudar o formato de chave e assinatura
+   em que as cópias já instaladas confiam. As assinaturas não substituem assinatura
+   Authenticode do Windows nem garantem reputação no SmartScreen.
 5. Nos ambientes GitHub `release-signing`, `release` e `update-channel`, o
    mantenedor revisa o deploy em **Review deployments**. O rascunho assinado
    é disparado a partir de `main`. O fluxo de promoção aceita `main` e as
@@ -131,7 +133,7 @@ updater. Chaves privadas nunca devem ser commitadas nem enviadas ao aplicativo.
 Usar GitHub Releases públicas para URLs imutáveis e específicas por versão:
 
 ```text
-https://github.com/GustavoCarisRezende/racing-data-studio/releases/download/v0.0.2-beta.1/<arquivo>
+https://github.com/GustavoCarisRezende/racing-data-studio/releases/download/v0.0.3-beta.1/<arquivo>
 ```
 
 Manter manifestos estáticos separados numa branch dedicada `updates`:
@@ -159,8 +161,8 @@ Não incluir token GitHub no aplicativo distribuído publicamente.
 3. Testar instalação/atualização e publicar explicitamente o rascunho como
    pre-release para beta (o workflow nunca publica automaticamente).
 4. Executar **Promote published release to update channel** a partir da referência
-   da versão correspondente, escolhendo tag/canal. Para `v0.0.2-beta.1`, use
-   `main` enquanto os manifestos da aplicação indicarem `0.0.2-beta.1`.
+   da versão correspondente, escolhendo tag/canal. Para `v0.0.3-beta.1`, use
+   `main` enquanto os manifestos da aplicação indicarem `0.0.3-beta.1`.
    O workflow baixa os arquivos publicados,
    confere metadados, verifica assinaturas com minisign e a chave confiável, confere
    a versão assinada, recusa versões não crescentes e envia somente o JSON completo.
@@ -171,7 +173,7 @@ Para preparar o manifesto localmente, com `minisign` instalado e a variável
 `TAURI_UPDATER_PUBLIC_KEY` definida:
 
 ```sh
-python3 -B scripts/update-feed.py --version 0.0.2-beta.1 --channel beta \
+python3 -B scripts/update-feed.py --version 0.0.3-beta.1 --channel beta \
   --assets downloaded-release-assets --release-json published-release.json \
   --previous previous-beta.json --output beta.candidate.json
 ```
@@ -185,10 +187,12 @@ separado e aprovado realiza essa etapa.
 
 ## Comportamento no aplicativo
 
-A camada nativa fixa endpoints, chave pública, alvo e URLs de download. O IPC do
-frontend não escolhe URLs arbitrárias nem pula verificação; o IPC do plugin não
-recebe permissões. Download e instalação verificam assinaturas com
-`requireSignedVersion`, impedindo apresentar um arquivo antigo assinado como versão nova.
+O núcleo Rust fixa endpoints, chave pública, alvo e URLs de download. A interface
+não escolhe URLs arbitrárias nem pula a verificação. A assinatura é conferida após o
+download e de novo antes de instalar, e a versão assinada precisa ser igual à
+anunciada, o que impede apresentar um arquivo antigo assinado como versão nova. Um
+AppImage é substituído no lugar; uma instalação NSIS executa o novo instalador. Outras
+instalações (MSI, pasta descompactada ou desenvolvimento) ficam com atualização desativada.
 
 Consultas começam cinco segundos após abrir e se repetem a cada seis horas;
 requisições manuais também respeitam um intervalo nativo de 60 segundos. Consultas
@@ -211,29 +215,31 @@ candidatos usa a mesma ação de validação antes de empacotar os instaladores.
 No Windows, ele também executa uma instalação e desinstalação silenciosas
 do EXE gerado no runner descartável.
 
-No Linux x64, este teste usa dois AppImages de versões crescentes com a mesma
-chave de teste. Ele valida a rejeição de uma versão anunciada incorreta,
-substitui uma cópia descartável do AppImage pelo updater Tauri e reabre o SQLite
-para verificar os snapshots e modelos.
+`cargo test` confere assinaturas feitas com uma chave descartável, o vínculo com a
+versão, o formato do feed e a troca do AppImage. Não exercita uma release real.
 
-```sh
-RDS_SMOKE_CURRENT_APPIMAGE=/caminho/versao-anterior.AppImage \
-RDS_SMOKE_NEXT_APPIMAGE=/caminho/versao-nova.AppImage \
-RDS_SMOKE_CURRENT_VERSION=0.0.1-beta.1 \
-RDS_SMOKE_NEXT_VERSION=0.0.2-beta.1 \
-RDS_SMOKE_UPDATER_KEY=/caminho/chave-de-teste.pub \
-cargo test --manifest-path app/src-tauri/Cargo.toml --locked \
-  updates::tests::installs_signed_appimage_without_changing_local_data -- --ignored --exact
-```
+### Transição a partir das versões Tauri (0.0.x)
 
-Para validar a interface, a rede e o reinício, use máquinas virtuais descartáveis
-com AppImage e NSIS. Use builds assinados de um repositório de homologação com
-URLs de atualização próprias. Na versão anterior, crie dados e um modelo de
-teste, anote o snapshot ativo e exporte um backup. Execute **Verificar
-atualizações** e **Instalar e reiniciar**. Confira a nova versão, o modelo,
-o snapshot ativo e o resultado da consulta após reabrir. No Windows, teste
-a instalação limpa e a atualização de EXE para EXE. Para versões estáveis,
-valide também o MSI separadamente. Registre versões e plataformas testadas.
+As cópias 0.0.1 e 0.0.2 instaladas leem `updates/beta.json` e só aceitam pacotes assinados
+com a chave atual, então a primeira versão Electron é publicada como qualquer outra.
+As cópias instaladas só enxergam uma release depois que ela chega ao canal, então a
+atualização por dentro do app não pode ser ensaiada antes da promoção. Antes de promover,
+confira em máquinas reais, partindo da 0.0.2 com análises salvas:
+
+- [ ] Windows: rodar o instalador novo por cima da 0.0.2; a instalação antiga em
+      `%LOCALAPPDATA%\Racing Data Studio` é removida (`app/build/installer.nsh`), fica uma
+      única entrada nos aplicativos instalados, os atalhos abrem o app novo e o banco está íntegro.
+- [ ] Linux: abrir o AppImage novo depois da 0.0.2; as análises salvas continuam lá.
+
+Logo depois de promover:
+
+- [ ] Atualizar uma cópia 0.0.2 por dentro do app nos dois sistemas (o AppImage é
+      substituído, o instalador do Windows é executado). Isso alcança todos os usuários beta,
+      então guarde o manifesto anterior de `updates/beta.json` para restaurar se falhar.
+- [ ] Na release seguinte, conferir a atualização entre duas versões Electron.
+
+Idioma, zoom, estado do tutorial, painéis e download automático ficavam na WebView antiga
+e voltam ao padrão uma vez; diga isso nas notas da release.
 
 ## Critérios de liberação
 
@@ -245,4 +251,4 @@ valide também o MSI separadamente. Registre versões e plataformas testadas.
 - [ ] Revisar licenças nativas, avisos, SBOM e situação da assinatura Windows.
 - [ ] Exigir aprovação explícita do mantenedor antes de publicar release/canal.
 
-Veja a [documentação oficial do updater Tauri](https://v2.tauri.app/plugin/updater/).
+As assinaturas seguem o formato [minisign](https://jedisct1.github.io/minisign/).

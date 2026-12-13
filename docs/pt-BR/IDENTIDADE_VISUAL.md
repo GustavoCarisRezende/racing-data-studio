@@ -4,21 +4,14 @@
 
 A janela nativa e os pacotes usam a marca RDS de
 [`app/src/assets/rds-logo.svg`](../../app/src/assets/rds-logo.svg), rasterizada em
-uma área quadrada transparente. `app/src-tauri/icons/` contém PNGs de 512, 256 e
-128 pixels e um ICO Windows com múltiplas resoluções. O ícone genérico provisório
-de 32px deixou de ser usado.
+uma área quadrada transparente. `app/build/` contém o `icon.png` de 512 pixels e o
+`icon.ico` do Windows, com várias resoluções, que o electron-builder empacota.
 
-Para regenerar a partir de `app/`:
-
-```sh
-npm run tauri icon -- src/assets/rds-logo.svg --fit contain --output /tmp/rds-icons
-```
-
-Copie somente `icon.png`, `128x128.png`, `128x128@2x.png` e `icon.ico` para
-`app/src-tauri/icons/` e recompile os pacotes. O AppImage contém entrada desktop,
-ícone e `.DirIcon`; a miniatura no gerenciador de arquivos ou o lançador no
-menu/dock também dependem da integração com o ambiente desktop. Nem todo
-gerenciador de arquivos Linux mostra o ícone embutido sem essa integração.
+Quando o logo mudar, gere de novo `icon.png` (512×512) e `icon.ico` a partir do SVG com
+qualquer ferramenta de imagem e substitua os dois arquivos. O AppImage contém entrada
+desktop, ícone e `.DirIcon`; a miniatura no gerenciador de arquivos ou o lançador no
+menu/dock também dependem da integração com o ambiente desktop. Nem todo gerenciador de
+arquivos Linux mostra o ícone embutido sem essa integração.
 
 ## Interface
 

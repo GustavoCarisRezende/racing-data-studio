@@ -1,6 +1,6 @@
 # Sandbox independente — v0.1.0
 
-Biblioteca própria do Racing Data Studio, sem imports da aplicação, F1, Tauri,
+Biblioteca própria do Racing Data Studio, sem imports da aplicação, F1, Electron,
 SQLite ou fontes de dados. O host F1 em `app/` faz a integração; os pacotes não
 acessam banco/importador. Testes usam somente fixtures. Licença do código e das fixtures:
 [Apache-2.0](../../../packages/LICENSE).
@@ -107,7 +107,7 @@ documentos salvos não mudam.
   `SandboxHostServices.seriesStyle` mapeia os valores agrupados de uma série para uma dica (por
   exemplo, cores das equipes). Ambos são só apresentação.
 - **Props React.** `presetRequest?: { preset, nonce }` pede que o Sandbox abra um preset vindo de
-  outra tela (mude `nonce` para repetir; alterações não salvas são confirmadas antes).
+  outra tela (mude `nonce` para repetir; edições não salvas são substituídas sem perguntar).
   `initialPresetId` escolhe um preset de `host.presets` para a primeira visualização intocada; se
   a primeira consulta dele falhar (por exemplo, por falta de cronologia), o Sandbox volta discretamente ao padrão do dataset.
   `initialSettingsOpen` e `onSettingsOpenChange` controlam o painel de configurações, e
@@ -176,8 +176,7 @@ documentos salvos não mudam.
   como PNG ou SVG, com fundo claro, escuro ou transparente, pelo serviço injetado.
 - PT-BR e en-US; metadata traduzível, formatação exata de decimais, datas sem desvio
   de fuso e controles nativos por teclado. Trocar idioma não limpa a análise.
-- Layout com o gráfico em primeiro lugar: cabeçalho com título editável, aviso de
-  alterações não salvas e ações Análises salvas / Salvar / Exportar / Configurar;
+- Layout com o gráfico em primeiro lugar: cabeçalho com título editável e ações Análises salvas / Salvar / Exportar / Configurar;
   galeria opcional de análises prontas; chips de filtro que abrem como popovers e o
   diálogo Mais filtros. O painel de configurações (O que mostrar, Cálculo, Comparação,
   Aparência) fica ao lado do resultado em containers ≥900px e abaixo dele nos demais;
@@ -190,8 +189,8 @@ documentos salvos não mudam.
   padrões ausentes só por ação explícita/capacidade do host e com lista atualizada.
 - Medidas calculadas usam `RunningSumProfile.measureLabel` no mesmo seletor de
   métricas, sem expor um editor técnico de perfis nem reinterpretar documentos antigos.
-- Aviso de alterações não salvas e confirmação modal ao substituir a edição/excluir
-  modelos; `host.onDirtyChange` continua disponível para o shell.
+- Edições são substituídas sem avisos nem perguntas; só excluir uma análise salva pede
+  confirmação. `host.onDirtyChange` informa ao shell se há edições não salvas.
 - Nomes de entidades via `labelField`; códigos traduzidos por `valueLabels`;
   identidades permanecem estáveis nos filtros e consultas.
 - AbortSignals, descarte de respostas antigas, debounce de queries/facetas,
@@ -243,8 +242,8 @@ mede JS minificado e gzip, com React externo. Verifica ausência de `eval/new Fu
 e contribuição de gráficos não solicitados na amostra. É uma verificação limitada,
 não auditoria formal de segurança nem medida do instalador final.
 
-**Ainda necessário na integração:** build Tauri de produção com CSP real,
+**Ainda necessário na integração:** build desktop empacotado com CSP real,
 validação visual nos breakpoints, teclado/leitor de tela (inclusive Orca), zoom 200%,
-alto contraste, desempenho/RAM no WebKitGTK e demais plataformas, verificação adicional do backend persistente,
+alto contraste, desempenho/RAM em cada motor e plataforma do host, verificação adicional do backend persistente,
 cancelamento nativo e revisão jurídica das licenças dos dados reais. jsdom não verifica
 layout, contraste nem aplicação de CSP.

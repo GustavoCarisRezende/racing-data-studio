@@ -24,6 +24,10 @@ Não execute como root. O aplicativo cria normalmente seus diretórios locais;
 importar uma temporada exige internet. Depois, os dados importados podem ser
 explorados offline. Atualizar ou testar este pacote não exige resetar o banco.
 
+O app usa o sandbox do Chromium quando o sistema permite *user namespaces* sem privilégio.
+Onde não permite (por exemplo, Ubuntu 24.04 por padrão), o lançador abre o app com
+`--no-sandbox` para que ele funcione mesmo assim.
+
 Ao relatar um problema, informe distribuição/versão, sessão gráfica, versão do
 arquivo, forma de execução e erro do terminal. Não envie bancos pessoais.
 SHA256SUMS detecta corrupção na transferência; não é assinatura do publicador.

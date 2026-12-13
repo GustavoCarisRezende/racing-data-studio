@@ -19,6 +19,12 @@ For complete instructions, examples and troubleshooting, see the [user guide](US
 
 A successful update creates a new version and starts using it even when content is identical. Importing and updating require a network; exploring imported data is local. Home shows the official standings published by the source; points and cumulative values in Analyses are exploratory, not official standings. Source data can be incomplete even when an import finishes successfully.
 
+## Coming from 0.0.2
+
+0.0.3 is built with Electron instead of Tauri. Your seasons, versions and saved analyses are the same: the data format did not change. Language, zoom, the tutorial record, panel state and automatic download go back to their defaults once. On Windows the previous installation is replaced. The download is much larger, because the app now ships its own browser engine.
+
+Editing a chart no longer asks before discarding: whatever you do not save is lost when you open another analysis, leave the category or close the app.
+
 ## Coming from 0.0.1
 
 On first launch, 0.0.2 upgrades your saved data. After that, 0.0.1 no longer starts with it. Before upgrading, the app keeps a copy of the old data by itself, if there is enough disk space; making your own backup in 0.0.1 as well is still a good idea. Backups made in 0.0.1 can be restored in 0.0.2, but not the other way around.

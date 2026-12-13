@@ -24,10 +24,9 @@ before(async () => {
 after(async () => { dom?.window.close(); await vite?.close(); });
 
 test('native zoom restores, responds to Ctrl/Cmd shortcuts, persists, and survives a remount', async () => {
-  globalThis.isTauri = true;
   dom.window.localStorage.setItem(ZOOM_STORAGE_KEY, '0.9');
   const calls = [];
-  dom.window.__TAURI_INTERNALS__ = { invoke: async (command, args) => {
+  dom.window.rds = { invoke: async (command, args) => {
     assert.equal(command, 'set_application_zoom'); calls.push(args.factor); return args.factor;
   } };
   let root = createRoot(document.querySelector('#fixture'));
@@ -56,9 +55,8 @@ test('native zoom restores, responds to Ctrl/Cmd shortcuts, persists, and surviv
 });
 
 test('native rejection shows localized error and browser preview never invokes zoom IPC', async () => {
-  globalThis.isTauri = true;
   let calls = 0;
-  dom.window.__TAURI_INTERNALS__ = { invoke: async () => { calls++; throw Error('unavailable'); } };
+  dom.window.rds = { invoke: async () => { calls++; throw Error('unavailable'); } };
   let root = createRoot(document.querySelector('#fixture'));
   await act(async () => root.render(React.createElement(ZoomControls, { locale: 'pt-BR' })));
   await act(async () => document.querySelector('button').click());
@@ -66,7 +64,7 @@ test('native rejection shows localized error and browser preview never invokes z
   assert.equal(document.querySelector('output').textContent, '100%');
   assert.equal(dom.window.localStorage.getItem(ZOOM_STORAGE_KEY), null);
   await act(async () => root.unmount());
-  globalThis.isTauri = false;
+  dom.window.rds = undefined;
   root = createRoot(document.querySelector('#fixture'));
   await act(async () => root.render(React.createElement(ZoomControls, { locale: 'en-US' })));
   assert.ok([...document.querySelectorAll('button')].every(button => button.disabled));

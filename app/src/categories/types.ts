@@ -6,7 +6,6 @@ export interface CategoryScreenProps {
   t: Translate;
   locale: Locale;
   tutorial?: TutorialBridge;
-  confirmNavigation?: (proceed: () => void) => void;
   /** Current sub-route inside the category (e.g. "analysis"); owned by the shell's URL. */
   section?: string;
   onSectionChange?: (section: string) => void;

@@ -1,9 +1,8 @@
 /**
- * Dev-only "demo mode": a stateful, in-memory simulation of the Tauri backend so the
+ * Dev-only "demo mode": a stateful, in-memory simulation of the desktop backend so the
  * frontend can run in a plain browser (`npm run dev`, then open `/?demo` or `/?demo=empty`).
- * Argument names, response shapes and error strings mirror app/src-tauri/src.
+ * Argument names, response shapes and error strings mirror app/native/core/src.
  */
-import { mockIPC, mockWindows } from '@tauri-apps/api/mocks';
 import { parseAnalysisDocument, parseSavedModelDocument, SandboxError } from '@rds/sandbox-contracts';
 import { descriptor } from '../categories/f1/analysis-provider';
 import { demoCounts, demoSeason, demoSeasonKey, demoStandings, setDemoEnglish, type JolpicaRace, type SeasonPages } from './demo-data';
@@ -18,7 +17,7 @@ type Revision = { partitionId: string; revisionId: string; sourceDataAt?: string
 type Dependent = { id: string; revision: string; title: string };
 
 const BUSY = 'Another synchronization is already running';
-const APP_VERSION = '0.0.2-beta.1';
+const APP_VERSION = '0.0.3-beta.1';
 
 /** Same folding rules as repository.rs `casefold`. */
 function casefold(value: string) {
@@ -397,13 +396,13 @@ export function createDemoBackend(mode: string, options: DemoOptions = {}): Demo
 /** Installs the simulated backend for the current page. Dev-only; see src/dev/README.md. */
 export function installDemoIpc(mode: string, english = false): void {
   const backend = createDemoBackend(mode, { english });
-  mockWindows('main');
-  mockIPC(async (cmd, payload) => {
-    const result = await backend.invoke(cmd, payload as Args | undefined);
-    // A real reset restarts the process; a reload recreates the in-memory demo state.
-    if (cmd === 'reset_application') setTimeout(() => location.reload(), 300);
-    return result;
-  });
-  (globalThis as { isTauri?: boolean }).isTauri = true;
+  window.rds = {
+    async invoke(command, args) {
+      const result = await backend.invoke(command, args);
+      // A real reset restarts the process; a reload recreates the in-memory demo state.
+      if (command === 'reset_application') setTimeout(() => location.reload(), 300);
+      return result;
+    },
+  };
   console.info(`[demo] simulated backend installed (mode: ${mode === 'empty' ? 'empty' : 'default'})`);
 }

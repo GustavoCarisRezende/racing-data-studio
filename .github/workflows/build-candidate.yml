@@ -46,7 +46,6 @@ jobs:
     env:
       CARGO_BUILD_JOBS: '1'
       NODE_OPTIONS: --max-old-space-size=1536
-      APPIMAGE_EXTRACT_AND_RUN: '1'
     defaults:
       run:
         shell: bash
@@ -67,27 +66,33 @@ jobs:
           echo "bundles=$bundles" >> "$GITHUB_OUTPUT"
       - name: Collect JavaScript license notices
         working-directory: packages
-        run: npm run notices --silent -- --desktop > ../release-notices.txt
+        run: npm run notices --silent > ../release-notices.txt
       - name: Build native packages
-        if: ${{ !inputs.signed }}
         working-directory: app
         env:
           BUNDLES: ${{ steps.packages.outputs.bundles }}
+          # Embedded into the addon; without it the build never checks for updates.
+          TAURI_UPDATER_PUBLIC_KEY: ${{ inputs.signed && vars.TAURI_UPDATER_PUBLIC_KEY || '' }}
         run: |
-          npm run tauri build -- --bundles "$BUNDLES" \
-            --config '{"bundle":{"active":true}}' -- --locked
-      - name: Build signed native packages
+          npm run build
+          npm run build:native
+          npx electron-builder "--$([[ "$RUNNER_OS" == Windows ]] && echo win || echo linux)" ${BUNDLES//,/ } --publish never
+      - name: Sign the packages
         if: ${{ inputs.signed }}
         working-directory: app
         env:
-          BUNDLES: ${{ steps.packages.outputs.bundles }}
           TAURI_UPDATER_PUBLIC_KEY: ${{ vars.TAURI_UPDATER_PUBLIC_KEY }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: |
-          python -B ../scripts/prepare-updater.py --output src-tauri/tauri.release.generated.json
-          npm run tauri build -- --bundles "$BUNDLES" \
-            --config src-tauri/tauri.release.generated.json -- --locked
+          python -B ../scripts/prepare-updater.py
+          # A build that did not embed the key could be signed but would never update again.
+          grep -aqF "$(tr -d '\r\n' <<<"$TAURI_UPDATER_PUBLIC_KEY")" dist-electron/rds_node.node
+          version=$(python -B ../scripts/release.py check)
+          shopt -s nullglob
+          for package in release/*.AppImage release/*-setup.exe release/*.msi; do
+            npx tauri signer sign --app-version "$version" "$package"
+          done
       - name: Generate platform license notices and inventories
         env:
           PLATFORM: ${{ matrix.platform }}
@@ -109,12 +114,14 @@ jobs:
           $setup = Get-ChildItem -Path artifacts -File -Filter '*-setup.exe'
           $installDir = Join-Path $env:RUNNER_TEMP 'rds-install-test'
           $installer = Start-Process -FilePath $setup.FullName -ArgumentList '/S', "/D=$installDir" -Wait -PassThru
-          $exe = Join-Path $installDir 'racing-data-studio.exe'
-          $uninstaller = Join-Path $installDir 'uninstall.exe'
+          $exe = Join-Path $installDir 'Racing Data Studio.exe'
+          $uninstaller = Join-Path $installDir 'Uninstall Racing Data Studio.exe'
           if ($installer.ExitCode -ne 0 -or !(Test-Path $exe) -or !(Test-Path $uninstaller)) {
             throw "NSIS installation failed with exit code $($installer.ExitCode)"
           }
           $uninstall = Start-Process -FilePath $uninstaller -ArgumentList '/S' -Wait -PassThru
+          # The NSIS uninstaller continues in a copy of itself after the first process exits.
+          for ($i = 0; $i -lt 60 -and (Test-Path $exe); $i++) { Start-Sleep -Seconds 1 }
           if ($uninstall.ExitCode -ne 0 -or (Test-Path $exe)) {
             throw "NSIS uninstallation failed with exit code $($uninstall.ExitCode)"
           }

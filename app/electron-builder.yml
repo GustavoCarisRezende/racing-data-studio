@@ -1,0 +1,51 @@
+# The same identifier the Tauri builds used.
+appId: org.racingdatastudio.app
+productName: Racing Data Studio
+directories:
+  output: release
+  buildResources: build
+# The interface is bundled by Vite, so no node_modules ship.
+files:
+  - dist/**/*
+  - dist-electron/**/*
+  - build/icon.png
+  - package.json
+  - "!**/node_modules/**"
+asar: true
+asarUnpack:
+  - "**/*.node"
+# Not maximum: it packs the AppImage with xz, which took over a minute to open (1.4 s with normal).
+compression: normal
+electronLanguages: [en-US, pt-BR]
+npmRebuild: false
+publish: null
+electronFuses:
+  runAsNode: false
+  enableCookieEncryption: true
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  enableEmbeddedAsarIntegrityValidation: true
+  onlyLoadAppFromAsar: true
+linux:
+  target: AppImage
+  category: Utility
+  executableName: racing-data-studio
+  syncDesktopName: true
+  # electron-builder would otherwise write --no-sandbox into the desktop entry. Its launcher
+  # still adds the flag where the system blocks unprivileged user namespaces.
+  executableArgs: []
+  icon: build/icon.png
+  artifactName: racing-data-studio_${version}_x64.${ext}
+win:
+  target: nsis
+  icon: build/icon.ico
+nsis:
+  oneClick: true
+  perMachine: false
+  deleteAppDataOnUninstall: false
+  include: build/installer.nsh
+  artifactName: racing-data-studio_${version}_x64-setup.${ext}
+msi:
+  upgradeCode: bd230f66-5b74-558e-bdff-6443a33f05ce
+  perMachine: true
+  artifactName: racing-data-studio_${version}_x64.${ext}

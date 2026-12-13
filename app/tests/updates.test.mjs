@@ -1,3 +1,4 @@
+import { createRequire } from 'node:module';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -30,14 +31,13 @@ test('automatic download defaults off and tolerates inaccessible local storage',
   assert.equal(readAutoDownload({ getItem: () => 'false' }), false);
 });
 
-test('only guarded app updater commands are granted, never unrestricted plugin IPC', () => {
-  const capability = JSON.parse(readFileSync(new URL('../src-tauri/capabilities/f1-main.json', import.meta.url)));
-  for (const command of ['status', 'check', 'download', 'install']) assert.ok(capability.permissions.includes(`allow-update-${command}`));
-  assert.ok(capability.permissions.every(permission => !String(permission).startsWith('updater:')));
-  const config = JSON.parse(readFileSync(new URL('../src-tauri/tauri.conf.json', import.meta.url)));
-  assert.equal(config.plugins.updater.requireSignedVersion, true);
-  assert.equal(config.plugins.updater.pubkey, '');
-  assert.equal(config.app.security.csp.includes('github'), false);
+test('updates go through the guarded commands only, with no network access from the interface', () => {
+  const { CORE_COMMANDS, HOST_COMMANDS, CONTENT_SECURITY_POLICY } = createRequire(import.meta.url)('../dist-electron/rules.cjs');
+  for (const command of ['status', 'check', 'download']) assert.ok(CORE_COMMANDS.has(`update_${command}`));
+  assert.ok(HOST_COMMANDS.has('update_install'));
+  const manifest = JSON.parse(readFileSync(new URL('../package.json', import.meta.url)));
+  assert.ok(!Object.keys({ ...manifest.dependencies, ...manifest.devDependencies }).includes('electron-updater'));
+  assert.equal(CONTENT_SECURITY_POLICY.includes('github'), false);
 });
 
 test('malformed native update state never reaches rendering', () => {

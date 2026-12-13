@@ -6,7 +6,7 @@ import { act, createElement } from 'react';
 import { Sandbox } from '@rds/sandbox-react';
 import { v2Fixture } from './v2-fixture.mjs';
 
-test('v2 studio: searchable multiselection, keyboard columns, persisted sorting, dirty dialogs, latest CRUD and conflicts', async () => {
+test('v2 studio: searchable multiselection, keyboard columns, persisted sorting, unsaved edits, latest CRUD and conflicts', async () => {
   const dom = new JSDOM('<div id="root"></div>', { url: 'https://fixture.invalid' });
   const old = new Map();
   for (const [key, value] of Object.entries({ window: dom.window, document: dom.window.document, HTMLElement: dom.window.HTMLElement, IS_REACT_ACT_ENVIRONMENT: true })) { old.set(key, Object.getOwnPropertyDescriptor(globalThis, key)); Object.defineProperty(globalThis, key, { configurable: true, value }); }
@@ -42,13 +42,13 @@ test('v2 studio: searchable multiselection, keyboard columns, persisted sorting,
     assert.ok(campaign.textContent.includes('Selection limit reached'));
     assert.ok(queries.at(-1).dimensions.includes('campaign'));
     assert.equal(new Set(chart.series.map(s => s.label)).size, 3);
-    assert.ok(document.body.textContent.includes('Changes not yet saved'));
+    assert.equal(dirtyEvents.at(-1), true);
     await click('Save'); await click('Confirm');
     let saved = await store.models.load((await store.models.list())[0].id);
-    assert.equal(saved.revision, '1'); assert.ok(!document.body.textContent.includes('Changes not yet saved'));
+    assert.equal(saved.revision, '1'); assert.equal(dirtyEvents.at(-1), false);
     assert.ok(!document.querySelector('.rds-sb-preview'));
     await click('Table');
-    assert.ok(document.body.textContent.includes('Changes not yet saved'));
+    assert.equal(dirtyEvents.at(-1), true);
     const header = [...document.querySelectorAll('th button')].find(b => b.textContent.startsWith('Harvest'));
     await act(async () => header.click()); await settle();
     assert.equal([...document.querySelectorAll('th')].find(th => th.textContent.startsWith('Harvest')).getAttribute('aria-sort'), 'ascending');
@@ -78,9 +78,7 @@ test('v2 studio: searchable multiselection, keyboard columns, persisted sorting,
     await click('Scatter');
     assert.equal(chart.kind, 'scatter'); assert.equal(queries.at(-1).metrics.length, 2);
     assert.ok(document.body.textContent.includes('Missing values left out of the chart'));
-    await cardAction(saved.title, 'Open'); assert.ok(document.querySelector('[role=alertdialog]'));
-    await click('Cancel'); assert.equal(chart.kind, 'scatter');
-    await cardAction(saved.title, 'Open'); await click('Confirm');
+    await cardAction(saved.title, 'Open'); assert.ok(!document.querySelector('[role=alertdialog]'), 'opening another analysis never asks about edits');
     assert.ok(document.querySelector('th').textContent.startsWith('Harvest (kg)'));
     assert.ok(!document.querySelector('.rds-sb-group-row'), 'no display-only grouping was added');
     const oldTable = document.querySelector('tbody').textContent;
@@ -90,11 +88,11 @@ test('v2 studio: searchable multiselection, keyboard columns, persisted sorting,
     assert.notEqual(queries.at(-1).selection.token, oldToken);
     assert.notEqual(document.querySelector('tbody').textContent, oldTable);
     await click('Bar');
-    const beforeUnload = new dom.window.Event('beforeunload', { cancelable: true }); window.dispatchEvent(beforeUnload); assert.ok(beforeUnload.defaultPrevented);
+    const beforeUnload = new dom.window.Event('beforeunload', { cancelable: true }); window.dispatchEvent(beforeUnload); assert.ok(!beforeUnload.defaultPrevented, 'an edit never stops the window from closing');
     saved = await store.models.load(saved.id);
     await store.models.save({ ...saved, title: 'External edit' }, saved.revision);
     await click('Save'); await click('Confirm'); assert.ok(document.querySelector('[role=alert]').textContent.includes('CONFLICT'));
-    assert.ok(document.body.textContent.includes('Changes not yet saved'));
+    assert.equal(dirtyEvents.at(-1), true);
     await cardAction(saved.title, 'Delete analysis'); assert.ok(document.querySelector('[role=alertdialog]').textContent.includes('Delete analysis'));
     await click('Cancel'); assert.equal((await store.models.list()).length, 1);
     await cardAction(saved.title, 'Delete analysis'); await click('Confirm'); assert.ok(document.querySelector('[role=alert]').textContent.includes('CONFLICT'));
@@ -142,7 +140,7 @@ test('legacy deletion is optional, revision guarded, and returns to the models l
   }
 });
 
-test('new visualization resets a saved configuration, with cancellable discard and title editing from view mode', async () => {
+test('new visualization resets a saved configuration, without asking about edits, and title editing from view mode', async () => {
   const dom = new JSDOM('<div id="root"></div>', { url: 'https://fixture.invalid' });
   const old = new Map();
   for (const [key, value] of Object.entries({ window: dom.window, document: dom.window.document, HTMLElement: dom.window.HTMLElement, IS_REACT_ACT_ENVIRONMENT: true })) { old.set(key, Object.getOwnPropertyDescriptor(globalThis, key)); Object.defineProperty(globalThis, key, { configurable: true, value }); }
@@ -179,9 +177,7 @@ test('new visualization resets a saved configuration, with cancellable discard a
     assert.equal((await store.models.list())[0].title, 'Changed title');
     await act(async () => { setValue.call(input, 'Unsaved title'); input.dispatchEvent(new dom.window.Event('input', { bubbles: true })); }); await settle();
     await click('Saved analyses'); await click('New blank analysis');
-    assert.deepEqual([...document.querySelectorAll('[role=alertdialog] button')].map(b => b.textContent), ['Cancel', 'Confirm']);
-    await click('Cancel'); assert.ok(document.querySelector('.rds-sb-models')); assert.equal(input.value, 'Unsaved title');
-    await click('New blank analysis'); await click('Confirm');
+    assert.ok(!document.querySelector('[role=alertdialog]'), 'a new analysis starts right away');
     assert.equal(document.querySelector('.rds-sb-title input').value, originalTitle);
     assert.equal(document.querySelector('.rds-sb-title input').readOnly, false);
     await click('Save');

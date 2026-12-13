@@ -1,5 +1,5 @@
 import { useCallback, useMemo } from 'react';
-import { invoke } from '@tauri-apps/api/core';
+import { invoke } from '../../platform/native';
 import type { AnalysisPreset } from '@rds/sandbox-contracts';
 import { Sandbox } from '@rds/sandbox-react';
 import type { MessageKey } from '@rds/sandbox-react';
