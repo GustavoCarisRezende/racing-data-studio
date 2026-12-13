@@ -76,13 +76,13 @@ ofereça a versão correspondente.
 
 ## Versionamento
 
-Nome público: **Racing Data Studio 0.0.3 Beta**. No GitHub, a release leva a versão técnica no título.
-Versão técnica/tag: `0.0.3-beta.1` / `v0.0.3-beta.1`.
-Depois, `beta.2`, `beta.3` etc., seguido de `0.0.3` para a versão estável.
+Nome público: **Racing Data Studio 0.0.4 Beta**. No GitHub, a release leva a versão técnica no título.
+Versão técnica/tag: `0.0.4-beta.1` / `v0.0.4-beta.1`.
+Depois, `beta.2`, `beta.3` etc., seguido de `0.0.4` para a versão estável.
 
 ```sh
-python3 -B scripts/release.py version 0.0.3-beta.1
-python3 -B scripts/release.py check --version 0.0.3-beta.1
+python3 -B scripts/release.py version 0.0.4-beta.1
+python3 -B scripts/release.py check --version 0.0.4-beta.1
 python3 -B -m unittest discover -s scripts/tests -v
 ```
 
@@ -133,7 +133,7 @@ updater. Chaves privadas nunca devem ser commitadas nem enviadas ao aplicativo.
 Usar GitHub Releases públicas para URLs imutáveis e específicas por versão:
 
 ```text
-https://github.com/GustavoCarisRezende/racing-data-studio/releases/download/v0.0.3-beta.1/<arquivo>
+https://github.com/GustavoCarisRezende/racing-data-studio/releases/download/v0.0.4-beta.1/<arquivo>
 ```
 
 Manter manifestos estáticos separados numa branch dedicada `updates`:
@@ -161,8 +161,8 @@ Não incluir token GitHub no aplicativo distribuído publicamente.
 3. Testar instalação/atualização e publicar explicitamente o rascunho como
    pre-release para beta (o workflow nunca publica automaticamente).
 4. Executar **Promote published release to update channel** a partir da referência
-   da versão correspondente, escolhendo tag/canal. Para `v0.0.3-beta.1`, use
-   `main` enquanto os manifestos da aplicação indicarem `0.0.3-beta.1`.
+   da versão correspondente, escolhendo tag/canal. Para `v0.0.4-beta.1`, use
+   `main` enquanto os manifestos da aplicação indicarem `0.0.4-beta.1`.
    O workflow baixa os arquivos publicados,
    confere metadados, verifica assinaturas com minisign e a chave confiável, confere
    a versão assinada, recusa versões não crescentes e envia somente o JSON completo.
@@ -173,7 +173,7 @@ Para preparar o manifesto localmente, com `minisign` instalado e a variável
 `TAURI_UPDATER_PUBLIC_KEY` definida:
 
 ```sh
-python3 -B scripts/update-feed.py --version 0.0.3-beta.1 --channel beta \
+python3 -B scripts/update-feed.py --version 0.0.4-beta.1 --channel beta \
   --assets downloaded-release-assets --release-json published-release.json \
   --previous previous-beta.json --output beta.candidate.json
 ```
