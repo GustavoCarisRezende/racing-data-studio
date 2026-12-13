@@ -46,15 +46,11 @@ impl Paths {
     }
 }
 
+/// A relative `XDG_STATE_HOME` is kept as is: only the reset uses this directory, and it
+/// refuses relative paths, so a bad value never keeps the application from opening.
 fn linux_state_dir() -> Result<PathBuf, String> {
     let base = match std::env::var_os("XDG_STATE_HOME") {
-        Some(path) => {
-            let path = PathBuf::from(path);
-            if !path.is_absolute() {
-                return Err("RESET_UNSUPPORTED: XDG_STATE_HOME precisa ser absoluto".into());
-            }
-            path
-        }
+        Some(path) => PathBuf::from(path),
         None => std::env::var_os("HOME")
             .map(PathBuf::from)
             .ok_or_else(|| "RESET_UNSUPPORTED: diretório pessoal indisponível".to_string())?
@@ -84,6 +80,8 @@ mod tests {
         assert_eq!(paths.chromium_profile(), PathBuf::from("/home/someone/.config/org.racingdatastudio.app/chromium"));
         std::env::set_var("XDG_DATA_HOME", "/elsewhere");
         assert_eq!(Paths::resolve().unwrap().data, PathBuf::from("/elsewhere/org.racingdatastudio.app"));
+        std::env::set_var("XDG_STATE_HOME", "relative");
+        assert!(!Paths::resolve().unwrap().state.unwrap().is_absolute());
         for (key, value) in keys.iter().zip(saved) {
             match value { Some(value) => std::env::set_var(key, value), None => std::env::remove_var(key) }
         }

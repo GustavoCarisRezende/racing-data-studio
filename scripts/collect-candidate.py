@@ -17,7 +17,7 @@ from release import (
 
 def collect(platform, root=ROOT, signed=False, materials=None):
     version = check_version(root=root)
-    bundle = root / "app/src-tauri/target/release/bundle"
+    bundle = root / "app/release"
     output = root / "artifacts"
     notices = root / "release-notices.txt"
     if not notices.is_file():
@@ -31,7 +31,7 @@ def collect(platform, root=ROOT, signed=False, materials=None):
         raise ValueError("artifacts/ must be empty; move previous candidates elsewhere")
     output.mkdir(parents=True, exist_ok=True)
     if platform == "linux-x64":
-        images = list((bundle / "appimage").glob("*.AppImage"))
+        images = list(bundle.glob("*.AppImage"))
         if len(images) != 1:
             raise ValueError("Expected exactly one AppImage")
         linux_archive(images[0], output, version, notices, root, materials)
@@ -43,7 +43,8 @@ def collect(platform, root=ROOT, signed=False, materials=None):
     else:
         for subdir in bundle_formats(platform, version):
             extension = WINDOWS_INSTALLER_EXTENSIONS[subdir]
-            candidates = list((bundle / subdir).glob(f"*{extension}"))
+            # electron-builder writes every installer directly into app/release.
+            candidates = list(bundle.glob("*-setup.exe" if subdir == "nsis" else f"*{extension}"))
             if len(candidates) != 1:
                 raise ValueError(f"Expected exactly one {extension} installer")
             suffix = "-setup.exe" if subdir == "nsis" else extension

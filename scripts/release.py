@@ -11,15 +11,16 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 VERSION = re.compile(r"(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-beta\.([1-9]\d*))?")
 WINDOWS_INSTALLER_EXTENSIONS = {"nsis": ".exe", "msi": ".msi"}
+# Local crates of app/native, versioned with the application.
+CRATES = ("racing-data-studio", "rds-node")
 
 
 def version_files(root):
     return {
         "package": root / "app/package.json",
         "lock": root / "app/package-lock.json",
-        "tauri": root / "app/src-tauri/tauri.conf.json",
-        "cargo": root / "app/src-tauri/Cargo.toml",
-        "cargo_lock": root / "app/src-tauri/Cargo.lock",
+        "cargo": root / "app/native/Cargo.toml",
+        "cargo_lock": root / "app/native/Cargo.lock",
     }
 
 
@@ -45,28 +46,27 @@ def read_versions(root=ROOT):
     paths = version_files(root)
     package = json.loads(paths["package"].read_text())
     lock = json.loads(paths["lock"].read_text())
-    tauri = json.loads(paths["tauri"].read_text())
     cargo = paths["cargo"].read_text()
     cargo_lock = paths["cargo_lock"].read_text()
     manifest = re.search(r'(?m)^version = "([^"]+)"', cargo)
-    locked = re.search(
-        r'\[\[package\]\]\nname = "racing-data-studio"\nversion = "([^"]+)"', cargo_lock
-    )
-    if not manifest or not locked:
+    locked = {
+        crate: re.search(rf'\[\[package\]\]\nname = "{crate}"\nversion = "([^"]+)"', cargo_lock)
+        for crate in CRATES
+    }
+    if not manifest or not all(locked.values()):
         raise ValueError("Application version not found in Cargo files")
     return {
         "package": package["version"],
         "lock": lock["version"],
         "lock_root": lock["packages"][""]["version"],
-        "tauri": tauri["version"],
         "cargo": manifest[1],
-        "cargo_lock": locked[1],
+        **{f"cargo_lock_{crate}": match[1] for crate, match in locked.items()},
     }
 
 
 def check_version(expected=None, root=ROOT):
     versions = read_versions(root)
-    version = expected or versions["tauri"]
+    version = expected or versions["package"]
     validate_version(version)
     if any(v != version for v in versions.values()):
         raise ValueError(f"Version mismatch: expected {version}; found {versions}")
@@ -79,7 +79,7 @@ def set_version(version, root=ROOT):
     # Read/validate every file before writing anything.
     read_versions(root)
     replacements = {}
-    for name in ("package", "lock", "tauri"):
+    for name in ("package", "lock"):
         path = paths[name]
         text = path.read_text()
         # Keep existing formatting and dependency versions intact.
@@ -94,10 +94,13 @@ def set_version(version, root=ROOT):
         r'(?m)^version = "[^"]+"', f'version = "{version}"',
         paths["cargo"].read_text(), count=1,
     )
-    replacements[paths["cargo_lock"]] = re.sub(
-        r'(\[\[package\]\]\nname = "racing-data-studio"\nversion = ")[^"]+(")',
-        rf'\g<1>{version}\2', paths["cargo_lock"].read_text(), count=1,
-    )
+    locked = paths["cargo_lock"].read_text()
+    for crate in CRATES:
+        locked = re.sub(
+            rf'(\[\[package\]\]\nname = "{crate}"\nversion = ")[^"]+(")',
+            rf'\g<1>{version}\2', locked, count=1,
+        )
+    replacements[paths["cargo_lock"]] = locked
     for path, text in replacements.items():
         path.write_text(text)
     check_version(version, root)

@@ -32,14 +32,6 @@ runs:
           python -B scripts/release.py check --version "${REQUESTED_REF#refs/tags/v}"
         fi
         python -B -m unittest discover -s scripts/tests -v
-    - name: Install Linux dependencies
-      if: runner.os == 'Linux'
-      shell: bash
-      run: |
-        sudo apt-get update
-        sudo apt-get install --no-install-recommends -y \
-          libwebkit2gtk-4.1-dev build-essential curl wget file libssl-dev \
-          libayatana-appindicator3-dev librsvg2-dev patchelf libfuse2
     - name: Install Rust
       shell: bash
       run: |
@@ -58,6 +50,8 @@ runs:
       working-directory: app
       run: |
         npm ci --ignore-scripts
+        # --ignore-scripts skips Electron's binary download.
+        node node_modules/electron/install.js
         npm run build
         node --experimental-strip-types --test --test-concurrency=1 tests/*.test.mjs
-        cargo test --manifest-path src-tauri/Cargo.toml --locked
+        cargo test --manifest-path native/Cargo.toml --locked

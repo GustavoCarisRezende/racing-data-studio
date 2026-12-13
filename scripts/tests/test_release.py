@@ -27,16 +27,16 @@ materials = load_script("release_materials", "release-materials.py")
 
 class ReleaseTests(unittest.TestCase):
     def fixture(self, root):
-        (root / "app/src-tauri").mkdir(parents=True)
+        (root / "app/native").mkdir(parents=True)
         (root / "app/package.json").write_text('{"version": "0.1.0", "dependencies": {"x": "1.2.3"}}\n')
         (root / "app/package-lock.json").write_text(json.dumps({
             "version": "0.1.0",
             "packages": {"": {"version": "0.1.0"}, "node_modules/x": {"version": "1.2.3"}},
         }))
-        (root / "app/src-tauri/tauri.conf.json").write_text('{"version": "0.1.0"}\n')
-        (root / "app/src-tauri/Cargo.toml").write_text('[package]\nversion = "0.1.0"\n')
-        (root / "app/src-tauri/Cargo.lock").write_text(
+        (root / "app/native/Cargo.toml").write_text('[workspace.package]\nversion = "0.1.0"\n')
+        (root / "app/native/Cargo.lock").write_text(
             '[[package]]\nname = "racing-data-studio"\nversion = "0.1.0"\n\n'
+            '[[package]]\nname = "rds-node"\nversion = "0.1.0"\n\n'
             '[[package]]\nname = "other"\nversion = "1.2.3"\n'
         )
 
@@ -48,7 +48,7 @@ class ReleaseTests(unittest.TestCase):
             self.assertEqual(release.check_version(root=root), "0.0.1-beta.1")
             lock = json.loads((root / "app/package-lock.json").read_text())
             self.assertEqual(lock["packages"]["node_modules/x"]["version"], "1.2.3")
-            self.assertIn('name = "other"\nversion = "1.2.3"', (root / "app/src-tauri/Cargo.lock").read_text())
+            self.assertIn('name = "other"\nversion = "1.2.3"', (root / "app/native/Cargo.lock").read_text())
             with self.assertRaises(ValueError):
                 release.check_version("0.0.1-beta.2", root)
 
@@ -66,9 +66,9 @@ class ReleaseTests(unittest.TestCase):
             root = Path(temp)
             self.fixture(root)
             release.set_version("0.0.1-beta.1", root)
-            bundle = root / "app/src-tauri/target/release/bundle/nsis"
+            bundle = root / "app/release"
             bundle.mkdir(parents=True)
-            setup = bundle / "Racing Data Studio_0.0.1-beta.1_x64-setup.exe"
+            setup = bundle / "racing-data-studio_0.0.1-beta.1_x64-setup.exe"
             signature = setup.with_suffix(".exe.sig")
             setup.write_bytes(b"installer fixture")
             signature.write_text("signature fixture")
@@ -94,7 +94,7 @@ class ReleaseTests(unittest.TestCase):
                 verifier.verify(root, "0.0.1", "public-key")
 
     def test_rust_materials_remove_machine_path_and_include_mpl_source(self):
-        root_reference = "path+file:///D:/runner/work/rds/app/src-tauri"
+        root_reference = "path+file:///D:/runner/work/rds/app/native"
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             (root / "rust.cdx.json").write_text(json.dumps({
@@ -117,7 +117,7 @@ class ReleaseTests(unittest.TestCase):
             self.assertEqual(document["dependencies"][0]["ref"],
                              document["metadata"]["component"]["bom-ref"])
             self.assertEqual(document["externalReferences"][0]["url"],
-                             f"{materials.REPOSITORY}/tree/v0.0.1/app/src-tauri")
+                             f"{materials.REPOSITORY}/tree/v0.0.1/app/native")
 
     def test_archive_whitelist_and_executable_mode(self):
         with tempfile.TemporaryDirectory() as temp:
