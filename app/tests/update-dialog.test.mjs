@@ -17,7 +17,6 @@ before(async () => {
   dom.window.HTMLDialogElement.prototype.showModal = function () { this.setAttribute('open', ''); };
   dom.window.HTMLDialogElement.prototype.close = function () { this.removeAttribute('open'); };
   globalThis.IS_REACT_ACT_ENVIRONMENT = true;
-  globalThis.isTauri = true;
   React = await import('react'); ({ act } = React);
   ({ createRoot } = await import('react-dom/client'));
 });
@@ -26,7 +25,7 @@ after(async () => { dom?.window.close(); await vite?.close(); });
 test('real update dialog requires two clicks to install, blocks dirty edits, and treats notes as text', async () => {
   let status = { enabled: true, phase: 'ready', currentVersion: '0.0.1-beta.1', version: '0.0.1-beta.2', notes: '<img src=x onerror=alert(1)>', downloaded: 10, total: 10, error: null };
   const calls = [];
-  dom.window.__TAURI_INTERNALS__ = { invoke: async (command, args) => {
+  dom.window.rds = { invoke: async (command, args) => {
     calls.push([command, args]);
     if (command === 'update_status') return { ...status };
     if (command === 'update_install') return undefined;
@@ -59,7 +58,7 @@ test('opt-in startup download never installs or restarts automatically', async (
   dom.window.localStorage.setItem('rds.updates.autoDownload', 'true');
   const status = { enabled: true, phase: 'idle', currentVersion: '0.0.1-beta.1', version: null, notes: null, downloaded: 0, total: null, error: null };
   const calls = [];
-  dom.window.__TAURI_INTERNALS__ = { invoke: async command => {
+  dom.window.rds = { invoke: async command => {
     calls.push(command);
     if (command === 'update_status') return { ...status };
     if (command === 'update_check') return { ...status, phase: 'available', version: '0.0.1-beta.2' };

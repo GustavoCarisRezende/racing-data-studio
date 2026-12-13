@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { invoke, isTauri } from '@tauri-apps/api/core';
+import { invoke, isDesktop } from './platform/native';
 import type { Locale } from './i18n/messages';
 import { readZoom, ZOOM_MAX, ZOOM_MIN, ZOOM_STORAGE_KEY, ZoomController, zoomShortcut, type ZoomAction } from './zoom';
 
@@ -33,7 +33,7 @@ export function ZoomControls({ locale, onZoomChange }: { locale: Locale; onZoomC
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<'apply' | 'storage' | null>(null);
   const controller = useRef<ZoomController | null>(null);
-  const desktop = isTauri();
+  const desktop = isDesktop();
   const pt = locale === 'pt-BR';
   useEffect(() => {
     if (!desktop) return;

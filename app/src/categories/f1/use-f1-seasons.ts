@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { invoke } from '@tauri-apps/api/core';
+import { invoke } from '../../platform/native';
 
 export type LocalSeason = { year: number; importedAt: string | null; dataAt: string | null };
 export type SyncProgress = { year: number; phase: string; offset: number };

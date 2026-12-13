@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { CSSProperties } from 'react';
-import { invoke } from '@tauri-apps/api/core';
+import { invoke } from '../../platform/native';
 import type { AnalysisPreset } from '@rds/sandbox-contracts';
 import { Icon } from '@rds/sandbox-react/icons';
 import type { Locale, Translate } from '../../i18n/messages';

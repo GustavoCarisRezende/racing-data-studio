@@ -80,10 +80,7 @@ async function mountApp({ desktop = true, invoke = async () => undefined, resetS
       return invoke(...args);
     },
   };
-  globalThis.isTauri = desktop;
-  dom.window.isTauri = desktop;
-  globalThis.__TAURI_INTERNALS__ = ipc;
-  dom.window.__TAURI_INTERNALS__ = ipc;
+  dom.window.rds = desktop ? ipc : undefined;
 
   const root = createRoot(mount);
   await act(async () => { root.render(React.createElement(App)); });
@@ -161,7 +158,7 @@ test('menu renders reset option; opening/canceling never invokes a mutating IPC 
 
     await openResetDialog(ui);
     assert.equal(ui.calls.length, 0);
-    assert.deepEqual(ui.readOnlyCalls, [['update_status', {}, undefined]]);
+    assert.deepEqual(ui.readOnlyCalls, [['update_status', undefined]]);
     assert.ok(document.activeElement === ui.mount.querySelector('.reset-dialog .dialog-cancel'), 'the safe choice starts focused');
     const buttons = [...ui.mount.querySelectorAll('.reset-dialog .dialog-actions button')];
     assert.deepEqual(buttons.map((button) => button.textContent), ['Cancel', 'Confirm reset']);
@@ -184,7 +181,7 @@ test('explicit confirmation invokes the reset command exactly once and keeps bot
     await openResetDialog(ui);
     const confirm = ui.mount.querySelector('.reset-dialog .dialog-confirm');
     await ui.click('.reset-dialog .dialog-confirm');
-    assert.deepEqual(ui.calls, [['reset_application', {}, undefined]]);
+    assert.deepEqual(ui.calls, [['reset_application', undefined]]);
     assert.equal(confirm.disabled, true);
     assert.equal(ui.mount.querySelector('.reset-dialog .dialog-cancel').disabled, true);
     assert.match(ui.mount.querySelector('.reset-dialog [role="status"]').textContent, /Resetting and restarting/);
@@ -213,7 +210,7 @@ test('IPC rejection leaves the tutorial marker intact, displays a recoverable er
   try {
     await openResetDialog(ui);
     await ui.click('.reset-dialog .dialog-confirm');
-    assert.deepEqual(ui.calls, [['reset_application', {}, undefined]]);
+    assert.deepEqual(ui.calls, [['reset_application', undefined]]);
     assert.equal(ui.mount.querySelector('.reset-dialog').open, true);
     assert.match(ui.mount.querySelector('[role="alert"]').textContent, /No data was changed/);
     assert.equal(ui.mount.querySelector('.reset-dialog .dialog-confirm').disabled, false);
@@ -221,7 +218,7 @@ test('IPC rejection leaves the tutorial marker intact, displays a recoverable er
     assert.equal(localStorage.getItem(TUTORIAL_STORAGE_KEY), tutorialStatus);
 
     await ui.click('.reset-dialog .dialog-confirm');
-    assert.deepEqual(ui.calls, [['reset_application', {}, undefined], ['reset_application', {}, undefined]]);
+    assert.deepEqual(ui.calls, [['reset_application', undefined], ['reset_application', undefined]]);
     assert.equal(ui.mount.querySelector('.reset-dialog .dialog-confirm').disabled, true);
     assert.equal(localStorage.getItem(TUTORIAL_STORAGE_KEY), tutorialStatus);
   } finally {

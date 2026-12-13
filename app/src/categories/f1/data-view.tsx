@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { invoke } from '@tauri-apps/api/core';
+import { invoke } from '../../platform/native';
 import type { Locale, MessageKey, Translate } from '../../i18n/messages';
 import type { TutorialBridge } from '../../onboarding';
 import { formatMinute, formatTimestampUtc } from './dates';

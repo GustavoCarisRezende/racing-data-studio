@@ -12,13 +12,11 @@ const appRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 let vite, React, act, createRoot, OnboardingTour, RestartConfirmation, F1, dom;
 
 before(async () => {
-  globalThis.isTauri = true;
   vite = await createServer({ configFile: path.join(appRoot, 'vite.config.ts'), server: { middlewareMode: true }, appType: 'custom' });
   ({ OnboardingTour } = await vite.ssrLoadModule('/src/onboarding-tour.tsx'));
   ({ RestartConfirmation } = await vite.ssrLoadModule('/src/restart-confirmation.tsx'));
   ({ f1: F1 } = await vite.ssrLoadModule('/src/categories/f1/index.tsx'));
   dom = new JSDOM('<!doctype html><html><body><main id="root"></main></body></html>', { url: 'http://localhost/', pretendToBeVisual: true });
-  dom.window.isTauri = true;
   for (const name of ['window', 'document', 'Node', 'Element', 'HTMLElement', 'HTMLDialogElement', 'MutationObserver', 'Event', 'MouseEvent', 'KeyboardEvent', 'navigator']) {
     Object.defineProperty(globalThis, name, { configurable: true, value: name === 'window' ? dom.window : name === 'document' ? dom.window.document : name === 'navigator' ? dom.window.navigator : dom.window[name] });
   }
@@ -32,7 +30,6 @@ before(async () => {
   dom.window.HTMLDialogElement.prototype.showModal = function () { this.setAttribute('open', ''); };
   dom.window.HTMLDialogElement.prototype.close = function () { this.removeAttribute('open'); };
   globalThis.IS_REACT_ACT_ENVIRONMENT = true;
-  globalThis.isTauri = true;
   React = await import('react');
   ({ createRoot } = await import('react-dom/client'));
   ({ act } = React);
@@ -84,8 +81,7 @@ function makeActualF1({ existing = false, syncOutcomes = ['success'] } = {}) {
       throw new Error(`Unexpected command ${command}`);
     },
   };
-  dom.window.__TAURI_INTERNALS__ = internals;
-  globalThis.__TAURI_INTERNALS__ = internals;
+  dom.window.rds = internals;
   function Harness() {
     const [state, setState] = React.useState({ step: 'welcome', status: 'active' });
     const [active, setActive] = React.useState(false);

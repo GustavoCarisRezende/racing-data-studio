@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { invoke, isTauri } from '@tauri-apps/api/core';
+import { invoke, isDesktop } from './platform/native';
 import type { Locale } from './i18n/messages';
 import { AUTO_DOWNLOAD_KEY, canInstallUpdate, isUpdateStatus, readAutoDownload, updateBusy, updateProgress, type UpdateStatus } from './updates';
 
@@ -58,7 +58,7 @@ export function UpdateDialog({ locale, open, onClose, onOpen, dirty, blocked }: 
   }, []);
   const download = useCallback(async () => apply(await invoke<UpdateStatus>('update_download')), [apply]);
   const check = useCallback(async () => {
-    if (running.current || !isTauri()) return;
+    if (running.current || !isDesktop()) return;
     running.current = true;
     setLocalError(false);
     setOperationBlocked(false);
@@ -72,13 +72,13 @@ export function UpdateDialog({ locale, open, onClose, onOpen, dirty, blocked }: 
   useEffect(() => {
     mounted.current = true;
     let alive = true;
-    if (isTauri()) void invoke<UpdateStatus>('update_status').then(value => { if (alive) apply(value); }).catch(() => {});
+    if (isDesktop()) void invoke<UpdateStatus>('update_status').then(value => { if (alive) apply(value); }).catch(() => {});
     const timer = window.setTimeout(() => { if (alive) void check(); }, 5000);
     const interval = window.setInterval(() => { if (alive) void check(); }, 6 * 60 * 60 * 1000);
     return () => { alive = false; mounted.current = false; window.clearTimeout(timer); window.clearInterval(interval); };
   }, [apply, check]);
   useEffect(() => {
-    if (!isTauri() || (!open && !updateBusy(status))) return;
+    if (!isDesktop() || (!open && !updateBusy(status))) return;
     let alive = true;
     const poll = () => { void invoke<UpdateStatus>('update_status').then(value => { if (alive) apply(value); }).catch(() => {}); };
     poll();
